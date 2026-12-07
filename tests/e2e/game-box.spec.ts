@@ -1024,6 +1024,29 @@ test.describe('game-box', () => {
     await part.selectOption({ label: '小卡轉接（模組 2）' })
     await expect(part).toHaveValue('module2')
 
+    // The adapter carries no accent art, so it offers STEP and STL but no
+    // 3MF.
+    await expect(page.getByRole('button', { name: '下載 STEP' })).toBeEnabled({
+      timeout: 120_000,
+    })
+    await expect(page.getByRole('button', { name: '下載 STL' })).toBeEnabled({
+      timeout: 120_000,
+    })
+    await expect(page.getByRole('button', { name: '下載 3MF' })).toHaveCount(0)
+
+    // The downloads carry the name of the adapter: the card size, the small
+    // card and the stack.
+    const stepDownload = page.waitForEvent('download')
+    await page.getByRole('button', { name: '下載 STEP' }).click()
+    expect((await stepDownload).suggestedFilename()).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.step',
+    )
+    const stlDownload = page.waitForEvent('download')
+    await page.getByRole('button', { name: '下載 STL' }).click()
+    expect((await stlDownload).suggestedFilename()).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.stl',
+    )
+
     // Deleting the module removes its part, so the selection falls back to
     // the assembly.
     await page.getByTestId('game-box-module-2-delete').click()
