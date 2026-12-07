@@ -98,9 +98,9 @@
 #### Scenario: 轉接與卡片模組相鄰
 
 - **WHEN** 清單為厚度 30 的 `cards`、卡堆厚度 9 mm 的 `miniCard`
-- **THEN** 收納深度 MUST 為 48 mm
-- **AND** 轉接 MUST 立於 33 mm 處，其兩支榫的中心 MUST 落在分隔板槽的位置
-- **AND** 卡片模組的可用深度 MUST 至少為 `cardDepth` + 1.0 mm
+- **THEN** 收納深度 MUST 為 45 mm
+- **AND** 轉接 MUST 立於 31.4 mm 處（前端面），其兩支榫的中心 MUST 落在 33 mm 與 42 mm 的分隔板槽位置上
+- **AND** 卡片模組的可用深度 MUST 為 31.4 mm，至少為 `cardDepth` + 1.0 mm
 
 ## MODIFIED Requirements
 
@@ -444,7 +444,7 @@
 
 #### Scenario: 小卡過寬回報欄位錯誤
 
-- **WHEN** 模組 2 的小卡寬度比卡片寬度還多 3 mm 以上
+- **WHEN** 模組 2 的小卡寬度沒有比卡片寬度窄至少 3 mm（即大於 `cardWidth` 減 3 mm）
 - **THEN** 驗證 MUST 回報歸屬於模組 2 `miniCardWidth` 的欄位錯誤並阻止生成與匯出
 - **AND** 錯誤訊息 MUST 帶出卡片寬度與小卡寬度兩個數值
 
