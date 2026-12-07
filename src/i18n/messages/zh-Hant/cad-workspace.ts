@@ -267,12 +267,13 @@ export const messages = {
   'validation.cardBoxDividerTextTooWide':
     '分隔板文字放不進拉 Tab。請縮短文字。',
   'validation.gameBoxPartInvalid':
-    '{field} 必須是 game-box 零件（assembly、box、lid、cover、分隔卡或骰子匣）。',
+    '{field} 必須是 game-box 零件（assembly、box、lid、cover、分隔卡或轉接匣）。',
   'validation.gameBoxPartUnavailable':
-    '模組 {module} 不是骰子模組，沒有對應的骰子匣零件。',
+    '模組 {module} 沒有對應的轉接零件；只有骰子與小卡模組有。',
   'validation.gameBoxDividerUnavailable':
     '該分隔卡需要兩個相鄰的卡片模組。請新增卡片區或改選其他零件。',
-  'validation.gameBoxModuleTypeInvalid': '{field} 必須是 none、cards 或 dice。',
+  'validation.gameBoxModuleTypeInvalid':
+    '{field} 必須是 none、cards、dice 或 miniCard。',
   'validation.gameBoxModuleRequired':
     '模組 1 必須啟用；收納盒至少需要一個模組。',
   'validation.gameBoxModuleNotContiguous':
@@ -280,6 +281,10 @@ export const messages = {
   'validation.gameBoxDiceCountNotInteger': '{field} 必須是整數。',
   'validation.gameBoxDiceCapacityExceeded':
     '這個骰子模組最多只能放 {max} 顆骰子。',
+  'validation.gameBoxMiniCardTooWide':
+    '小卡必須比卡片窄至少 3 mm：卡片寬 {card} mm，小卡寬 {miniCard} mm。',
+  'validation.gameBoxMiniCardTooTall':
+    '小卡必須比卡片短至少 3 mm：卡片高 {card} mm，小卡高 {miniCard} mm。',
   'validation.gameBoxStorageDepthOutOfRange':
     '模組加總的收納深度為 {depth} mm，超出支援的 {min}–{max} mm 範圍。',
   'validation.gameBoxTabPositionInvalid':
