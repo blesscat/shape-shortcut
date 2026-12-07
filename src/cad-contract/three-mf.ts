@@ -1,4 +1,5 @@
-import { isModelColor } from './model-colors'
+import { DEFAULT_MODEL_COLORS, isModelColor } from './model-colors'
+import type { ModelId } from './units/model'
 const THREE_MF_MODEL_NAMESPACE =
   'http://schemas.microsoft.com/3dmanufacturing/core/2015/02'
 const THREE_MF_RELATIONSHIP_TYPE =
@@ -46,6 +47,73 @@ export const THREE_MF_WALL_COVER_EXPECTATION: ThreeMfPackageExpectation = {
   sourceFileName: 'opengrid-wall-cover.3mf',
   platerName: 'OpenGrid Wall Cover',
   filamentColors: ['#657080', '#F4C542'],
+}
+
+/**
+ * The 3MF package metadata of one export. It carries the same names as the
+ * package expectation, plus the colours the exporter uses when the caller
+ * does not choose its own.
+ */
+export type ThreeMfPackageMeta = {
+  modelSettingsName: string
+  sourceFileName: string
+  platerName: string
+  baseMaterialName: string
+  baseMaterialColor: string
+  accentMaterialName: string
+  accentMaterialColor: string
+  accentPartName: string
+}
+
+/**
+ * The model ids that may own 3MF package metadata. Every model in the
+ * catalogue is allowed, plus the retired `opengrid-label-tag` model, which is
+ * no longer in the catalogue but still resolves its metadata.
+ */
+export type ThreeMfMetaModelId = ModelId | 'opengrid-label-tag'
+
+/**
+ * The 3MF package metadata one component owns.
+ *
+ * A component keeps this in a module inside its own component folder, so
+ * adding or changing a component's two-colour 3MF never edits the shared
+ * 3MF writer.
+ */
+export type ComponentThreeMfMeta = {
+  /** The model id this metadata belongs to. */
+  modelId: ThreeMfMetaModelId
+  /** `name` metadata of the model settings object. */
+  modelSettingsName: string
+  /** Plate name of the exported package. */
+  platerName: string
+  baseMaterialName: string
+  baseMaterialColor: string
+  accentMaterialName: string
+  accentMaterialColor: string
+  /** Package-level name of the second part. */
+  accentPartName: string
+  /**
+   * A fixed source file name. When it is absent the exporter uses the name
+   * of the file being written, which is how every parameter-bearing model
+   * names its package.
+   */
+  sourceFileName?: string
+}
+
+/**
+ * The 3MF package metadata of the retired `opengrid-label-tag` model. The
+ * model was retired and owns no component module, so its metadata stays here
+ * next to its expectation.
+ */
+export const THREE_MF_LABEL_TAG_META: ComponentThreeMfMeta = {
+  modelId: 'opengrid-label-tag',
+  modelSettingsName: 'opengrid-label-tag',
+  platerName: 'OpenGrid Label Tag',
+  baseMaterialName: 'Label Tag Body',
+  baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+  accentMaterialName: 'Label Tag Icon',
+  accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+  accentPartName: 'icon',
 }
 
 export function threeMfExpectationForLabelTag(
