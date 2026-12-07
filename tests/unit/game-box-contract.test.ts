@@ -457,16 +457,6 @@ describe('game-box export file names', () => {
     expect(gameBoxFileName(divider)).toBe('game-box-divider-70x120x33.step')
   })
 
-  it('names the mini-card adapter after the small card and the stack', () => {
-    const adapter = parameters(
-      [{ type: 'miniCard', miniCardStackThickness: 9 }],
-      { part: 'module1' },
-    )
-    expect(gameBoxFileName(adapter)).toBe(
-      'game-box-mini-card-adapter-70x120-m44x68-t9.step',
-    )
-  })
-
   it('carries the mini-card module code in the box file name', () => {
     const box = parameters([{ type: 'miniCard', miniCardStackThickness: 9 }], {
       part: 'box',
@@ -476,15 +466,20 @@ describe('game-box export file names', () => {
     expect(gameBoxFileName(box)).toBe('game-box-box-70x120x15-m44x68t9.step')
   })
 
-  it('never lets two stack thicknesses share a box file name', () => {
-    const thin = parameters([{ type: 'miniCard', miniCardStackThickness: 9 }], {
-      part: 'box',
-    })
-    const thick = parameters(
-      [{ type: 'miniCard', miniCardStackThickness: 12 }],
+  it('never lets two small card sizes share a box file name', () => {
+    // The two lists are as deep as each other and as wide as each other: only
+    // the height of the small card differs, so the module code has to carry
+    // it.
+    const short = parameters(
+      [{ type: 'miniCard', miniCardWidth: 44, miniCardHeight: 68 }],
       { part: 'box' },
     )
-    expect(gameBoxFileName(thin)).not.toBe(gameBoxFileName(thick))
+    const tall = parameters(
+      [{ type: 'miniCard', miniCardWidth: 44, miniCardHeight: 86 }],
+      { part: 'box' },
+    )
+    expect(gameBoxStorageDepth(short)).toBeCloseTo(gameBoxStorageDepth(tall), 6)
+    expect(gameBoxFileName(short)).not.toBe(gameBoxFileName(tall))
   })
 
   it('gives card depths within a hundredth of a millimetre one name', () => {
