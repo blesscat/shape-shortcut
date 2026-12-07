@@ -30,6 +30,18 @@ const sharedCadPrefixes = [
   'vendor/replicad-opencascadejs/',
 ]
 
+/**
+ * Shared CAD paths that hold no runtime code. A type-only module cannot
+ * change a generated model, so a change to it selects the related tests
+ * instead of the full CAD group, and its type errors are caught by
+ * `pnpm check` and `pnpm build`.
+ *
+ * The entries are exact paths on purpose: renaming the module drops it out of
+ * this list and makes it shared CAD infrastructure again, and every other
+ * module under a shared prefix stays shared.
+ */
+const typeOnlySharedCadPaths = new Set(['src/cad-kernel/model/types.ts'])
+
 const componentAssetMappings = [
   {
     prefixes: ['src/cad-kernel/components/modular-grid-base/'],
@@ -247,6 +259,7 @@ function isCadPath(path) {
 
 function isSharedCadPath(path) {
   if (path.endsWith('.wasm')) return true
+  if (typeOnlySharedCadPaths.has(path)) return false
   return sharedCadPrefixes.some((prefix) => path.startsWith(prefix))
 }
 
