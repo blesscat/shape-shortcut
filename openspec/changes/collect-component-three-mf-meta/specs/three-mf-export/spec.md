@@ -4,7 +4,7 @@
 
 ### Requirement: Per-component 3MF package metadata is owned by the component
 
-Every CAD component that owns a two-colour 3MF package MUST own that package's metadata in a module inside its own component directory, and the shared 3MF writer MUST discover those modules automatically. Adding or changing a component's two-colour 3MF MUST NOT require an edit to the shared 3MF writer under `src/cad-kernel/export/`. The writer itself MUST stay shared, and the shared metadata lookup MUST keep its public names, types, signatures and values.
+Every CAD component that owns a two-colour 3MF package MUST own that package's metadata in a module inside its own component directory, and the shared 3MF writer MUST discover those modules automatically. Adding or changing a component's two-colour 3MF MUST NOT require an edit to the shared 3MF writer under `src/cad-kernel/export/`. A model that owns no component module MUST keep its metadata in the shared 3MF contract module, which is not the shared 3MF writer.
 
 #### Scenario: Adding a component's two-colour 3MF does not edit the shared 3MF writer
 
@@ -18,11 +18,24 @@ Every CAD component that owns a two-colour 3MF package MUST own that package's m
 - **THEN** the shared 3MF writer under `src/cad-kernel/export/` MUST NOT require any change
 - **AND** the changed paths MUST remain confined to files owned by that component
 
+#### Scenario: A model without a component module keeps its metadata in the 3MF contract
+
+- **WHEN** a model owns no component module, like the Wall Cover fallback or the retired label tag model
+- **THEN** its 3MF package metadata MUST live in the shared 3MF contract module
+- **AND** that module MUST NOT be under `src/cad-kernel/export/`
+- **AND** changing that metadata MUST NOT require an edit to the shared 3MF writer
+
 #### Scenario: The shared metadata lookup keeps its public surface
 
 - **WHEN** the exports of the shared 3MF writer are inspected after the change
-- **THEN** the metadata lookup, the expectation builder and the Wall Cover package metadata MUST remain exported under their existing names, types and signatures
-- **AND** the fallback used for a model id without metadata MUST keep its current values
+- **THEN** the metadata lookup, the expectation builder and the Wall Cover package metadata MUST remain exported under their existing names and signatures
+- **AND** the metadata lookup MUST keep resolving every model id to the metadata it resolved to before the change
+
+#### Scenario: The metadata lookup resolves any model id
+
+- **WHEN** the metadata lookup is called with a model id that owns no 3MF package metadata
+- **THEN** it MUST accept that model id and resolve it to the historical Wall Cover package metadata
+- **AND** a model id with metadata MUST resolve to the metadata it resolved to before the change
 
 ### Requirement: Every collected 3MF metadata module is validated
 

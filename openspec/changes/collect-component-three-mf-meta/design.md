@@ -86,7 +86,7 @@ file per component, but it costs the import graph of the code that calls
 **Why the own-module choice wins:** the import weight of the caller is the
 decisive difference, and the own-module choice keeps the shared writer's
 dependency surface at "metadata constants" instead of "the whole CAD kernel".
-The cost is one extra file per component that has a 3MF, which is nine files
+The cost is one extra file per component that has a 3MF, which is eight files
 today, and it buys a second, smaller reason to keep each component's builder
 and its 3MF metadata apart.
 
@@ -159,10 +159,28 @@ retired.
 ### D4. The shared writer keeps its public surface and its bytes
 
 **Decision.** `threeMfMetaFor`, `threeMfExpectationFor`,
-`THREE_MF_WALL_COVER_META` and the fallback keep their names, types,
-signatures and values. `threeMfMetaFor` resolves a model id against the
-collected metadata and falls back to `THREE_MF_WALL_COVER_META` when the id has
-no metadata.
+`THREE_MF_WALL_COVER_META` and the fallback keep their names, their signatures
+and their values. `threeMfMetaFor` resolves a model id against the collected
+metadata and falls back to `THREE_MF_WALL_COVER_META` when the id has no
+metadata.
+
+**The one type that widens.** `threeMfMetaFor` took a closed union of the ten
+model ids that own a 3MF before the change; it takes `ThreeMfMetaModelId`
+now — every model id in the catalogue plus the retired label tag. The
+widening is deliberate and it is the only public type change:
+
+- A closed union would have to be edited in the shared writer every time a
+  component gains a 3MF, which is exactly the edit this change removes. The
+  model id type has to stay wide for the same reason the component's spec
+  type does (D2).
+- The runtime result of every model id is unchanged. An id with metadata
+  resolves to the same metadata as before, and an id without metadata
+  resolves to the same fallback with the same values as before — the
+  fallback was always reachable at runtime, because a JavaScript caller
+  could pass any string.
+- What changes is the compile-time surface: a caller that relied on the
+  compiler rejecting an unknown model id now compiles. Nothing in `src/`,
+  `tests/` or `e2e/` relied on that rejection.
 
 The literal values, taken from the current implementation. The first eight
 rows are collected from the component folders; the ninth row is the retired

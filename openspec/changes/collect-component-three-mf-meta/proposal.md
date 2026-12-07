@@ -38,8 +38,14 @@ left the 3MF package metadata behind.
   collector fails loudly for a malformed module and for a duplicated model id.
 - **The shared 3MF writer keeps its behaviour.** `threeMfMetaFor`,
   `threeMfExpectationFor`, `THREE_MF_WALL_COVER_META` and the fallback for a
-  model id without metadata keep their names, types, signatures and values.
-  Every two-colour 3MF package stays byte-for-byte the same.
+  model id without metadata keep their names, their signatures and their
+  values, and every two-colour 3MF package stays byte-for-byte the same.
+  One type widens on purpose: `threeMfMetaFor` accepts any model id instead
+  of a closed list of the ids that own a 3MF, because a closed list would
+  have to be edited in the shared writer every time a component gains a 3MF.
+  The runtime result of every model id is unchanged — an id with metadata
+  resolves to the same metadata as before, and an id without metadata
+  resolves to the same fallback as before.
 - **The hard rule extends.** Adding or changing a component's two-colour 3MF
   never edits `src/cad-kernel/export/`.
 - **`src/cad-kernel/model/types.ts` no longer triggers the whole CAD group.**
@@ -77,7 +83,7 @@ None.
 ## Impact
 
 - Affected code: `src/cad-kernel/export/three-mf.ts` (metadata lookup only),
-  a new shared collector module, nine new per-component metadata modules,
+  a new shared collector module, eight new per-component metadata modules,
   `src/cad-contract/three-mf.ts` (shared 3MF types and the retired model's
   metadata), and `scripts/affected-tests.mjs` (one type-only exclusion).
 - Affected tests: the 3MF metadata baseline, the collector's loud failures, the
