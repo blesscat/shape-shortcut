@@ -295,12 +295,13 @@ export const messages = {
   'validation.cardBoxDividerTextTooWide':
     'The divider text does not fit the tab. Shorten the text.',
   'validation.gameBoxPartInvalid':
-    '{field} must be a game-box part (assembly, box, lid, cover, a divider card or a dice holder).',
+    '{field} must be a game-box part (assembly, box, lid, cover, a divider card or a holder).',
   'validation.gameBoxPartUnavailable':
-    'Module {module} is not a dice module, so it has no dice holder part.',
+    'Module {module} has no holder part; only dice and small-card modules do.',
   'validation.gameBoxDividerUnavailable':
     'That divider card needs two adjacent card modules. Add a card compartment or pick another part.',
-  'validation.gameBoxModuleTypeInvalid': '{field} must be none, cards or dice.',
+  'validation.gameBoxModuleTypeInvalid':
+    '{field} must be none, cards, dice or miniCard.',
   'validation.gameBoxModuleRequired':
     'Module 1 must be enabled; a game box needs at least one module.',
   'validation.gameBoxModuleNotContiguous':
@@ -308,6 +309,10 @@ export const messages = {
   'validation.gameBoxDiceCountNotInteger': '{field} must be a whole number.',
   'validation.gameBoxDiceCapacityExceeded':
     'This dice module can hold at most {max} dice.',
+  'validation.gameBoxMiniCardTooWide':
+    'The small card must be at least 3 mm narrower than the card: card {card} mm, small card {miniCard} mm.',
+  'validation.gameBoxMiniCardTooTall':
+    'The small card must be at least 3 mm shorter than the card: card {card} mm, small card {miniCard} mm.',
   'validation.gameBoxStorageDepthOutOfRange':
     'The modules add up to a storage depth of {depth} mm, outside the supported {min}–{max} mm range.',
   'validation.gameBoxTabPositionInvalid':

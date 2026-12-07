@@ -9,6 +9,9 @@ import {
   gameBoxModuleCardDepthKey,
   gameBoxModuleDiceCountKey,
   gameBoxModuleDiceSizeKey,
+  gameBoxModuleMiniCardHeightKey,
+  gameBoxModuleMiniCardStackThicknessKey,
+  gameBoxModuleMiniCardWidthKey,
   gameBoxModuleTypeKey,
   type GameBoxModuleIndex,
   type GameBoxModuleType,
@@ -28,6 +31,9 @@ export type GameBoxModuleGroup = {
   cardDepth: string
   diceSize: string
   diceCount: string
+  miniCardWidth: string
+  miniCardHeight: string
+  miniCardStackThickness: string
 }
 
 const DEFAULTS = GAME_BOX_CONFIGURATION.defaults
@@ -46,6 +52,9 @@ function inactiveGroup(index: GameBoxModuleIndex): GameBoxModuleGroup {
     cardDepth: String(moduleCardDepthDefault(index)),
     diceSize: String(DEFAULTS.diceSize),
     diceCount: String(DEFAULTS.diceCount),
+    miniCardWidth: String(DEFAULTS.miniCardWidth),
+    miniCardHeight: String(DEFAULTS.miniCardHeight),
+    miniCardStackThickness: String(DEFAULTS.miniCardStackThickness),
   }
 }
 
@@ -55,7 +64,14 @@ function typeFromRaw(
   fallback: GameBoxModuleType,
 ): GameBoxModuleType {
   const value = raw[key]
-  if (value === 'none' || value === 'cards' || value === 'dice') return value
+  if (
+    value === 'none' ||
+    value === 'cards' ||
+    value === 'dice' ||
+    value === 'miniCard'
+  ) {
+    return value
+  }
   return fallback
 }
 
@@ -80,6 +96,15 @@ export function readModuleGroups(raw: RawParameters): GameBoxModuleGroup[] {
         raw[gameBoxModuleDiceSizeKey(index)] ?? String(DEFAULTS.diceSize),
       diceCount:
         raw[gameBoxModuleDiceCountKey(index)] ?? String(DEFAULTS.diceCount),
+      miniCardWidth:
+        raw[gameBoxModuleMiniCardWidthKey(index)] ??
+        String(DEFAULTS.miniCardWidth),
+      miniCardHeight:
+        raw[gameBoxModuleMiniCardHeightKey(index)] ??
+        String(DEFAULTS.miniCardHeight),
+      miniCardStackThickness:
+        raw[gameBoxModuleMiniCardStackThicknessKey(index)] ??
+        String(DEFAULTS.miniCardStackThickness),
     }
   })
 }
@@ -129,6 +154,9 @@ export function addModuleGroup(
     cardDepth: String(moduleCardDepthDefault(GAME_BOX_MODULE_INDICES[count]!)),
     diceSize: String(DEFAULTS.diceSize),
     diceCount: String(DEFAULTS.diceCount),
+    miniCardWidth: String(DEFAULTS.miniCardWidth),
+    miniCardHeight: String(DEFAULTS.miniCardHeight),
+    miniCardStackThickness: String(DEFAULTS.miniCardStackThickness),
   })
   return repack(enabled)
 }
@@ -281,6 +309,18 @@ export function moduleSnapshot(
       group.diceCount,
       DEFAULTS.diceCount,
     )
+    parameters[gameBoxModuleMiniCardWidthKey(index)] = moduleNumber(
+      group.miniCardWidth,
+      DEFAULTS.miniCardWidth,
+    )
+    parameters[gameBoxModuleMiniCardHeightKey(index)] = moduleNumber(
+      group.miniCardHeight,
+      DEFAULTS.miniCardHeight,
+    )
+    parameters[gameBoxModuleMiniCardStackThicknessKey(index)] = moduleNumber(
+      group.miniCardStackThickness,
+      DEFAULTS.miniCardStackThickness,
+    )
   })
   return parameters as unknown as GameBoxParameters
 }
@@ -312,6 +352,10 @@ export function snapshotRawValues(
     values[gameBoxModuleCardDepthKey(index)] = group.cardDepth
     values[gameBoxModuleDiceSizeKey(index)] = group.diceSize
     values[gameBoxModuleDiceCountKey(index)] = group.diceCount
+    values[gameBoxModuleMiniCardWidthKey(index)] = group.miniCardWidth
+    values[gameBoxModuleMiniCardHeightKey(index)] = group.miniCardHeight
+    values[gameBoxModuleMiniCardStackThicknessKey(index)] =
+      group.miniCardStackThickness
   })
   return values
 }

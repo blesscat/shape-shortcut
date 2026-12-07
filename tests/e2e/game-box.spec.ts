@@ -27,6 +27,17 @@ const CARD_DICE_CARD_LAYOUT = gameBoxLayout({
   module3Type: 'cards',
   module3CardDepth: 20,
 })
+/** A card module and a small-card adapter module. */
+const MINI_CARD_LAYOUT = gameBoxLayout({
+  ...DEFAULTS,
+  module2Type: 'miniCard',
+})
+/** The same list with a thicker small-card stack. */
+const MINI_CARD_STACK_20_LAYOUT = gameBoxLayout({
+  ...DEFAULTS,
+  module2Type: 'miniCard',
+  module2MiniCardStackThickness: 20,
+})
 /** The same list without the dice module: two card modules side by side. */
 const TWO_CARD_MODULES_LAYOUT = gameBoxLayout({
   ...DEFAULTS,
@@ -65,7 +76,10 @@ async function openGameBox(page: Page): Promise<void> {
   await expect(page.getByTestId('game-box-modules')).toBeVisible()
 }
 
-async function addModule(page: Page, type: 'cards' | 'dice'): Promise<void> {
+async function addModule(
+  page: Page,
+  type: 'cards' | 'dice' | 'miniCard',
+): Promise<void> {
   await page.getByTestId('game-box-add').click()
   await page.getByTestId(`game-box-add-${type}`).click()
 }
@@ -932,5 +946,110 @@ test.describe('game-box', () => {
         .getByText('封面圖稿遺失或無法讀取', { exact: false }),
     ).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('game-box-svg-clear')).toHaveCount(0)
+  })
+
+  test('adds the small-card adapter with its fields and quick picks', async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(120_000)
+    skipHeadlessFirefoxWithoutWebGL(browserName)
+    await openGameBox(page)
+
+    await addModule(page, 'miniCard')
+    const module2 = page.getByTestId('game-box-module-2')
+    await expect(module2).toContainText('小卡轉接')
+
+    // The adapter item shows exactly its three fields.
+    const widthField = module2.getByRole('textbox', { name: '小卡寬' })
+    const heightField = module2.getByRole('textbox', { name: '小卡高' })
+    const stackField = module2.getByRole('textbox', { name: '卡堆厚度' })
+    await expect(widthField).toHaveValue('44')
+    await expect(heightField).toHaveValue('68')
+    await expect(stackField).toHaveValue('9')
+
+    // The depth follows the adapter: the 60 mm compartment plus the
+    // 12.2 mm adapter (9 mm stack, 0.4 mm clearance, 1.6 and 1.2 mm
+    // walls), rounded up to the 3 mm slot pitch.
+    await expect(page.getByTestId('game-box-storage-depth')).toHaveText(
+      `${shownLength(MINI_CARD_LAYOUT.storageDepth)} mm`,
+    )
+    await expect(page.getByTestId('game-box-module-2-length')).toHaveText(
+      `${shownLength(MINI_CARD_LAYOUT.modules[1]?.length ?? Number.NaN)} mm`,
+    )
+
+    // The stack thickness is editable and the derived sizes follow it.
+    await stackField.fill('20')
+    await expect(page.getByTestId('game-box-module-2-length')).toHaveText(
+      `${shownLength(MINI_CARD_STACK_20_LAYOUT.modules[1]?.length ?? Number.NaN)} mm`,
+    )
+
+    // A quick pick writes only the two size fields of this module.
+    await page
+      .getByTestId('game-box-module-2-quick-japanese-small-59x86')
+      .click()
+    await expect(widthField).toHaveValue('59')
+    await expect(heightField).toHaveValue('86')
+    await expect(stackField).toHaveValue('20')
+
+    // The other module keeps its own fields.
+    await expect(
+      page
+        .getByTestId('game-box-module-1')
+        .getByRole('textbox', { name: '卡片區厚度' }),
+    ).toHaveValue('60')
+  })
+
+  test('offers and selects the small-card adapter part', async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(120_000)
+    skipHeadlessFirefoxWithoutWebGL(browserName)
+    await openGameBox(page)
+
+    await addModule(page, 'miniCard')
+    const part = page.getByTestId('game-box-part')
+    // The adapter stands between the card module and nothing else, so no
+    // two card modules touch: the adapter is its own divider and no
+    // divider card is printed.
+    await expect(part.locator('option')).toHaveText([
+      '組裝',
+      '盒體',
+      '滑蓋',
+      '封面片',
+      '小卡轉接（模組 2）',
+    ])
+
+    await part.selectOption({ label: '小卡轉接（模組 2）' })
+    await expect(part).toHaveValue('module2')
+
+    // The adapter carries no accent art, so it offers STEP and STL but no
+    // 3MF.
+    await expect(page.getByRole('button', { name: '下載 STEP' })).toBeEnabled({
+      timeout: 120_000,
+    })
+    await expect(page.getByRole('button', { name: '下載 STL' })).toBeEnabled({
+      timeout: 120_000,
+    })
+    await expect(page.getByRole('button', { name: '下載 3MF' })).toHaveCount(0)
+
+    // The downloads carry the name of the adapter: the card size, the small
+    // card and the stack.
+    const stepDownload = page.waitForEvent('download')
+    await page.getByRole('button', { name: '下載 STEP' }).click()
+    expect((await stepDownload).suggestedFilename()).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.step',
+    )
+    const stlDownload = page.waitForEvent('download')
+    await page.getByRole('button', { name: '下載 STL' }).click()
+    expect((await stlDownload).suggestedFilename()).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.stl',
+    )
+
+    // Deleting the module removes its part, so the selection falls back to
+    // the assembly.
+    await page.getByTestId('game-box-module-2-delete').click()
+    await expect(part).toHaveValue('assembly')
   })
 })

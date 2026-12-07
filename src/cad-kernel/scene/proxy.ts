@@ -16,10 +16,12 @@ import {
   cardBoxOuterWidth,
   CARD_BOX_CONFIGURATION,
   HEXAGONAL_COLUMN_CONFIGURATION,
-  gameBoxDiceHolderOuterWidth,
   gameBoxDiceHolderThickness,
   gameBoxDividerTabPositionKey,
+  gameBoxHolderOuterWidth,
+  gameBoxMiniCardAdapterThickness,
   gameBoxModuleDiceSizeKey,
+  gameBoxModuleMiniCardStackThicknessKey,
   gameBoxPartDividerOrdinal,
   gameBoxPartModuleIndex,
   gameBoxStorageDepth,
@@ -380,9 +382,9 @@ function gameBoxProxyLid(parameters: GameBoxParameters): Shape3D[] {
 }
 
 /**
- * The dice holders of the preview: in the assembly they stand where the
- * layout puts them, the single part stands on the bed in its print
- * orientation.
+ * The holders of the preview: in the assembly they stand where the layout
+ * puts them, the single part stands on the bed in its print orientation. A
+ * dice holder and a mini-card adapter are both holders, so both are drawn.
  */
 function gameBoxProxyHolders(
   parameters: GameBoxParameters,
@@ -391,11 +393,17 @@ function gameBoxProxyHolders(
   const c = CARD_BOX_CONFIGURATION
   const holders: Shape3D[] = []
   for (const placement of gameBoxModulePlacements(parameters)) {
-    if (placement.type !== 'dice') continue
+    if (placement.type === 'cards') continue
     if (moduleIndex !== null && placement.index !== moduleIndex) continue
-    const diceSize = parameters[gameBoxModuleDiceSizeKey(placement.index)]
-    const thickness = gameBoxDiceHolderThickness(diceSize)
-    const halfHolder = gameBoxDiceHolderOuterWidth(parameters.cardWidth) / 2
+    const thickness =
+      placement.type === 'dice'
+        ? gameBoxDiceHolderThickness(
+            parameters[gameBoxModuleDiceSizeKey(placement.index)],
+          )
+        : gameBoxMiniCardAdapterThickness(
+            parameters[gameBoxModuleMiniCardStackThicknessKey(placement.index)],
+          )
+    const halfHolder = gameBoxHolderOuterWidth(parameters.cardWidth) / 2
     if (moduleIndex === null) {
       const y = placement.holderFrontY
       holders.push(

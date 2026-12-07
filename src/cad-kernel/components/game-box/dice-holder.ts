@@ -12,7 +12,12 @@ import {
   type GameBoxDiceLayout,
 } from '../../../cad-contract/units'
 import { deleteShape } from '../../lifetime/dispose'
-import { cutShape, fuseShape } from './shape-ops'
+import { cutShape } from './shape-ops'
+import {
+  addGameBoxHolderTenons,
+  gameBoxHolderTenonCentres,
+  type GameBoxHolderTenonFrame,
+} from './tenon'
 
 /**
  * Named constants of the dice holder (mm).
@@ -146,26 +151,23 @@ export function gameBoxDiceHolderSlotWidth(diceSize: number): number {
 export function gameBoxDiceHolderTenonCenters(
   frame: GameBoxDiceHolderFrame,
 ): number[] {
-  return [frame.tenonOffset, frame.tenonOffset + frame.tenonSpan]
+  return gameBoxHolderTenonCentres(frame.thickness)
 }
 
 /**
- * The tenon of one side of the holder: a full-height plate that reaches into
- * the divider slot of the box wall exactly as far as a divider plate does.
- * Its root is buried in the body, so the tenon and the body are one solid.
+ * The tenons of the holder: the shared tenon code (`tenon.ts`) builds them,
+ * so the dice holder and the mini-card adapter lock in the same way.
  */
-function tenonShape(
-  side: 1 | -1,
-  centre: number,
+function holderTenonFrame(
   frame: GameBoxDiceHolderFrame,
-): Shape3D {
-  const root =
-    side * (frame.bodyHalfWidth - GAME_BOX_CONFIGURATION.tenonRootDepth)
-  const tip = side * frame.tenonOuterHalfWidth
-  return makeBox(
-    [Math.min(root, tip), centre - frame.tenonThickness / 2, 0],
-    [Math.max(root, tip), centre + frame.tenonThickness / 2, frame.height],
-  ) as Shape3D
+): GameBoxHolderTenonFrame {
+  return {
+    bodyHalfWidth: frame.bodyHalfWidth,
+    tenonOuterHalfWidth: frame.tenonOuterHalfWidth,
+    tenonThickness: frame.tenonThickness,
+    centres: gameBoxDiceHolderTenonCenters(frame),
+    height: frame.height,
+  }
 }
 
 /**
@@ -220,11 +222,7 @@ export function buildGameBoxDiceHolder(
       )
     }
     // The tenons that lock the holder into the divider slots of the walls.
-    for (const side of [1, -1] as const) {
-      for (const centre of gameBoxDiceHolderTenonCenters(frame)) {
-        shape = fuseShape(shape, tenonShape(side, centre, frame))
-      }
-    }
+    shape = addGameBoxHolderTenons(shape, holderTenonFrame(frame))
     return shape
   } catch (error) {
     deleteShape(shape)

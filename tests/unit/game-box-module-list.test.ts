@@ -24,7 +24,7 @@ import {
 import type { RawParameters } from '../../src/components/cad/workspace/types'
 
 function rawFromGroups(
-  types: readonly ('cards' | 'dice')[],
+  types: readonly ('cards' | 'dice' | 'miniCard')[],
   depths: readonly number[] = [],
 ): RawParameters {
   const raw: Record<string, string> = {}
@@ -64,6 +64,11 @@ describe('game-box module list', () => {
       cardDepth: String(GAME_BOX_CONFIGURATION.defaults.cardDepth),
       diceSize: String(GAME_BOX_CONFIGURATION.defaults.diceSize),
       diceCount: String(GAME_BOX_CONFIGURATION.defaults.diceCount),
+      miniCardWidth: String(GAME_BOX_CONFIGURATION.defaults.miniCardWidth),
+      miniCardHeight: String(GAME_BOX_CONFIGURATION.defaults.miniCardHeight),
+      miniCardStackThickness: String(
+        GAME_BOX_CONFIGURATION.defaults.miniCardStackThickness,
+      ),
     })
   })
 
@@ -233,7 +238,7 @@ describe('game-box module list', () => {
 
 describe('game-box divider settings across list operations', () => {
   function rawWithDividerSettings(
-    types: readonly ('cards' | 'dice')[],
+    types: readonly ('cards' | 'dice' | 'miniCard')[],
   ): RawParameters {
     const raw = rawFromGroups(types, [30, 30, 30, 30, 30, 30]) as Record<
       string,
@@ -390,6 +395,66 @@ describe('game-box divider settings across list operations', () => {
     const values = listOperationValues(groups, 'assembly', 70, 120, raw)
     expect(values[gameBoxDividerTextKey(1)]).toBe('')
     expect(values[gameBoxDividerTextKey(2)]).toBe('')
+  })
+
+  it('a miniCard module in the list counts no pair', () => {
+    // cards/miniCard has no cards pair, so divider 1 does not exist: the
+    // values a list operation writes back must have it reset.
+    const raw = rawWithDividerSettings(['cards', 'miniCard'])
+    const groups = readModuleGroups(raw)
+    const values = listOperationValues(groups, 'assembly', 70, 120, raw)
+    expect(values[gameBoxDividerTextKey(1)]).toBe('')
+    expect(values[gameBoxDividerTabPositionKey(1)]).toBe('left')
+    expect(values[gameBoxDividerStyleKey(1)]).toBe('raised')
+  })
+
+  it('a delete that joins two cards modules across a miniCard resets the joined boundary', () => {
+    // cards/miniCard/cards -> delete the adapter: the two cards modules
+    // join and the new pair starts from defaults, even though divider 1
+    // had text.
+    const raw = rawWithDividerSettings(['cards', 'miniCard', 'cards'])
+    const groups = readModuleGroups(raw)
+    const afterDelete = deleteModuleGroup(groups, 1)
+    const values = listOperationValues(afterDelete, 'assembly', 70, 120, raw)
+    expect(values[gameBoxDividerTextKey(1)]).toBe('')
+    expect(values[gameBoxDividerStyleKey(1)]).toBe('raised')
+  })
+
+  it('a move that breaks a pair with a miniCard resets the vanished ordinal', () => {
+    // cards/cards -> cards/miniCard/cards: the pair is broken, so the
+    // pair count drops 1 -> 0 and divider 1 resets.
+    const raw = rawWithDividerSettings(['cards', 'cards'])
+    const groups = readModuleGroups(raw)
+    const withAdapter = addModuleGroup(groups, 'miniCard')
+    const moved = moveModuleGroup(withAdapter, 2, -1)
+    expect(activeModuleCount(moved)).toBe(3)
+    const values = listOperationValues(moved, 'assembly', 70, 120, raw)
+    expect(values[gameBoxDividerTextKey(1)]).toBe('')
+    expect(values[gameBoxDividerStyleKey(1)]).toBe('raised')
+  })
+
+  it('a move that restores a pair with a miniCard starts the ordinal from defaults', () => {
+    // cards/miniCard/cards -> move the adapter later: cards/cards/miniCard.
+    // The pair count grows 0 -> 1 and the new ordinal starts from the
+    // defaults, never from the fields of a vanished boundary.
+    const raw = rawWithDividerSettings(['cards', 'miniCard', 'cards'])
+    const groups = readModuleGroups(raw)
+    const moved = moveModuleGroup(groups, 1, 1)
+    const values = listOperationValues(moved, 'assembly', 70, 120, raw)
+    expect(values[gameBoxDividerTextKey(1)]).toBe('')
+    expect(values[gameBoxDividerStyleKey(1)]).toBe('raised')
+  })
+
+  it('keeps the adapter fields through a list operation', () => {
+    const raw = rawWithDividerSettings(['cards', 'miniCard'])
+    raw['module2MiniCardWidth'] = '41'
+    raw['module2MiniCardHeight'] = '63'
+    raw['module2MiniCardStackThickness'] = '12'
+    const groups = readModuleGroups(raw)
+    const values = listOperationValues(groups, 'assembly', 70, 120, raw)
+    expect(values.module2MiniCardWidth).toBe('41')
+    expect(values.module2MiniCardHeight).toBe('63')
+    expect(values.module2MiniCardStackThickness).toBe('12')
   })
 
   it('a delete that lowers the count with a dice module behind the pair (round-3 e2e-2)', () => {
