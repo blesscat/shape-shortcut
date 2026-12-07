@@ -16,7 +16,10 @@ import {
   buildGameBoxMiniCardAdapter,
   gameBoxMiniCardAdapterFrame,
 } from '../../src/cad-kernel/components/game-box/mini-card-adapter'
-import { cardBoxInnerFrontY } from '../../src/cad-kernel/components/card-box/box'
+import {
+  CARD_BOX_CHANNEL_SLOT_DEPTH,
+  cardBoxInnerFrontY,
+} from '../../src/cad-kernel/components/card-box/box'
 import { gameBoxCardBoxGeometry } from '../../src/cad-kernel/components/game-box/geometry'
 import {
   CARD_BOX_CONFIGURATION,
@@ -26,6 +29,7 @@ import {
   cardBoxOuterDepth,
   cardBoxOuterWidth,
   gameBoxHolderOuterWidth,
+  gameBoxHolderTenonSpan,
   gameBoxLayout,
   gameBoxMiniCardAdapterThickness,
   type GameBoxModuleIndex,
@@ -252,25 +256,34 @@ function adapterSolids(
 }
 
 /**
- * The cover seated in the front channel: a plate as tall as the card, in
- * front of the interior of the box.
+ * The cover seated in the front channel: a plate as tall as the card, as
+ * wide as the interior, standing in the channel in front of the interior.
  */
 function coverSolids(
   solids: readonly Shape3D[],
+  cardWidth: number,
   cardHeight: number,
-  halfSketchY: number,
+  storageDepth: number,
 ): Shape3D[] {
+  const halfSketchY = cardBoxOuterDepth(storageDepth) / 2
+  const channelY = -(halfSketchY + CARD_BOX_CHANNEL_SLOT_DEPTH)
+  const halfWidth = cardBoxInteriorWidth(cardWidth) / 2
   return solids.filter((solid) => {
     const bounds = boundsOf(solid)
     return (
+      Math.abs(bounds.min[0]! + halfWidth) < 0.05 &&
+      Math.abs(bounds.max[0]! - halfWidth) < 0.05 &&
+      // The cover fills the channel in front of the interior.
+      Math.abs(bounds.min[1]! - channelY) < 0.05 &&
       Math.abs(
         bounds.max[1]! -
-          bounds.min[1]! -
-          CARD_BOX_CONFIGURATION.coverPlateThickness,
+          (channelY + CARD_BOX_CONFIGURATION.coverPlateThickness),
       ) < 0.05 &&
-      Math.abs(bounds.max[2]! - bounds.min[2]! - cardHeight) < 0.05 &&
-      // The cover stands in the front channel, in front of the interior.
-      bounds.max[1]! < -halfSketchY + 0.01
+      // The cover stands on the floor of the box.
+      Math.abs(bounds.min[2]! - CARD_BOX_CONFIGURATION.floorThickness) < 0.05 &&
+      Math.abs(
+        bounds.max[2]! - (CARD_BOX_CONFIGURATION.floorThickness + cardHeight),
+      ) < 0.05
     )
   })
 }
@@ -638,7 +651,14 @@ describe('game-box mini-card adapter part', () => {
   })
 
   it('spreads the two tenons a whole number of slots apart', () => {
+    // The contract reads the stack thickness back with a precision of
+    // 0.01 mm, so the rule has to hold for the fractions too.
+    const stacks: number[] = []
     for (let stackThickness = 1; stackThickness <= 60; stackThickness += 1) {
+      stacks.push(stackThickness)
+    }
+    stacks.push(1.01, 3.55, 59.99)
+    for (const stackThickness of stacks) {
       const frame = gameBoxMiniCardAdapterFrame({
         ...DEFAULT_ADAPTER,
         stackThickness,
@@ -673,6 +693,266 @@ describe('game-box mini-card adapter part', () => {
         stackThickness: 0.5,
       }),
     ).toThrow('GAME_BOX_GEOMETRY_INVALID:adapter-tenon-span')
+  })
+})
+
+describe('game-box mini-card adapter at its limits', () => {
+  const cases: { name: string; options: AdapterOptions }[] = [
+    {
+      name: 'the smallest stack',
+      options: { ...DEFAULT_ADAPTER, stackThickness: 1 },
+    },
+    {
+      name: 'the largest stack',
+      options: { ...DEFAULT_ADAPTER, stackThickness: 60 },
+    },
+    {
+      name: 'the Japanese quick pick',
+      options: { ...DEFAULT_ADAPTER, miniCardWidth: 59, miniCardHeight: 86 },
+    },
+    {
+      name: 'the Mini American quick pick',
+      options: { ...DEFAULT_ADAPTER, miniCardWidth: 41, miniCardHeight: 63 },
+    },
+    {
+      name: 'the Mini Euro quick pick',
+      options: { ...DEFAULT_ADAPTER, miniCardWidth: 44, miniCardHeight: 68 },
+    },
+    {
+      // The widest small card the validator accepts: its side walls are the
+      // thinnest the adapter may have.
+      name: 'the widest legal small card',
+      options: {
+        ...DEFAULT_ADAPTER,
+        miniCardWidth: DEFAULT_ADAPTER.cardWidth - 3,
+      },
+    },
+    {
+      // The tallest small card the validator accepts: its riser is the
+      // thinnest the adapter may have.
+      name: 'the tallest legal small card',
+      options: {
+        ...DEFAULT_ADAPTER,
+        miniCardHeight: DEFAULT_ADAPTER.cardHeight - 3,
+      },
+    },
+  ]
+
+  it('keeps the walls, the floor, the clearance and the tenons at every limit', () => {
+    for (const testCase of cases) {
+      const { name, options } = testCase
+      const frame = gameBoxMiniCardAdapterFrame(options)
+      const adapter = buildGameBoxMiniCardAdapter(options)
+      try {
+        // The thickness follows the stack.
+        expect(frame.thickness, `${name}: the thickness`).toBeCloseTo(
+          options.stackThickness + 3.2,
+          9,
+        )
+        const probeY = (from: number, to: number) =>
+          makeBox(
+            [-frame.pocketWidth / 2 + 0.02, from, frame.pocketFloorZ + 0.1],
+            [frame.pocketWidth / 2 - 0.02, to, frame.pocketFloorZ + 1],
+          ) as Shape3D
+        // The front wall is solid 1.6 mm deep and the pocket starts there.
+        expect(
+          fillRatio(adapter, probeY(1.5, 1.59)),
+          `${name}: the front wall`,
+        ).toBeCloseTo(1, 2)
+        expect(
+          fillRatio(adapter, probeY(1.61, 1.7)),
+          `${name}: the pocket behind the front wall`,
+        ).toBeLessThan(0.02)
+        // The back wall is solid 1.2 mm deep and the pocket ends there.
+        expect(
+          fillRatio(
+            adapter,
+            probeY(frame.thickness - 1.19, frame.thickness - 1.11),
+          ),
+          `${name}: the back wall`,
+        ).toBeCloseTo(1, 2)
+        expect(
+          fillRatio(
+            adapter,
+            probeY(frame.thickness - 1.29, frame.thickness - 1.21),
+          ),
+          `${name}: the pocket before the back wall`,
+        ).toBeLessThan(0.02)
+        // The stack slides in with a clearance on both of its faces.
+        for (const gap of [
+          {
+            name: 'the front gap',
+            y: [
+              frame.frontWall + options.stackThickness + 0.01,
+              frame.frontWall + options.stackThickness + 0.19,
+            ],
+          },
+          {
+            name: 'the back gap',
+            y: [
+              frame.thickness - frame.backWall - 0.19,
+              frame.thickness - frame.backWall - 0.01,
+            ],
+          },
+        ] as const) {
+          const probe = makeBox(
+            [
+              -options.miniCardWidth / 2 + 0.02,
+              gap.y[0]!,
+              frame.pocketFloorZ + 0.1,
+            ],
+            [
+              options.miniCardWidth / 2 - 0.02,
+              gap.y[1]!,
+              frame.pocketFloorZ + 1,
+            ],
+          ) as Shape3D
+          expect(volumeOf(adapter, probe), `${name}: ${gap.name}`).toBeLessThan(
+            OVERLAP_LIMIT,
+          )
+          probe.delete()
+        }
+        // The side walls of the pocket, measured in a band that holds no
+        // tenon: the clearance is 0.2 mm and the wall is at least 1.2 mm.
+        const walls = sliceBounds(
+          adapter,
+          frame.pocketFloorZ + 0.5,
+          frame.frontWall + 0.5,
+          frame.thickness - frame.backWall - 0.5,
+        )
+        expect(walls, `${name}: the side walls of the pocket`).toHaveLength(2)
+        for (const wall of walls) {
+          const inner = Math.min(Math.abs(wall.min), Math.abs(wall.max))
+          expect(
+            inner - options.miniCardWidth / 2,
+            `${name}: the clearance at the pocket`,
+          ).toBeCloseTo(0.2, 3)
+          expect(
+            Math.abs(wall.max - wall.min),
+            `${name}: the side wall of the pocket`,
+          ).toBeGreaterThanOrEqual(1.2)
+        }
+        // The floor below the pocket is solid and the pocket above it is
+        // empty: the riser carries the stack.
+        const floor = makeBox(
+          [-options.miniCardWidth / 2 + 0.02, frame.frontWall + 0.5, 0.01],
+          [
+            options.miniCardWidth / 2 - 0.02,
+            frame.frontWall + 1,
+            frame.pocketFloorZ - 0.01,
+          ],
+        ) as Shape3D
+        expect(
+          fillRatio(adapter, floor),
+          `${name}: the riser below the pocket`,
+        ).toBeCloseTo(1, 2)
+        const aboveFloor = makeBox(
+          [
+            -options.miniCardWidth / 2 + 0.02,
+            frame.frontWall + 0.5,
+            frame.pocketFloorZ + 0.01,
+          ],
+          [
+            options.miniCardWidth / 2 - 0.02,
+            frame.frontWall + 1,
+            frame.pocketFloorZ + 1,
+          ],
+        ) as Shape3D
+        expect(
+          fillRatio(adapter, aboveFloor),
+          `${name}: the pocket above the floor`,
+        ).toBeLessThan(0.02)
+        // The two tenons of each side: a plate as thick as a divider plate,
+        // a whole number of slots apart, reaching as far out as a divider
+        // plate does.
+        const span = gameBoxHolderTenonSpan(frame.thickness)
+        expect(
+          span % CARD_BOX_CONFIGURATION.dividerSlotPitch,
+          `${name}: the tenon span`,
+        ).toBe(0)
+        expect(span, `${name}: the tenon span`).toBeGreaterThanOrEqual(
+          CARD_BOX_CONFIGURATION.dividerSlotPitch,
+        )
+        const offset = (frame.thickness - span) / 2
+        const centres = [offset, offset + span]
+        for (const side of [1, -1] as const) {
+          for (const centre of centres) {
+            const band = tenonBand(
+              adapter,
+              frame.bodyWidth / 2,
+              frame.outerWidth / 2,
+              centre,
+              frame.height,
+            )
+            expect(
+              band.end - band.start,
+              `${name}: the tenon at ${centre} mm on the ${side} side`,
+            ).toBeCloseTo(GAME_BOX_CONFIGURATION.dividerPlateThickness, 3)
+            expect(
+              (band.start + band.end) / 2,
+              `${name}: the centre of the tenon at ${centre} mm on the ${side} side`,
+            ).toBeCloseTo(centre, 3)
+          }
+        }
+        const bounds = boundsOf(adapter)
+        expect(bounds.max[0]!, `${name}: the reach of the tenons`).toBeCloseTo(
+          frame.outerWidth / 2,
+          3,
+        )
+      } finally {
+        adapter.delete()
+      }
+    }
+  })
+
+  it('has no material outside the body but the tenon bands', () => {
+    const frame = gameBoxMiniCardAdapterFrame(DEFAULT_ADAPTER)
+    const adapter = buildGameBoxMiniCardAdapter(DEFAULT_ADAPTER)
+    const body = makeBox(
+      [-frame.bodyWidth / 2, 0, 0],
+      [frame.bodyWidth / 2, frame.thickness, frame.height],
+    ) as Shape3D
+    try {
+      const outside = adapter.cut(body) as Shape3D
+      try {
+        const pieces = solidsOf(outside)
+        // Only the four tenons reach past the body: no flap, no rib and no
+        // other friction part.
+        expect(pieces, 'the material outside the body').toHaveLength(4)
+        const span = gameBoxHolderTenonSpan(frame.thickness)
+        const offset = (frame.thickness - span) / 2
+        const centres = [offset, offset + span]
+        for (const piece of pieces) {
+          const bounds = boundsOf(piece)
+          const centre = (bounds.min[1]! + bounds.max[1]!) / 2
+          expect(centres, `the centre of a tenon at ${centre} mm`).toContain(
+            centre,
+          )
+          // The tenon reaches from the body out to the divider plate width.
+          expect(
+            Math.abs(bounds.max[0]! - bounds.min[0]!),
+            'the reach of the tenon outside the body',
+          ).toBeCloseTo(frame.outerWidth / 2 - frame.bodyWidth / 2, 3)
+          // The tenon runs the whole height: nothing sticks out above or
+          // below the part.
+          expect(bounds.min[2]!, 'the bottom of the tenon').toBeCloseTo(0, 3)
+          expect(bounds.max[2]!, 'the top of the tenon').toBeCloseTo(
+            frame.height,
+            3,
+          )
+          // The tenon is a plate as thick as a divider plate.
+          expect(
+            bounds.max[1]! - bounds.min[1]!,
+            'the thickness of the tenon',
+          ).toBeCloseTo(GAME_BOX_CONFIGURATION.dividerPlateThickness, 3)
+        }
+      } finally {
+        outside.delete()
+      }
+    } finally {
+      body.delete()
+      adapter.delete()
+    }
   })
 })
 
@@ -831,6 +1111,16 @@ describe('game-box mini-card adapter in the assembly', () => {
         dividerCount: 1,
       },
       {
+        name: 'the adapter in the middle, behind a labelled divider card',
+        modules: [
+          { type: 'cards', cardDepth: 30 },
+          { type: 'cards', cardDepth: 20 },
+          { type: 'miniCard', miniCardStackThickness: 9 },
+          { type: 'cards', cardDepth: 15 },
+        ],
+        dividerCount: 1,
+      },
+      {
         name: 'the adapter last, behind a labelled divider card',
         modules: [
           { type: 'cards', cardDepth: 30 },
@@ -840,49 +1130,56 @@ describe('game-box mini-card adapter in the assembly', () => {
         dividerCount: 1,
       },
     ]
+    // The labelled divider card comes in both styles: the raised art stands
+    // proud of the card, the flat art sits in a recess.
+    const styles = ['raised', 'flat'] as const
     for (const layout of layouts) {
-      const params = moduleParameters(layout.modules, {
-        part: 'assembly',
-        cardWidth,
-        cardHeight,
-        // The divider between the two card modules carries a label.
-        divider1Text: 'DECKS',
-      })
-      const result = gameBoxLayout(params)
-      expect(result.dividerCount, `${layout.name}: the divider count`).toBe(
-        layout.dividerCount,
-      )
-      const build = await buildGameBox(params)
-      try {
-        const solids = solidsOf(build.shape)
-        // Every assembly carries the cover, seated in the front channel.
+      for (const style of styles) {
+        const params = moduleParameters(layout.modules, {
+          part: 'assembly',
+          cardWidth,
+          cardHeight,
+          // The divider between the two card modules carries a label.
+          divider1Text: 'DECKS',
+          divider1Style: style,
+        })
+        const result = gameBoxLayout(params)
         expect(
-          coverSolids(
-            solids,
-            cardHeight,
-            cardBoxOuterDepth(result.storageDepth) / 2,
-          ).length,
-          `${layout.name}: the seated cover`,
-        ).toBe(1)
-        if (layout.dividerCount > 0) {
-          // The labelled divider card stands in the box, with its label art.
-          const divider = dividerCardSolids(solids, cardWidth, cardHeight)
-          expect(divider.body, `${layout.name}: the divider card`).toBeDefined()
+          result.dividerCount,
+          `${layout.name} (${style}): the divider count`,
+        ).toBe(layout.dividerCount)
+        const build = await buildGameBox(params)
+        try {
+          const solids = solidsOf(build.shape)
+          // Every assembly carries the cover, seated in the front channel.
           expect(
-            divider.label.length,
-            `${layout.name}: the label art of the divider card`,
-          ).toBeGreaterThan(0)
-        }
-        for (let first = 0; first < solids.length; first += 1) {
-          for (let second = first + 1; second < solids.length; second += 1) {
+            coverSolids(solids, cardWidth, cardHeight, result.storageDepth)
+              .length,
+            `${layout.name} (${style}): the seated cover`,
+          ).toBe(1)
+          if (layout.dividerCount > 0) {
+            // The labelled divider card stands in the box, with its art.
+            const divider = dividerCardSolids(solids, cardWidth, cardHeight)
             expect(
-              volumeOf(solids[first]!, solids[second]!),
-              `${layout.name}: part ${first} overlaps part ${second}`,
-            ).toBeLessThan(OVERLAP_LIMIT)
+              divider.body,
+              `${layout.name} (${style}): the divider card`,
+            ).toBeDefined()
+            expect(
+              divider.label.length,
+              `${layout.name} (${style}): the label art of the divider card`,
+            ).toBeGreaterThan(0)
           }
+          for (let first = 0; first < solids.length; first += 1) {
+            for (let second = first + 1; second < solids.length; second += 1) {
+              expect(
+                volumeOf(solids[first]!, solids[second]!),
+                `${layout.name} (${style}): part ${first} overlaps part ${second}`,
+              ).toBeLessThan(OVERLAP_LIMIT)
+            }
+          }
+        } finally {
+          build.shape.delete()
         }
-      } finally {
-        build.shape.delete()
       }
     }
   })
