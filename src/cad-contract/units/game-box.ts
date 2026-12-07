@@ -31,12 +31,13 @@ export const GAME_BOX_MODULE_INDICES = [1, 2, 3, 4, 5, 6] as const
 
 export type GameBoxModuleIndex = (typeof GAME_BOX_MODULE_INDICES)[number]
 
-export type GameBoxModuleType = 'none' | 'cards' | 'dice'
+export type GameBoxModuleType = 'none' | 'cards' | 'dice' | 'miniCard'
 
 export const GAME_BOX_MODULE_TYPES: readonly GameBoxModuleType[] = [
   'none',
   'cards',
   'dice',
+  'miniCard',
 ]
 
 /** Module boundaries that carry a divider plate: up to five cards pairs. */
@@ -79,6 +80,12 @@ export type GameBoxModuleTypeKey = `module${GameBoxModuleIndex}Type`
 export type GameBoxModuleCardDepthKey = `module${GameBoxModuleIndex}CardDepth`
 export type GameBoxModuleDiceSizeKey = `module${GameBoxModuleIndex}DiceSize`
 export type GameBoxModuleDiceCountKey = `module${GameBoxModuleIndex}DiceCount`
+export type GameBoxModuleMiniCardWidthKey =
+  `module${GameBoxModuleIndex}MiniCardWidth`
+export type GameBoxModuleMiniCardHeightKey =
+  `module${GameBoxModuleIndex}MiniCardHeight`
+export type GameBoxModuleMiniCardStackThicknessKey =
+  `module${GameBoxModuleIndex}MiniCardStackThickness`
 
 export type GameBoxDividerTextKey = `divider${GameBoxDividerIndex}Text`
 export type GameBoxDividerTabPositionKey =
@@ -93,6 +100,9 @@ export type GameBoxParameterKey =
   | GameBoxModuleCardDepthKey
   | GameBoxModuleDiceSizeKey
   | GameBoxModuleDiceCountKey
+  | GameBoxModuleMiniCardWidthKey
+  | GameBoxModuleMiniCardHeightKey
+  | GameBoxModuleMiniCardStackThicknessKey
   | GameBoxDividerTextKey
   | GameBoxDividerTabPositionKey
   | GameBoxDividerStyleKey
@@ -130,6 +140,12 @@ export type GameBoxParameters = {
 } & {
   [Key in GameBoxModuleDiceCountKey]: number
 } & {
+  [Key in GameBoxModuleMiniCardWidthKey]: number
+} & {
+  [Key in GameBoxModuleMiniCardHeightKey]: number
+} & {
+  [Key in GameBoxModuleMiniCardStackThicknessKey]: number
+} & {
   [Key in GameBoxDividerTextKey]: string
 } & {
   [Key in GameBoxDividerTabPositionKey]: GameBoxTabPosition
@@ -163,6 +179,33 @@ export function gameBoxModuleDiceCountKey(
   index: GameBoxModuleIndex,
 ): GameBoxModuleDiceCountKey {
   return `module${index}DiceCount` as GameBoxModuleDiceCountKey
+}
+
+/**
+ * Parameter key of the small card width field of the given module.
+ */
+export function gameBoxModuleMiniCardWidthKey(
+  index: GameBoxModuleIndex,
+): GameBoxModuleMiniCardWidthKey {
+  return `module${index}MiniCardWidth` as GameBoxModuleMiniCardWidthKey
+}
+
+/**
+ * Parameter key of the small card height field of the given module.
+ */
+export function gameBoxModuleMiniCardHeightKey(
+  index: GameBoxModuleIndex,
+): GameBoxModuleMiniCardHeightKey {
+  return `module${index}MiniCardHeight` as GameBoxModuleMiniCardHeightKey
+}
+
+/**
+ * Parameter key of the card stack thickness field of the given module.
+ */
+export function gameBoxModuleMiniCardStackThicknessKey(
+  index: GameBoxModuleIndex,
+): GameBoxModuleMiniCardStackThicknessKey {
+  return `module${index}MiniCardStackThickness` as GameBoxModuleMiniCardStackThicknessKey
 }
 
 /**
@@ -206,8 +249,9 @@ export function gameBoxPartDividerOrdinal(
 }
 
 /**
- * The 27 flat parameter keys of the component: `part`, the two card size
- * fields and four fields per module group.
+ * The 70 flat parameter keys of the component: `part`, the two card size
+ * fields, seven fields per module group, three fields per divider card and
+ * the ten cover fields.
  */
 export const GAME_BOX_PARAMETER_KEYS: readonly GameBoxParameterKey[] =
   buildGameBoxParameterKeys()
@@ -220,6 +264,9 @@ function buildGameBoxParameterKeys(): GameBoxParameterKey[] {
       gameBoxModuleCardDepthKey(index),
       gameBoxModuleDiceSizeKey(index),
       gameBoxModuleDiceCountKey(index),
+      gameBoxModuleMiniCardWidthKey(index),
+      gameBoxModuleMiniCardHeightKey(index),
+      gameBoxModuleMiniCardStackThicknessKey(index),
     )
   }
   for (const index of GAME_BOX_DIVIDER_INDICES) {
@@ -254,6 +301,9 @@ const GAME_BOX_DEFAULTS = {
   diceCount: 9,
   moduleType: 'cards' as GameBoxModuleType,
   firstModuleCardDepth: 60,
+  miniCardWidth: 44,
+  miniCardHeight: 68,
+  miniCardStackThickness: 9,
   dividerText: '',
   coverTitle: 'GAME',
   coverSubtitle: '',
@@ -278,6 +328,38 @@ export const GAME_BOX_CONFIGURATION = {
   diceHolderBackWall: 1.2,
   /** Clearance between a card stack and the divider that bounds it. */
   cardsModuleClearance: 1,
+  /**
+   * Clearance between the small-card stack and the pocket walls of the
+   * mini-card adapter: a print-tolerance fit. The stack must slide in
+   * without jamming, but it does not need to rattle loose like dice (whose
+   * clearance is 0.6 mm so pushed dice never bind against each other).
+   */
+  miniCardPocketClearance: 0.2,
+  /**
+   * Thickness of the front wall of the mini-card adapter: the same 1.6 mm
+   * the dice holder uses in front (owner decision 2026-12-07).
+   */
+  miniCardFrontWall: 1.6,
+  /**
+   * Thickness of the back wall of the mini-card adapter: the same 1.2 mm
+   * the dice holder uses at the back.
+   */
+  miniCardBackWall: 1.2,
+  /**
+   * Minimum thickness of the adapter side walls and pocket floor: the
+   * shared structural minimum. The side walls guide the stack for its
+   * whole height; the floor carries it.
+   */
+  miniCardWall: 1.2,
+  /**
+   * How far below the adapter top the pocket front and back walls stop,
+   * so the top of the stack stands proud and can be pulled out. The stack
+   * top sits `miniCardStackTopMargin` below the top, so the visible
+   * height is the difference of the two (11 mm with the default margin).
+   */
+  miniCardRimDrop: 12,
+  /** How far the stack top sits below the adapter top. */
+  miniCardStackTopMargin: 1,
   /** The holder body is this much narrower than the box interior. */
   diceHolderWidthAllowance: 0.6,
   /** Free height above the topmost dice well. */
@@ -315,6 +397,23 @@ export const GAME_BOX_CONFIGURATION = {
     cardDepth: { min: 3, max: 150 },
     diceSize: { min: 8, max: 30, step: 0.5 },
     diceCount: { min: 1, max: 60 },
+    // The small card of a miniCard module: the three decks the quick picks
+    // offer (Japanese small 59x86, Mini American 41x63, Mini Euro 44x68)
+    // all fit, and the default is the Mini Euro deck.
+    miniCardWidth: { min: 20, max: 100 },
+    miniCardHeight: { min: 30, max: 150 },
+    // The card stack thickness in millimetres, like the cardDepth of a
+    // cards module: sleeved and bare stacks are both direct input. The
+    // default 9 mm is the old 30-card stack (30 x 0.3 mm).
+    //
+    // The minimum 1 mm is derived from the two rules the adapter has to
+    // satisfy at once (design decision 2): the two tenons need a whole
+    // 3 mm slot between them, so the adapter must be at least
+    // 0.85 + 3 = 3.85 mm thick, and the adapter is stack + 3.2 mm thick,
+    // so the stack must be at least 0.65 mm. 1 mm (about three bare
+    // cards) is the smallest stack worth printing; 60 mm covers every
+    // plausible sleeved pile.
+    miniCardStackThickness: { min: 1, max: 60 },
     // The minimum follows the round-1 gate decision: with the direct module
     // lengths a lone 16 mm dice module adds up to 19.65 mm, so the old 20 mm
     // minimum would reject saved designs. The box and the lid still build
@@ -339,6 +438,12 @@ function buildDefaultParameters(): GameBoxParameters {
       : GAME_BOX_DEFAULTS.cardDepth
     modules[gameBoxModuleDiceSizeKey(index)] = GAME_BOX_DEFAULTS.diceSize
     modules[gameBoxModuleDiceCountKey(index)] = GAME_BOX_DEFAULTS.diceCount
+    modules[gameBoxModuleMiniCardWidthKey(index)] =
+      GAME_BOX_DEFAULTS.miniCardWidth
+    modules[gameBoxModuleMiniCardHeightKey(index)] =
+      GAME_BOX_DEFAULTS.miniCardHeight
+    modules[gameBoxModuleMiniCardStackThicknessKey(index)] =
+      GAME_BOX_DEFAULTS.miniCardStackThickness
   }
   const dividers: Record<string, unknown> = {}
   for (const index of GAME_BOX_DIVIDER_INDICES) {
@@ -413,8 +518,12 @@ export function gameBoxDiceHolderThickness(diceSize: number): number {
  * whole multiple of the slot pitch that still fits inside the holder. Because
  * the distance is a whole number of slots, both tenons land in slots as soon
  * as the first one does.
+ *
+ * This is the shared holder rule: the dice holder and the mini-card adapter
+ * lock into the box the same way, so they share it (the adapter is the second
+ * user of the rule, not a copy of it).
  */
-export function gameBoxDiceHolderTenonSpan(thickness: number): number {
+export function gameBoxHolderTenonSpan(thickness: number): number {
   const pitch = CARD_BOX_CONFIGURATION.dividerSlotPitch
   const free = thickness - GAME_BOX_CONFIGURATION.dividerPlateThickness
   return Math.max(0, Math.floor(free / pitch) * pitch)
@@ -424,12 +533,36 @@ export function gameBoxDiceHolderTenonSpan(thickness: number): number {
  * Distance from the holder's front face to the centre of its first tenon: the
  * two tenons are centred in the holder.
  */
+export function gameBoxHolderTenonOffset(thickness: number): number {
+  return (thickness - gameBoxHolderTenonSpan(thickness)) / 2
+}
+
+/**
+ * The tenon span of the dice holder: the shared holder rule, named after the
+ * holder that first used it.
+ */
+export function gameBoxDiceHolderTenonSpan(thickness: number): number {
+  return gameBoxHolderTenonSpan(thickness)
+}
+
+/**
+ * The tenon offset of the dice holder: the shared holder rule, named after
+ * the holder that first used it.
+ */
 export function gameBoxDiceHolderTenonOffset(thickness: number): number {
-  return (thickness - gameBoxDiceHolderTenonSpan(thickness)) / 2
+  return gameBoxHolderTenonOffset(thickness)
 }
 
 /** Body width of the dice holder: narrower than the box interior. */
 export function gameBoxDiceHolderWidth(cardWidth: number): number {
+  return gameBoxHolderBodyWidth(cardWidth)
+}
+
+/**
+ * Body width of a holder that locks into the wall slots: the dice holder and
+ * the mini-card adapter share one body, so one width serves both.
+ */
+export function gameBoxHolderBodyWidth(cardWidth: number): number {
   return (
     cardBoxInteriorWidth(cardWidth) -
     GAME_BOX_CONFIGURATION.diceHolderWidthAllowance
@@ -442,6 +575,31 @@ export function gameBoxDiceHolderWidth(cardWidth: number): number {
  */
 export function gameBoxDiceHolderOuterWidth(cardWidth: number): number {
   return cardBoxDividerWidth(cardWidth)
+}
+
+/**
+ * Outer width of a holder including its tenons: the tenons reach exactly as
+ * far into the wall slots as a divider plate does.
+ */
+export function gameBoxHolderOuterWidth(cardWidth: number): number {
+  return cardBoxDividerWidth(cardWidth)
+}
+
+/**
+ * Thickness of a mini-card adapter: the card stack, the pocket clearance on
+ * both sides and the front and the back wall of the pocket.
+ *
+ * The walls are the dice holder's walls (owner decision 2026-12-07): 1.6 mm
+ * in front and 1.2 mm at the back. With the 0.2 mm pocket clearance on both
+ * sides the adapter is `stack + 0.4 + 1.6 + 1.2` = `stack + 3.2` mm thick.
+ */
+export function gameBoxMiniCardAdapterThickness(stackThickness: number): number {
+  return (
+    stackThickness +
+    2 * GAME_BOX_CONFIGURATION.miniCardPocketClearance +
+    GAME_BOX_CONFIGURATION.miniCardFrontWall +
+    GAME_BOX_CONFIGURATION.miniCardBackWall
+  )
 }
 
 export type GameBoxDiceLayout = {
@@ -528,6 +686,22 @@ export type GameBoxModuleLayout =
       /** The tenon centres, from the front inner wall face. */
       tenonCentres: number[]
     }
+  | {
+      index: GameBoxModuleIndex
+      type: 'miniCard'
+      /** The region's front, from the front inner wall face. */
+      start: number
+      /** The region's back. */
+      end: number
+      /** The region's length. */
+      length: number
+      /** The adapter's thickness. */
+      holderThickness: number
+      /** The adapter's front face. */
+      holderStart: number
+      /** The tenon centres, from the front inner wall face. */
+      tenonCentres: number[]
+    }
 
 export type GameBoxLayout = {
   /** Active modules in front-to-back order. */
@@ -551,10 +725,10 @@ const HALF_PLATE = GAME_BOX_CONFIGURATION.dividerPlateThickness / 2
 /** One active module with the numbers the layout needs. */
 type ActiveModule = {
   index: GameBoxModuleIndex
-  type: 'cards' | 'dice'
+  type: 'cards' | 'dice' | 'miniCard'
   /** The card depth of a cards module. */
   cardDepth: number
-  /** The holder thickness of a dice module. */
+  /** The holder thickness of a dice or miniCard module. */
   thickness: number
   /** The distance from the holder's front face to its first tenon centre. */
   tenonOffset: number
@@ -586,15 +760,20 @@ function activeModules(parameters: GameBoxParameters): ActiveModule[] {
       })
       continue
     }
-    const thickness = gameBoxDiceHolderThickness(
-      parameters[gameBoxModuleDiceSizeKey(index)],
-    )
+    const thickness =
+      type === 'dice'
+        ? gameBoxDiceHolderThickness(
+            parameters[gameBoxModuleDiceSizeKey(index)],
+          )
+        : gameBoxMiniCardAdapterThickness(
+            parameters[gameBoxModuleMiniCardStackThicknessKey(index)],
+          )
     active.push({
       index,
       type,
       cardDepth: 0,
       thickness,
-      tenonOffset: gameBoxDiceHolderTenonOffset(thickness),
+      tenonOffset: gameBoxHolderTenonOffset(thickness),
     })
   }
   return active
@@ -604,9 +783,12 @@ function activeModules(parameters: GameBoxParameters): ActiveModule[] {
  * The residue the boundary behind a cards module must sit on: the next
  * holder's front face has to put its first tenon in a slot, and a divider
  * plate between two card modules needs a slot of its own.
+ *
+ * The mini-card adapter locks in like the dice holder, so it takes the same
+ * residue; a divider plate never stands next to it.
  */
 function boundaryResidue(next: ActiveModule): number {
-  return next.type === 'dice' ? -next.tenonOffset : 0
+  return next.type === 'cards' ? 0 : -next.tenonOffset
 }
 
 /**
@@ -627,15 +809,15 @@ function placeModules(active: readonly ActiveModule[]): {
     const current = active[position]!
     const next = active[position + 1]
 
-    if (current.type === 'dice') {
+    if (current.type === 'dice' || current.type === 'miniCard') {
       // The holder stands at the front of its region, but its first tenon has
       // to land in a slot, so the front face waits for the next slot that
-      // fits.
+      // fits. The mini-card adapter locks in the same way.
       const holderStart = firstPositionOn(cursor, -current.tenonOffset)
       const end = holderStart + current.thickness
-      modules.push({
+      const holderLayout = {
         index: current.index,
-        type: 'dice',
+        type: current.type,
         start: cursor,
         end,
         length: end - cursor,
@@ -645,9 +827,10 @@ function placeModules(active: readonly ActiveModule[]): {
           holderStart + current.tenonOffset,
           holderStart +
             current.tenonOffset +
-            gameBoxDiceHolderTenonSpan(current.thickness),
+            gameBoxHolderTenonSpan(current.thickness),
         ],
-      })
+      }
+      modules.push(holderLayout)
       cursor = end
       continue
     }
@@ -762,7 +945,7 @@ export function gameBoxAvailableParts(
     parts.push(`divider${divider}` as GameBoxPart)
   }
   for (const module of layout.modules) {
-    if (module.type === 'dice')
+    if (module.type === 'dice' || module.type === 'miniCard')
       parts.push(`module${module.index}` as GameBoxPart)
   }
   return parts
@@ -920,6 +1103,9 @@ export function validateGameBoxParameters(value: unknown): GameBoxValidation {
   const cardDepths: number[] = []
   const diceSizes: number[] = []
   const diceCounts: number[] = []
+  const miniCardWidths: number[] = []
+  const miniCardHeights: number[] = []
+  const miniCardStackThicknesses: number[] = []
 
   for (const index of GAME_BOX_MODULE_INDICES) {
     const typeKey = gameBoxModuleTypeKey(index)
@@ -977,6 +1163,42 @@ export function validateGameBoxParameters(value: unknown): GameBoxValidation {
       return invalid(countKey, 'validation.gameBoxDiceCountNotInteger')
     }
     diceCounts.push(count.value)
+
+    const widthKey = gameBoxModuleMiniCardWidthKey(index)
+    const width = numberInRange(
+      record[widthKey],
+      widthKey,
+      GAME_BOX_CONFIGURATION.ranges.miniCardWidth.min,
+      GAME_BOX_CONFIGURATION.ranges.miniCardWidth.max,
+      GAME_BOX_CONFIGURATION.defaults.miniCardWidth,
+      'mm',
+    )
+    if (!width.ok) return { valid: false, issues: [width.issue] }
+    miniCardWidths.push(quantizeLength(width.value))
+
+    const heightKey = gameBoxModuleMiniCardHeightKey(index)
+    const height = numberInRange(
+      record[heightKey],
+      heightKey,
+      GAME_BOX_CONFIGURATION.ranges.miniCardHeight.min,
+      GAME_BOX_CONFIGURATION.ranges.miniCardHeight.max,
+      GAME_BOX_CONFIGURATION.defaults.miniCardHeight,
+      'mm',
+    )
+    if (!height.ok) return { valid: false, issues: [height.issue] }
+    miniCardHeights.push(quantizeLength(height.value))
+
+    const stackKey = gameBoxModuleMiniCardStackThicknessKey(index)
+    const stack = numberInRange(
+      record[stackKey],
+      stackKey,
+      GAME_BOX_CONFIGURATION.ranges.miniCardStackThickness.min,
+      GAME_BOX_CONFIGURATION.ranges.miniCardStackThickness.max,
+      GAME_BOX_CONFIGURATION.defaults.miniCardStackThickness,
+      'mm',
+    )
+    if (!stack.ok) return { valid: false, issues: [stack.issue] }
+    miniCardStackThicknesses.push(quantizeLength(stack.value))
   }
 
   const arrangementIssue = moduleArrangementIssue(types)
@@ -1010,6 +1232,29 @@ export function validateGameBoxParameters(value: unknown): GameBoxValidation {
     }
   }
 
+  // The adapter needs its own side walls around the small card and its own
+  // riser below the pocket, so the small card must stay clearly smaller than
+  // the main card; the offending module field owns the issue and the message
+  // carries both sizes.
+  for (let position = 0; position < types.length; position += 1) {
+    if (types[position] !== 'miniCard') continue
+    const index = GAME_BOX_MODULE_INDICES[position]
+    if (miniCardWidths[position]! > cardWidth.value - 3 + TOLERANCE) {
+      return invalid(
+        gameBoxModuleMiniCardWidthKey(index),
+        'validation.gameBoxMiniCardTooWide',
+        { card: cardWidth.value, miniCard: miniCardWidths[position]! },
+      )
+    }
+    if (miniCardHeights[position]! > cardHeight.value - 3 + TOLERANCE) {
+      return invalid(
+        gameBoxModuleMiniCardHeightKey(index),
+        'validation.gameBoxMiniCardTooTall',
+        { card: cardHeight.value, miniCard: miniCardHeights[position]! },
+      )
+    }
+  }
+
   const parameters = buildParameters(
     resolvedPart,
     cardWidth.value,
@@ -1018,6 +1263,9 @@ export function validateGameBoxParameters(value: unknown): GameBoxValidation {
     cardDepths,
     diceSizes,
     diceCounts,
+    miniCardWidths,
+    miniCardHeights,
+    miniCardStackThicknesses,
     dividerFields.value,
     coverFields.value,
   )
@@ -1033,7 +1281,9 @@ export function validateGameBoxParameters(value: unknown): GameBoxValidation {
     const field =
       lastModule.type === 'cards'
         ? gameBoxModuleCardDepthKey(lastModule.index)
-        : gameBoxModuleDiceSizeKey(lastModule.index)
+        : lastModule.type === 'miniCard'
+          ? gameBoxModuleMiniCardStackThicknessKey(lastModule.index)
+          : gameBoxModuleDiceSizeKey(lastModule.index)
     return invalid(field, 'validation.gameBoxStorageDepthOutOfRange', {
       // The formatted depth: the raw sum carries binary noise (a nominal
       // 150 mm can arrive as 150.00000000000003), which is not what the
@@ -1097,6 +1347,9 @@ function buildParameters(
   cardDepths: readonly number[],
   diceSizes: readonly number[],
   diceCounts: readonly number[],
+  miniCardWidths: readonly number[],
+  miniCardHeights: readonly number[],
+  miniCardStackThicknesses: readonly number[],
   dividers: DividerFieldValues,
   cover: CoverFieldValues,
 ): GameBoxParameters {
@@ -1116,6 +1369,12 @@ function buildParameters(
     parameters[gameBoxModuleCardDepthKey(index)] = cardDepths[position]
     parameters[gameBoxModuleDiceSizeKey(index)] = diceSizes[position]
     parameters[gameBoxModuleDiceCountKey(index)] = diceCounts[position]
+    parameters[gameBoxModuleMiniCardWidthKey(index)] =
+      miniCardWidths[position]
+    parameters[gameBoxModuleMiniCardHeightKey(index)] =
+      miniCardHeights[position]
+    parameters[gameBoxModuleMiniCardStackThicknessKey(index)] =
+      miniCardStackThicknesses[position]
   }
   for (const index of GAME_BOX_DIVIDER_INDICES) {
     parameters[gameBoxDividerTextKey(index)] = dividers.text[index - 1]
@@ -1460,7 +1719,7 @@ export function boundsForGameBox(parameters: GameBoxParameters): {
 } {
   const partModule = gameBoxPartModuleIndex(parameters.part)
   if (partModule !== null) {
-    return diceHolderBounds(parameters, partModule)
+    return holderBounds(parameters, partModule)
   }
 
   const storageDepth = gameBoxStorageDepth(parameters)
@@ -1523,13 +1782,19 @@ export function boundsForGameBox(parameters: GameBoxParameters): {
   }
 }
 
-function diceHolderBounds(
+function holderBounds(
   parameters: GameBoxParameters,
   index: GameBoxModuleIndex,
 ): { min: [number, number, number]; max: [number, number, number] } {
-  const diceSize = parameters[gameBoxModuleDiceSizeKey(index)]
-  const halfWidth = gameBoxDiceHolderOuterWidth(parameters.cardWidth) / 2
-  const thickness = gameBoxDiceHolderThickness(diceSize)
+  const layout = gameBoxLayout(parameters)
+  const module = layout.modules.find((entry) => entry.index === index)
+  const halfWidth = gameBoxHolderOuterWidth(parameters.cardWidth) / 2
+  const thickness =
+    module?.type === 'miniCard'
+      ? module.holderThickness
+      : gameBoxDiceHolderThickness(
+          parameters[gameBoxModuleDiceSizeKey(index)],
+        )
   return {
     min: [-halfWidth, 0, 0],
     max: [halfWidth, thickness, parameters.cardHeight],
@@ -1556,6 +1821,11 @@ function gameBoxModuleList(parameters: GameBoxParameters): string {
     .map((module) => {
       if (module.type === 'cards') {
         return `c${parameters[gameBoxModuleCardDepthKey(module.index)]}`
+      }
+      if (module.type === 'miniCard') {
+        // The small card size and the stack thickness: two adapters with the
+        // same deck but a different pile must not share a name.
+        return `m${parameters[gameBoxModuleMiniCardWidthKey(module.index)]}x${parameters[gameBoxModuleMiniCardHeightKey(module.index)]}t${parameters[gameBoxModuleMiniCardStackThicknessKey(module.index)]}`
       }
       return `d${parameters[gameBoxModuleDiceSizeKey(module.index)]}`
     })
@@ -1620,6 +1890,17 @@ export function gameBoxFileName(parameters: GameBoxParameters): string {
       parameters.part === 'box' ? gameBoxModuleList(parameters) : ''
     const suffix = modules ? `-${modules}` : ''
     return `game-box-${parameters.part}-${size}x${depth}${suffix}${PROTOTYPE_CONFIGURATION.stepExtension}`
+  }
+  const module = gameBoxLayout(parameters).modules.find(
+    (entry) => entry.index === partModule,
+  )
+  if (module?.type === 'miniCard') {
+    const miniCardWidth = parameters[gameBoxModuleMiniCardWidthKey(partModule)]
+    const miniCardHeight =
+      parameters[gameBoxModuleMiniCardHeightKey(partModule)]
+    const stackThickness =
+      parameters[gameBoxModuleMiniCardStackThicknessKey(partModule)]
+    return `game-box-mini-card-adapter-${size}-m${miniCardWidth}x${miniCardHeight}-t${stackThickness}${PROTOTYPE_CONFIGURATION.stepExtension}`
   }
   const diceSize = parameters[gameBoxModuleDiceSizeKey(partModule)]
   const diceCount = parameters[gameBoxModuleDiceCountKey(partModule)]

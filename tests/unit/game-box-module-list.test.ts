@@ -64,6 +64,11 @@ describe('game-box module list', () => {
       cardDepth: String(GAME_BOX_CONFIGURATION.defaults.cardDepth),
       diceSize: String(GAME_BOX_CONFIGURATION.defaults.diceSize),
       diceCount: String(GAME_BOX_CONFIGURATION.defaults.diceCount),
+      miniCardWidth: String(GAME_BOX_CONFIGURATION.defaults.miniCardWidth),
+      miniCardHeight: String(GAME_BOX_CONFIGURATION.defaults.miniCardHeight),
+      miniCardStackThickness: String(
+        GAME_BOX_CONFIGURATION.defaults.miniCardStackThickness,
+      ),
     })
   })
 

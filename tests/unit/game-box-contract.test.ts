@@ -91,8 +91,8 @@ function expectIssue(
 }
 
 describe('game-box parameter keys', () => {
-  it('carries 52 flat keys generated from the module, divider and cover groups', () => {
-    expect(GAME_BOX_PARAMETER_KEYS).toHaveLength(52)
+  it('carries 70 flat keys generated from the module, divider and cover groups', () => {
+    expect(GAME_BOX_PARAMETER_KEYS).toHaveLength(70)
     expect(GAME_BOX_PARAMETER_KEYS).toContain('part')
     expect(GAME_BOX_PARAMETER_KEYS).toContain('cardWidth')
     expect(GAME_BOX_PARAMETER_KEYS).toContain('cardHeight')
