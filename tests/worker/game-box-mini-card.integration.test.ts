@@ -322,7 +322,12 @@ function dividerCardSolids(
       art.min[2]! >= bounds.min[2]! - 0.01 &&
       art.max[2]! <= bounds.max[2]! + 0.01 &&
       // The label art is thinner than the card it sits on.
-      art.max[1]! - art.min[1]! < GAME_BOX_CONFIGURATION.dividerPlateThickness
+      art.max[1]! - art.min[1]! <
+        GAME_BOX_CONFIGURATION.dividerPlateThickness &&
+      // The art sits on the face of the card: it stands in front of it
+      // (raised) or in a recess of it (flat).
+      art.max[1]! >= bounds.min[1]! - 0.05 &&
+      art.max[1]! <= bounds.max[1]! + 0.05
     )
   })
   return { body, label }
