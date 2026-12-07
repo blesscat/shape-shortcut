@@ -593,7 +593,9 @@ export function gameBoxHolderOuterWidth(cardWidth: number): number {
  * in front and 1.2 mm at the back. With the 0.2 mm pocket clearance on both
  * sides the adapter is `stack + 0.4 + 1.6 + 1.2` = `stack + 3.2` mm thick.
  */
-export function gameBoxMiniCardAdapterThickness(stackThickness: number): number {
+export function gameBoxMiniCardAdapterThickness(
+  stackThickness: number,
+): number {
   return (
     stackThickness +
     2 * GAME_BOX_CONFIGURATION.miniCardPocketClearance +
@@ -1369,8 +1371,7 @@ function buildParameters(
     parameters[gameBoxModuleCardDepthKey(index)] = cardDepths[position]
     parameters[gameBoxModuleDiceSizeKey(index)] = diceSizes[position]
     parameters[gameBoxModuleDiceCountKey(index)] = diceCounts[position]
-    parameters[gameBoxModuleMiniCardWidthKey(index)] =
-      miniCardWidths[position]
+    parameters[gameBoxModuleMiniCardWidthKey(index)] = miniCardWidths[position]
     parameters[gameBoxModuleMiniCardHeightKey(index)] =
       miniCardHeights[position]
     parameters[gameBoxModuleMiniCardStackThicknessKey(index)] =
@@ -1792,9 +1793,7 @@ function holderBounds(
   const thickness =
     module?.type === 'miniCard'
       ? module.holderThickness
-      : gameBoxDiceHolderThickness(
-          parameters[gameBoxModuleDiceSizeKey(index)],
-        )
+      : gameBoxDiceHolderThickness(parameters[gameBoxModuleDiceSizeKey(index)])
   return {
     min: [-halfWidth, 0, 0],
     max: [halfWidth, thickness, parameters.cardHeight],

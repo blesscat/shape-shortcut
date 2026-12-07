@@ -529,7 +529,6 @@ describe('game-box dice layout', () => {
   })
 })
 
-
 describe('game-box mini-card adapter', () => {
   it('computes the adapter thickness from the stack and the two walls', () => {
     // The stack, the 0.2 mm clearance on both sides, the 1.6 mm front wall
@@ -559,7 +558,8 @@ describe('game-box mini-card adapter', () => {
     )
     expect(layout.storageDepth).toBeCloseTo(15, 6)
     const module = layout.modules[0]
-    if (!module || module.type !== 'miniCard') throw new Error('a miniCard module')
+    if (!module || module.type !== 'miniCard')
+      throw new Error('a miniCard module')
     // The adapter waits for the first slot, so it stands 1.4 mm behind the
     // front wall face and its two tenons sit on the slots at 3 and 12 mm.
     expect(module.holderStart).toBeCloseTo(1.4, 6)

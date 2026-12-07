@@ -162,7 +162,9 @@ describe('game-box parameter validation', () => {
     for (const index of [1, 2, 3, 4, 5, 6] as GameBoxModuleIndex[]) {
       expect(validation.value[gameBoxModuleMiniCardWidthKey(index)]).toBe(44)
       expect(validation.value[gameBoxModuleMiniCardHeightKey(index)]).toBe(68)
-      expect(validation.value[gameBoxModuleMiniCardStackThicknessKey(index)]).toBe(9)
+      expect(
+        validation.value[gameBoxModuleMiniCardStackThicknessKey(index)],
+      ).toBe(9)
     }
     for (const index of [2, 3, 4, 5, 6] as GameBoxModuleIndex[]) {
       expect(validation.value[gameBoxModuleTypeKey(index)]).toBe('none')
@@ -1039,7 +1041,6 @@ describe('game-box dice well ceiling', () => {
   })
 })
 
-
 describe('game-box mini-card adapter', () => {
   it('accepts a miniCard module with its own fields', () => {
     const validation = validateGameBoxParameters(
@@ -1063,23 +1064,17 @@ describe('game-box mini-card adapter', () => {
 
   it('rejects out-of-range miniCard fields', () => {
     expectIssue(
-      snapshot([
-        { type: 'miniCard', miniCardHeight: 200 },
-      ]),
+      snapshot([{ type: 'miniCard', miniCardHeight: 200 }]),
       gameBoxModuleMiniCardHeightKey(1),
       'validation.invalid',
     )
     expectIssue(
-      snapshot([
-        { type: 'miniCard', miniCardStackThickness: 0 },
-      ]),
+      snapshot([{ type: 'miniCard', miniCardStackThickness: 0 }]),
       gameBoxModuleMiniCardStackThicknessKey(1),
       'validation.invalid',
     )
     expectIssue(
-      snapshot([
-        { type: 'miniCard', miniCardWidth: 101 },
-      ]),
+      snapshot([{ type: 'miniCard', miniCardWidth: 101 }]),
       gameBoxModuleMiniCardWidthKey(1),
       'validation.invalid',
     )

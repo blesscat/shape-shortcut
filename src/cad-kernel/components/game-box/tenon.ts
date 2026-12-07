@@ -71,10 +71,7 @@ export function addGameBoxHolderTenons(
   let result = shape
   for (const side of [1, -1] as const) {
     for (const centre of frame.centres) {
-      result = fuseShape(
-        result,
-        gameBoxHolderTenonShape(side, centre, frame),
-      )
+      result = fuseShape(result, gameBoxHolderTenonShape(side, centre, frame))
     }
   }
   return result

@@ -240,9 +240,9 @@ describe('game-box mini-card adapter part', () => {
         cardBoxDividerWidth(DEFAULT_ADAPTER.cardWidth),
         3,
       )
-      expect(cardBoxInteriorWidth(DEFAULT_ADAPTER.cardWidth) - 0.6).toBeLessThan(
-        cardBoxDividerWidth(DEFAULT_ADAPTER.cardWidth),
-      )
+      expect(
+        cardBoxInteriorWidth(DEFAULT_ADAPTER.cardWidth) - 0.6,
+      ).toBeLessThan(cardBoxDividerWidth(DEFAULT_ADAPTER.cardWidth))
     } finally {
       adapter.delete()
     }
@@ -368,7 +368,10 @@ describe('game-box mini-card adapter part', () => {
       // The back wall is solid from 1.2 mm below the back face, and the
       // pocket ends there.
       expect(
-        fillRatio(adapter, probeY(frame.thickness - 1.19, frame.thickness - 1.11)),
+        fillRatio(
+          adapter,
+          probeY(frame.thickness - 1.19, frame.thickness - 1.11),
+        ),
         'the back wall',
       ).toBeCloseTo(1, 2)
       expect(
@@ -493,10 +496,11 @@ describe('game-box mini-card adapter part', () => {
         ...DEFAULT_ADAPTER,
         stackThickness,
       })
-      const span = Math.floor(
-        (frame.thickness - GAME_BOX_CONFIGURATION.dividerPlateThickness) /
-          CARD_BOX_CONFIGURATION.dividerSlotPitch,
-      ) * CARD_BOX_CONFIGURATION.dividerSlotPitch
+      const span =
+        Math.floor(
+          (frame.thickness - GAME_BOX_CONFIGURATION.dividerPlateThickness) /
+            CARD_BOX_CONFIGURATION.dividerSlotPitch,
+        ) * CARD_BOX_CONFIGURATION.dividerSlotPitch
       expect(
         span % CARD_BOX_CONFIGURATION.dividerSlotPitch,
         `the tenon distance of a ${stackThickness} mm stack`,
@@ -548,15 +552,16 @@ describe('game-box mini-card adapter in the assembly', () => {
       expect(adapters).toHaveLength(1)
       const bounds = boundsOf(adapters[0]!)
       const module = layout.modules[1]
-      if (!module || module.type !== 'miniCard') throw new Error('a miniCard module')
+      if (!module || module.type !== 'miniCard')
+        throw new Error('a miniCard module')
       // The adapter stands where the layout puts it.
-      expect(bounds.min[1]!).toBeCloseTo(
-        frontWallY + module.holderStart,
-        3,
-      )
+      expect(bounds.min[1]!).toBeCloseTo(frontWallY + module.holderStart, 3)
       expect(bounds.max[1]! - bounds.min[1]!).toBeCloseTo(thickness, 3)
       // The installed adapter stands on the floor of the box.
-      expect(bounds.min[2]!).toBeCloseTo(CARD_BOX_CONFIGURATION.floorThickness, 3)
+      expect(bounds.min[2]!).toBeCloseTo(
+        CARD_BOX_CONFIGURATION.floorThickness,
+        3,
+      )
       expect(bounds.max[2]!).toBeCloseTo(
         cardHeight + CARD_BOX_CONFIGURATION.floorThickness,
         3,
@@ -589,7 +594,8 @@ describe('game-box mini-card adapter in the assembly', () => {
       expect(adapters).toHaveLength(1)
       const adapter = adapters[0]!
       const module = layout.modules[1]
-      if (!module || module.type !== 'miniCard') throw new Error('a miniCard module')
+      if (!module || module.type !== 'miniCard')
+        throw new Error('a miniCard module')
       for (const centre of module.tenonCentres) {
         const y = frontWallY + centre
         for (const side of [1, -1] as const) {
@@ -705,9 +711,7 @@ describe('game-box mini-card adapter in the assembly', () => {
         // A divider plate is as wide as a divider and as thin as one.
         return (
           Math.abs(
-            bounds.max[0]! -
-              bounds.min[0]! -
-              cardBoxDividerWidth(cardWidth),
+            bounds.max[0]! - bounds.min[0]! - cardBoxDividerWidth(cardWidth),
           ) < 0.05 &&
           Math.abs(
             bounds.max[1]! -

@@ -158,7 +158,9 @@ export function gameBoxDiceHolderTenonCenters(
  * The tenons of the holder: the shared tenon code (`tenon.ts`) builds them,
  * so the dice holder and the mini-card adapter lock in the same way.
  */
-function holderTenonFrame(frame: GameBoxDiceHolderFrame): GameBoxHolderTenonFrame {
+function holderTenonFrame(
+  frame: GameBoxDiceHolderFrame,
+): GameBoxHolderTenonFrame {
   return {
     bodyHalfWidth: frame.bodyHalfWidth,
     tenonOuterHalfWidth: frame.tenonOuterHalfWidth,
