@@ -204,6 +204,33 @@ function tenonBand(
 }
 
 /**
+ * The x bounds of the material of a horizontal slice of the adapter inside
+ * a y band: a band that holds no tenon shows the two side walls of the
+ * pocket, a band of the riser shows one piece.
+ */
+function sliceBounds(
+  adapter: Shape3D,
+  z: number,
+  yFrom: number,
+  yTo: number,
+): { min: number; max: number }[] {
+  const slab = makeBox(
+    [-1000, yFrom, z - 0.02],
+    [1000, yTo, z + 0.02],
+  ) as Shape3D
+  const slice = adapter.intersect(slab)
+  try {
+    return solidsOf(slice).map((solid) => {
+      const bounds = boundsOf(solid)
+      return { min: bounds.min[0]!, max: bounds.max[0]! }
+    })
+  } finally {
+    slice.delete()
+    slab.delete()
+  }
+}
+
+/**
  * The adapter solids of an assembly: they are as wide as a divider plate
  * and as deep as the adapter.
  */
@@ -381,10 +408,53 @@ describe('game-box mini-card adapter part', () => {
         ),
         'the pocket before the back wall',
       ).toBeLessThan(0.02)
-      // The side walls and the pocket floor keep the 1.2 mm minimum.
-      const sideWall = (frame.bodyWidth - frame.pocketWidth) / 2
-      expect(sideWall).toBeGreaterThanOrEqual(1.2)
-      expect(frame.pocketFloorZ).toBeGreaterThanOrEqual(1.2)
+      // The side walls keep the 1.2 mm minimum, measured on the solid: a
+      // slice through the pocket region, in a band that holds no tenon,
+      // shows the two side walls of the pocket.
+      const walls = sliceBounds(
+        adapter,
+        frame.pocketFloorZ + 5,
+        frame.frontWall + 1,
+        frame.thickness - frame.backWall - 1,
+      )
+      expect(walls).toHaveLength(2)
+      for (const wall of walls) {
+        expect(
+          wall.max - wall.min,
+          'the side wall of the pocket',
+        ).toBeGreaterThanOrEqual(1.2)
+      }
+      // The pocket floor keeps the 1.2 mm minimum: the riser below the
+      // pocket is solid, and the pocket above it is empty.
+      const floor = makeBox(
+        [
+          -DEFAULT_ADAPTER.miniCardWidth / 2 + 0.02,
+          frame.frontWall + 0.5,
+          0.01,
+        ],
+        [
+          DEFAULT_ADAPTER.miniCardWidth / 2 - 0.02,
+          frame.frontWall + 1,
+          frame.pocketFloorZ - 0.01,
+        ],
+      ) as Shape3D
+      expect(fillRatio(adapter, floor), 'the pocket floor').toBeCloseTo(1, 2)
+      const aboveFloor = makeBox(
+        [
+          -DEFAULT_ADAPTER.miniCardWidth / 2 + 0.02,
+          frame.frontWall + 0.5,
+          frame.pocketFloorZ + 0.01,
+        ],
+        [
+          DEFAULT_ADAPTER.miniCardWidth / 2 - 0.02,
+          frame.frontWall + 1,
+          frame.pocketFloorZ + 1,
+        ],
+      ) as Shape3D
+      expect(
+        fillRatio(adapter, aboveFloor),
+        'the pocket above the floor',
+      ).toBeLessThan(0.02)
     } finally {
       adapter.delete()
     }
@@ -480,10 +550,22 @@ describe('game-box mini-card adapter part', () => {
           ).toBeCloseTo(centre, 3)
         }
       }
-      // The tenons reach exactly as far out as a divider plate does.
+      // The tenons reach exactly as far out as a divider plate does,
+      // measured on the solid: the part is as wide as the divider plate.
       expect(tenonOuterHalfWidth).toBeCloseTo(
         cardBoxDividerWidth(DEFAULT_ADAPTER.cardWidth) / 2,
         9,
+      )
+      const bounds = boundsOf(adapter)
+      expect(bounds.max[0]!).toBeCloseTo(
+        cardBoxDividerWidth(DEFAULT_ADAPTER.cardWidth) / 2,
+        3,
+      )
+      // The tenon stops 0.075 mm short of the bottom of the 0.25 mm slot:
+      // its outer face is 0.175 mm outside the inner wall face.
+      expect(bounds.max[0]!).toBeCloseTo(
+        cardBoxInteriorWidth(DEFAULT_ADAPTER.cardWidth) / 2 + 0.175,
+        3,
       )
     } finally {
       adapter.delete()
@@ -725,6 +807,29 @@ describe('game-box mini-card adapter in the assembly', () => {
     } finally {
       build.shape.delete()
     }
+  })
+
+  it('puts a divider only between two card modules', async () => {
+    const withAdapter = moduleParameters(
+      [
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+        { type: 'cards', cardDepth: 20 },
+      ],
+      { part: 'assembly', cardWidth, cardHeight },
+    )
+    // The adapter breaks the pair of card modules: no divider plate and no
+    // divider card.
+    expect(gameBoxLayout(withAdapter).dividerCount).toBe(0)
+    const withCards = moduleParameters(
+      [
+        { type: 'cards', cardDepth: 30 },
+        { type: 'cards', cardDepth: 20 },
+      ],
+      { part: 'assembly', cardWidth, cardHeight },
+    )
+    // Two card modules side by side keep their divider.
+    expect(gameBoxLayout(withCards).dividerCount).toBe(1)
   })
 
   it('rounds the storage depth up to a whole number of slots', async () => {
