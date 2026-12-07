@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CARD_BOX_CONFIGURATION,
   GAME_BOX_CONFIGURATION,
+  cardBoxDividerWidth,
   GAME_BOX_DIVIDER_INDICES,
   GAME_BOX_PARAMETER_KEYS,
   boundsForGameBox,
@@ -10,6 +11,9 @@ import {
   gameBoxLayout,
   gameBoxModuleCardDepthKey,
   gameBoxModuleDiceCountKey,
+  gameBoxModuleMiniCardHeightKey,
+  gameBoxModuleMiniCardStackThicknessKey,
+  gameBoxModuleMiniCardWidthKey,
   gameBoxDividerStyleKey,
   gameBoxDividerTabPositionKey,
   gameBoxDividerTextKey,
@@ -35,6 +39,9 @@ type ModuleSpec = {
   cardDepth?: number
   diceSize?: number
   diceCount?: number
+  miniCardWidth?: number
+  miniCardHeight?: number
+  miniCardStackThickness?: number
 }
 
 function moduleOverrides(modules: readonly ModuleSpec[]): {
@@ -52,6 +59,16 @@ function moduleOverrides(modules: readonly ModuleSpec[]): {
     }
     if (module.diceCount !== undefined) {
       overrides[gameBoxModuleDiceCountKey(index)] = module.diceCount
+    }
+    if (module.miniCardWidth !== undefined) {
+      overrides[gameBoxModuleMiniCardWidthKey(index)] = module.miniCardWidth
+    }
+    if (module.miniCardHeight !== undefined) {
+      overrides[gameBoxModuleMiniCardHeightKey(index)] = module.miniCardHeight
+    }
+    if (module.miniCardStackThickness !== undefined) {
+      overrides[gameBoxModuleMiniCardStackThicknessKey(index)] =
+        module.miniCardStackThickness
     }
   })
   return overrides
@@ -142,6 +159,11 @@ describe('game-box parameter validation', () => {
     expect(validation.value[gameBoxModuleCardDepthKey(1)]).toBe(60)
     expect(validation.value[gameBoxModuleDiceSizeKey(1)]).toBe(16)
     expect(validation.value[gameBoxModuleDiceCountKey(1)]).toBe(9)
+    for (const index of [1, 2, 3, 4, 5, 6] as GameBoxModuleIndex[]) {
+      expect(validation.value[gameBoxModuleMiniCardWidthKey(index)]).toBe(44)
+      expect(validation.value[gameBoxModuleMiniCardHeightKey(index)]).toBe(68)
+      expect(validation.value[gameBoxModuleMiniCardStackThicknessKey(index)]).toBe(9)
+    }
     for (const index of [2, 3, 4, 5, 6] as GameBoxModuleIndex[]) {
       expect(validation.value[gameBoxModuleTypeKey(index)]).toBe('none')
       expect(validation.value[gameBoxModuleCardDepthKey(index)]).toBe(30)
@@ -1014,5 +1036,165 @@ describe('game-box dice well ceiling', () => {
         ).toBeCloseTo(cardHeight - topMargin, 6)
       }
     }
+  })
+})
+
+
+describe('game-box mini-card adapter', () => {
+  it('accepts a miniCard module with its own fields', () => {
+    const validation = validateGameBoxParameters(
+      snapshot([
+        { type: 'cards', cardDepth: 30 },
+        {
+          type: 'miniCard',
+          miniCardWidth: 44,
+          miniCardHeight: 68,
+          miniCardStackThickness: 9,
+        },
+      ]),
+    )
+    expect(validation.valid).toBe(true)
+    if (!validation.valid) return
+    expect(validation.value[gameBoxModuleTypeKey(2)]).toBe('miniCard')
+    expect(validation.value[gameBoxModuleMiniCardWidthKey(2)]).toBe(44)
+    expect(validation.value[gameBoxModuleMiniCardHeightKey(2)]).toBe(68)
+    expect(validation.value[gameBoxModuleMiniCardStackThicknessKey(2)]).toBe(9)
+  })
+
+  it('rejects out-of-range miniCard fields', () => {
+    expectIssue(
+      snapshot([
+        { type: 'miniCard', miniCardHeight: 200 },
+      ]),
+      gameBoxModuleMiniCardHeightKey(1),
+      'validation.invalid',
+    )
+    expectIssue(
+      snapshot([
+        { type: 'miniCard', miniCardStackThickness: 0 },
+      ]),
+      gameBoxModuleMiniCardStackThicknessKey(1),
+      'validation.invalid',
+    )
+    expectIssue(
+      snapshot([
+        { type: 'miniCard', miniCardWidth: 101 },
+      ]),
+      gameBoxModuleMiniCardWidthKey(1),
+      'validation.invalid',
+    )
+  })
+
+  it('rejects a small card that is wider than the card', () => {
+    expectIssue(
+      snapshot([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardWidth: 68, miniCardHeight: 68 },
+      ]),
+      gameBoxModuleMiniCardWidthKey(2),
+      'validation.gameBoxMiniCardTooWide',
+      { card: 70, miniCard: 68 },
+    )
+  })
+
+  it('rejects a small card that is taller than the card', () => {
+    expectIssue(
+      snapshot([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardWidth: 44, miniCardHeight: 118 },
+      ]),
+      gameBoxModuleMiniCardHeightKey(2),
+      'validation.gameBoxMiniCardTooTall',
+      { card: 120, miniCard: 118 },
+    )
+  })
+
+  it('accepts an adapter part of a miniCard module', () => {
+    const validation = validateGameBoxParameters(
+      snapshot(
+        [
+          { type: 'cards', cardDepth: 30 },
+          { type: 'miniCard', miniCardStackThickness: 9 },
+        ],
+        { part: 'module2' },
+      ),
+    )
+    expect(validation.valid).toBe(true)
+  })
+
+  it('lists the adapter in the part selector', () => {
+    const parts = gameBoxAvailableParts(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+      ]),
+    )
+    expect(parts).toContain('module2')
+    expect(parts).not.toContain('divider1')
+  })
+
+  it('names the adapter after the card size, the deck size and the stack', () => {
+    const adapter = parameters(
+      [
+        { type: 'cards', cardDepth: 30 },
+        {
+          type: 'miniCard',
+          miniCardWidth: 44,
+          miniCardHeight: 68,
+          miniCardStackThickness: 9,
+        },
+      ],
+      { part: 'module2' },
+    )
+    expect(gameBoxFileName(adapter)).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.step',
+    )
+    expect(gameBoxStlFileName(adapter)).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.stl',
+    )
+    // The adapter carries no accent art, so it has no 3MF.
+    expect(gameBoxThreeMfFileName(adapter)).toBeNull()
+  })
+
+  it('never lets two stack thicknesses share a file name', () => {
+    const first = parameters(
+      [{ type: 'miniCard', miniCardStackThickness: 9 }],
+      { part: 'module1' },
+    )
+    const second = parameters(
+      [{ type: 'miniCard', miniCardStackThickness: 12 }],
+      { part: 'module1' },
+    )
+    expect(gameBoxFileName(first)).not.toBe(gameBoxFileName(second))
+    const firstBox = parameters(
+      [{ type: 'miniCard', miniCardStackThickness: 9 }],
+      { part: 'box' },
+    )
+    const secondBox = parameters(
+      [{ type: 'miniCard', miniCardStackThickness: 12 }],
+      { part: 'box' },
+    )
+    expect(gameBoxFileName(firstBox)).not.toBe(gameBoxFileName(secondBox))
+    expect(gameBoxFileName(firstBox)).toContain('m44x68t9')
+    expect(gameBoxFileName(secondBox)).toContain('m44x68t12')
+  })
+
+  it('frames the adapter standing up', () => {
+    const bounds = boundsForGameBox(
+      parameters(
+        [
+          { type: 'cards', cardDepth: 30 },
+          { type: 'miniCard', miniCardStackThickness: 9 },
+        ],
+        { part: 'module2' },
+      ),
+    )
+    expect(bounds.min[2]).toBe(0)
+    expect(bounds.max[2]).toBe(120)
+    expect(bounds.max[1] - bounds.min[1]).toBeCloseTo(12.2, 6)
+    expect(bounds.max[0] - bounds.min[0]).toBeCloseTo(
+      cardBoxDividerWidth(70),
+      6,
+    )
   })
 })

@@ -9,9 +9,13 @@ import {
   gameBoxDiceHolderThickness,
   gameBoxDiceLayout,
   gameBoxLayout,
+  gameBoxMiniCardAdapterThickness,
   gameBoxModuleCardDepthKey,
   gameBoxModuleDiceCountKey,
   gameBoxModuleDiceSizeKey,
+  gameBoxModuleMiniCardHeightKey,
+  gameBoxModuleMiniCardStackThicknessKey,
+  gameBoxModuleMiniCardWidthKey,
   gameBoxModuleTypeKey,
   gameBoxStorageDepth,
   validateGameBoxParameters,
@@ -25,6 +29,9 @@ type ModuleSpec = {
   cardDepth?: number
   diceSize?: number
   diceCount?: number
+  miniCardWidth?: number
+  miniCardHeight?: number
+  miniCardStackThickness?: number
 }
 
 function moduleOverrides(modules: readonly ModuleSpec[]): {
@@ -42,6 +49,16 @@ function moduleOverrides(modules: readonly ModuleSpec[]): {
     }
     if (module.diceCount !== undefined) {
       overrides[gameBoxModuleDiceCountKey(index)] = module.diceCount
+    }
+    if (module.miniCardWidth !== undefined) {
+      overrides[gameBoxModuleMiniCardWidthKey(index)] = module.miniCardWidth
+    }
+    if (module.miniCardHeight !== undefined) {
+      overrides[gameBoxModuleMiniCardHeightKey(index)] = module.miniCardHeight
+    }
+    if (module.miniCardStackThickness !== undefined) {
+      overrides[gameBoxModuleMiniCardStackThicknessKey(index)] =
+        module.miniCardStackThickness
     }
   })
   return overrides
@@ -509,5 +526,130 @@ describe('game-box dice layout', () => {
     expect(gameBoxDiceLayout(70, 120, 16, 9).perRowLimit).toBe(4)
     expect(gameBoxDiceLayout(70, 120, 30, 9).perRowLimit).toBe(2)
     expect(gameBoxDiceLayout(70, 120, 16, 9).layerLimit).toBe(7)
+  })
+})
+
+
+describe('game-box mini-card adapter', () => {
+  it('computes the adapter thickness from the stack and the two walls', () => {
+    // The stack, the 0.2 mm clearance on both sides, the 1.6 mm front wall
+    // and the 1.2 mm back wall.
+    expect(gameBoxMiniCardAdapterThickness(9)).toBeCloseTo(12.2, 6)
+    expect(gameBoxMiniCardAdapterThickness(1)).toBeCloseTo(4.2, 6)
+    expect(gameBoxMiniCardAdapterThickness(60)).toBeCloseTo(63.2, 6)
+  })
+
+  it('keeps the adapter thick enough for two tenons in two slots', () => {
+    // The two tenons need a whole slot between them: the adapter is at
+    // least 0.85 + 3 = 3.85 mm thick, so the stack is at least 0.65 mm.
+    for (let stack = 1; stack <= 60; stack += 1) {
+      const thickness = gameBoxMiniCardAdapterThickness(stack)
+      const span = gameBoxDiceHolderTenonSpan(thickness)
+      expect(span % CARD_BOX_CONFIGURATION.dividerSlotPitch).toBeCloseTo(0, 6)
+      expect(span).toBeGreaterThanOrEqual(
+        CARD_BOX_CONFIGURATION.dividerSlotPitch,
+      )
+    }
+    expect(gameBoxMiniCardAdapterThickness(1)).toBeGreaterThanOrEqual(3.85)
+  })
+
+  it('rounds the depth of a single adapter module up to the slot pitch', () => {
+    const layout = gameBoxLayout(
+      parameters([{ type: 'miniCard', miniCardStackThickness: 9 }]),
+    )
+    expect(layout.storageDepth).toBeCloseTo(15, 6)
+    const module = layout.modules[0]
+    if (!module || module.type !== 'miniCard') throw new Error('a miniCard module')
+    // The adapter waits for the first slot, so it stands 1.4 mm behind the
+    // front wall face and its two tenons sit on the slots at 3 and 12 mm.
+    expect(module.holderStart).toBeCloseTo(1.4, 6)
+    expect(module.tenonCentres[0]).toBeCloseTo(3, 6)
+    expect(module.tenonCentres[1]).toBeCloseTo(12, 6)
+    expect(module.holderThickness).toBeCloseTo(12.2, 6)
+  })
+
+  it('places a card module and an adapter on the rack', () => {
+    const layout = gameBoxLayout(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+      ]),
+    )
+    expect(layout.storageDepth).toBeCloseTo(45, 6)
+    const cards = layout.modules[0]
+    const adapter = layout.modules[1]
+    if (!cards || cards.type !== 'cards') throw new Error('a cards module')
+    if (!adapter || adapter.type !== 'miniCard') {
+      throw new Error('a miniCard module')
+    }
+    expect(cards.freeLength).toBeCloseTo(31.4, 6)
+    expect(adapter.holderStart).toBeCloseTo(31.4, 6)
+    expect(adapter.tenonCentres[0]).toBeCloseTo(33, 6)
+    expect(adapter.tenonCentres[1]).toBeCloseTo(42, 6)
+    expect(layout.dividerCount).toBe(0)
+  })
+
+  it('keeps an adapter without a divider next to it', () => {
+    const layout = gameBoxLayout(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+        { type: 'cards', cardDepth: 20 },
+      ]),
+    )
+    expect(layout.storageDepth).toBeCloseTo(66, 6)
+    expect(layout.dividerCount).toBe(0)
+    expect(layout.dividerCenters).toHaveLength(0)
+  })
+
+  it('breaks a pair of card modules like a dice holder does', () => {
+    const withAdapter = gameBoxLayout(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+        { type: 'cards', cardDepth: 30 },
+      ]),
+    )
+    expect(withAdapter.dividerCount).toBe(0)
+    const withoutAdapter = gameBoxLayout(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'cards', cardDepth: 30 },
+      ]),
+    )
+    expect(withoutAdapter.dividerCount).toBe(1)
+  })
+
+  it('puts every adapter tenon on a slot', () => {
+    const layout = gameBoxLayout(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+        { type: 'dice', diceSize: 16, diceCount: 9 },
+      ]),
+    )
+    const slots = layout.slotCenters
+    for (const module of layout.modules) {
+      if (module.type === 'cards') continue
+      for (const centre of module.tenonCentres) {
+        expect(
+          slots.some((slot) => Math.abs(slot - centre) < 1e-6),
+          `the tenon at ${centre} mm`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('gives the card module next to an adapter its clearance', () => {
+    const layout = gameBoxLayout(
+      parameters([
+        { type: 'cards', cardDepth: 30 },
+        { type: 'miniCard', miniCardStackThickness: 9 },
+      ]),
+    )
+    const cards = layout.modules[0]
+    if (!cards || cards.type !== 'cards') throw new Error('a cards module')
+    expect(cards.freeLength).toBeGreaterThanOrEqual(31)
+    expect(cards.freeLength).toBeLessThan(34)
   })
 })
