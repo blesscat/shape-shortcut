@@ -23,6 +23,7 @@ import {
   GAME_BOX_CONFIGURATION,
   cardBoxDividerWidth,
   cardBoxInteriorWidth,
+  cardBoxOuterDepth,
   cardBoxOuterWidth,
   gameBoxHolderOuterWidth,
   gameBoxLayout,
@@ -248,6 +249,70 @@ function adapterSolids(
       Math.abs(width - outerWidth) < 0.05 && Math.abs(depth - thickness) < 0.05
     )
   })
+}
+
+/**
+ * The cover seated in the front channel: a plate as tall as the card, in
+ * front of the interior of the box.
+ */
+function coverSolids(
+  solids: readonly Shape3D[],
+  cardHeight: number,
+  halfSketchY: number,
+): Shape3D[] {
+  return solids.filter((solid) => {
+    const bounds = boundsOf(solid)
+    return (
+      Math.abs(
+        bounds.max[1]! -
+          bounds.min[1]! -
+          CARD_BOX_CONFIGURATION.coverPlateThickness,
+      ) < 0.05 &&
+      Math.abs(bounds.max[2]! - bounds.min[2]! - cardHeight) < 0.05 &&
+      // The cover stands in the front channel, in front of the interior.
+      bounds.max[1]! < -halfSketchY + 0.01
+    )
+  })
+}
+
+/**
+ * The upright divider card: as wide as a divider, a plate thick and taller
+ * than the card because of its tab. The label art sits on its face.
+ */
+function dividerCardSolids(
+  solids: readonly Shape3D[],
+  cardWidth: number,
+  cardHeight: number,
+): { body: Shape3D | undefined; label: Shape3D[] } {
+  const body = solids.find((solid) => {
+    const bounds = boundsOf(solid)
+    return (
+      Math.abs(
+        bounds.max[0]! - bounds.min[0]! - cardBoxDividerWidth(cardWidth),
+      ) < 0.05 &&
+      Math.abs(
+        bounds.max[1]! -
+          bounds.min[1]! -
+          GAME_BOX_CONFIGURATION.dividerPlateThickness,
+      ) < 0.05 &&
+      bounds.max[2]! - bounds.min[2]! > cardHeight
+    )
+  })
+  if (!body) return { body: undefined, label: [] }
+  const bounds = boundsOf(body)
+  const label = solids.filter((solid) => {
+    const art = boundsOf(solid)
+    return (
+      solid !== body &&
+      art.min[0]! >= bounds.min[0]! - 0.01 &&
+      art.max[0]! <= bounds.max[0]! + 0.01 &&
+      art.min[2]! >= bounds.min[2]! - 0.01 &&
+      art.max[2]! <= bounds.max[2]! + 0.01 &&
+      // The label art is thinner than the card it sits on.
+      art.max[1]! - art.min[1]! < GAME_BOX_CONFIGURATION.dividerPlateThickness
+    )
+  })
+  return { body, label }
 }
 
 describe('game-box mini-card adapter part', () => {
@@ -722,7 +787,11 @@ describe('game-box mini-card adapter in the assembly', () => {
   })
 
   it('keeps the assembly free of overlaps with the adapter first, middle and last', async () => {
-    const layouts: { name: string; modules: ModuleSpec[] }[] = [
+    const layouts: {
+      name: string
+      modules: ModuleSpec[]
+      dividerCount: number
+    }[] = [
       {
         name: 'the adapter first',
         modules: [
@@ -730,6 +799,7 @@ describe('game-box mini-card adapter in the assembly', () => {
           { type: 'cards', cardDepth: 30 },
           { type: 'dice', diceSize: 16, diceCount: 4 },
         ],
+        dividerCount: 0,
       },
       {
         name: 'the adapter in the middle',
@@ -738,6 +808,7 @@ describe('game-box mini-card adapter in the assembly', () => {
           { type: 'miniCard', miniCardStackThickness: 9 },
           { type: 'dice', diceSize: 16, diceCount: 4 },
         ],
+        dividerCount: 0,
       },
       {
         name: 'the adapter last',
@@ -746,6 +817,27 @@ describe('game-box mini-card adapter in the assembly', () => {
           { type: 'dice', diceSize: 16, diceCount: 4 },
           { type: 'miniCard', miniCardStackThickness: 9 },
         ],
+        dividerCount: 0,
+      },
+      {
+        // The two card modules keep their boundary, so the labelled
+        // divider card stands in the box next to the adapter.
+        name: 'the adapter first, behind a labelled divider card',
+        modules: [
+          { type: 'miniCard', miniCardStackThickness: 9 },
+          { type: 'cards', cardDepth: 30 },
+          { type: 'cards', cardDepth: 20 },
+        ],
+        dividerCount: 1,
+      },
+      {
+        name: 'the adapter last, behind a labelled divider card',
+        modules: [
+          { type: 'cards', cardDepth: 30 },
+          { type: 'cards', cardDepth: 20 },
+          { type: 'miniCard', miniCardStackThickness: 9 },
+        ],
+        dividerCount: 1,
       },
     ]
     for (const layout of layouts) {
@@ -756,9 +848,31 @@ describe('game-box mini-card adapter in the assembly', () => {
         // The divider between the two card modules carries a label.
         divider1Text: 'DECKS',
       })
+      const result = gameBoxLayout(params)
+      expect(result.dividerCount, `${layout.name}: the divider count`).toBe(
+        layout.dividerCount,
+      )
       const build = await buildGameBox(params)
       try {
         const solids = solidsOf(build.shape)
+        // Every assembly carries the cover, seated in the front channel.
+        expect(
+          coverSolids(
+            solids,
+            cardHeight,
+            cardBoxOuterDepth(result.storageDepth) / 2,
+          ).length,
+          `${layout.name}: the seated cover`,
+        ).toBe(1)
+        if (layout.dividerCount > 0) {
+          // The labelled divider card stands in the box, with its label art.
+          const divider = dividerCardSolids(solids, cardWidth, cardHeight)
+          expect(divider.body, `${layout.name}: the divider card`).toBeDefined()
+          expect(
+            divider.label.length,
+            `${layout.name}: the label art of the divider card`,
+          ).toBeGreaterThan(0)
+        }
         for (let first = 0; first < solids.length; first += 1) {
           for (let second = first + 1; second < solids.length; second += 1) {
             expect(

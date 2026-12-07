@@ -457,6 +457,36 @@ describe('game-box export file names', () => {
     expect(gameBoxFileName(divider)).toBe('game-box-divider-70x120x33.step')
   })
 
+  it('names the mini-card adapter after the small card and the stack', () => {
+    const adapter = parameters(
+      [{ type: 'miniCard', miniCardStackThickness: 9 }],
+      { part: 'module1' },
+    )
+    expect(gameBoxFileName(adapter)).toBe(
+      'game-box-mini-card-adapter-70x120-m44x68-t9.step',
+    )
+  })
+
+  it('carries the mini-card module code in the box file name', () => {
+    const box = parameters([{ type: 'miniCard', miniCardStackThickness: 9 }], {
+      part: 'box',
+    })
+    // The adapter is 12.2 mm thick, so the storage depth rounds up to 15 mm.
+    expect(gameBoxStorageDepth(box)).toBeCloseTo(15, 6)
+    expect(gameBoxFileName(box)).toBe('game-box-box-70x120x15-m44x68t9.step')
+  })
+
+  it('never lets two stack thicknesses share a box file name', () => {
+    const thin = parameters([{ type: 'miniCard', miniCardStackThickness: 9 }], {
+      part: 'box',
+    })
+    const thick = parameters(
+      [{ type: 'miniCard', miniCardStackThickness: 12 }],
+      { part: 'box' },
+    )
+    expect(gameBoxFileName(thin)).not.toBe(gameBoxFileName(thick))
+  })
+
   it('gives card depths within a hundredth of a millimetre one name', () => {
     // The lid and the divider are named after the derived depth rounded to
     // two decimals, so validation reads the card depth back to a hundredth
