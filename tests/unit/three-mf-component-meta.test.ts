@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_MODEL_COLORS } from '../../src/cad-contract/model-colors'
 import type { ComponentThreeMfMeta } from '../../src/cad-contract/three-mf'
 import {
   THREE_MF_WALL_COVER_META,
@@ -24,6 +23,18 @@ const metaModules = import.meta.glob<ComponentThreeMfMetaModule>(
 const FILE_NAME = 'exported-package.3mf'
 
 /**
+ * The shared palette as it was before the metadata moved, pinned as
+ * literals. This file is the compatibility baseline that proves every
+ * two-colour 3MF stays byte-for-byte the same, so it has to pin the colours
+ * that were in use before the move rather than read the current palette
+ * constant: reading the constant would move the baseline with every palette
+ * change and the test would stop proving anything. That makes this file the
+ * deliberate exception to "do not copy configuration values into a test".
+ */
+const HISTORICAL_BASE_COLOR = '#4e7cff'
+const HISTORICAL_ACCENT_COLOR = '#f59e0b'
+
+/**
  * The metadata every model id resolved to before the metadata moved into the
  * component folders. The colours are the shared default palette, except for
  * the Wall Cover fallback, which keeps its historical contract colours.
@@ -38,9 +49,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid Label Card',
       baseMaterialName: 'Label Card Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Label Card Accent',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'accent',
     },
   ],
@@ -51,9 +62,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'Card Box',
       baseMaterialName: 'Card Box Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Card Box Accent',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'accent',
     },
   ],
@@ -64,9 +75,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'Game Box',
       baseMaterialName: 'Game Box Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Game Box Accent',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'accent',
     },
   ],
@@ -77,9 +88,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid Stackable Cylinder',
       baseMaterialName: 'Cylinder Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Cylinder Rim',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'rim',
     },
   ],
@@ -90,9 +101,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid Stackable Box',
       baseMaterialName: 'Box Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Box Rim',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'rim',
     },
   ],
@@ -103,9 +114,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid Organizer Box',
       baseMaterialName: 'Organizer Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Organizer Rim',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'rim',
     },
   ],
@@ -116,9 +127,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid Divider',
       baseMaterialName: 'Divider Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Divider Rim',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'rim',
     },
   ],
@@ -129,9 +140,9 @@ const EXPECTED_METAS: ReadonlyArray<
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid OpenConnect Organizer',
       baseMaterialName: 'Organizer Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Organizer Rim',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'rim',
     },
   ],
@@ -162,9 +173,9 @@ describe('per-component 3MF package metadata', () => {
       sourceFileName: FILE_NAME,
       platerName: 'OpenGrid Label Tag',
       baseMaterialName: 'Label Tag Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+      baseMaterialColor: HISTORICAL_BASE_COLOR,
       accentMaterialName: 'Label Tag Icon',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
       accentPartName: 'icon',
     })
   })
@@ -198,9 +209,9 @@ describe('the 3MF metadata collector', () => {
     modelSettingsName: 'card-box',
     platerName: 'Card Box',
     baseMaterialName: 'Card Box Body',
-    baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
+    baseMaterialColor: HISTORICAL_BASE_COLOR,
     accentMaterialName: 'Card Box Accent',
-    accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
+    accentMaterialColor: HISTORICAL_ACCENT_COLOR,
     accentPartName: 'accent',
   }
 
