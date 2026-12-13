@@ -67,10 +67,6 @@ export const messages = {
   'models.model.hexagonal-column.description':
     '可調整長度、支數、柱間隙與擺放方向的六角柱。',
   'models.model.hexagonal-column.alt': '可調六角柱預覽',
-  'models.model.card-box.name': '卡片收納盒',
-  'models.model.card-box.description':
-    '參數化的卡牌收納盒，附滑蓋、可標示的隔板與印刷標籤面板。',
-  'models.model.card-box.alt': '卡片收納盒預覽',
   'models.model.game-box.name': '桌遊收納盒',
   'models.model.game-box.description':
     '深度由模組堆疊推算的收納盒：卡片區與骰子匣模組，附前推滑蓋。',

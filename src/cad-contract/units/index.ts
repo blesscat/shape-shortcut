@@ -432,19 +432,6 @@ export type {
   CardBoxTabPosition,
 } from './card-storage-shell'
 export {
-  CARD_BOX_PARTS,
-  CARD_BOX_STYLES,
-  CARD_BOX_TAB_POSITIONS,
-  boundsForCardBox,
-  cardBoxFileName,
-  cardBoxHasAccentArt,
-  cardBoxStlFileName,
-  cardBoxThreeMfFileName,
-  isCardBoxParameters,
-  validateCardBoxParameters,
-} from './card-box'
-export type { CardBoxParameterKey, CardBoxValidation } from './card-box'
-export {
   GAME_BOX_CONFIGURATION,
   GAME_BOX_DIVIDER_INDICES,
   GAME_BOX_MODULE_INDICES,

@@ -137,7 +137,6 @@ describe('HSW kernel model registration', () => {
         'opengrid-label-card',
         'opengrid-label-slot-test',
         'opengrid-label-ledge-test',
-        'card-box',
         'game-box',
       ].sort(),
     )

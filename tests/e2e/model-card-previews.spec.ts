@@ -259,10 +259,9 @@ test('visible model previews are captured from ready generators', async ({
         'data-presentation',
         'thumbnail',
       )
-      if (definition.id === 'card-box' || definition.id === 'game-box') {
-        // The card-box and game-box assemblies intentionally disable
-        // downloads, so readiness is the committed preview, not the STEP
-        // button.
+      if (definition.id === 'game-box') {
+        // The game-box assembly intentionally disables downloads, so
+        // readiness is the committed preview, not the STEP button.
         await expect(page.getByTestId('cad-viewport')).toHaveAttribute(
           'data-preview-kind',
           'committed',

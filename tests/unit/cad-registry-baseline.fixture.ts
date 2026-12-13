@@ -25,10 +25,6 @@ export const KERNEL_MODEL_GOLDEN_ENTRIES: Readonly<
     id: 'hexagonal-column',
     invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:hexagonal-column',
   },
-  'card-box': {
-    id: 'card-box',
-    invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:card-box',
-  },
   'game-box': {
     id: 'game-box',
     invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:game-box',
@@ -117,7 +113,6 @@ export const KERNEL_MODEL_WITH_PARTS_MISMATCH_IDS: ReadonlySet<ModelId> =
     // separated body/accent parts), so its with-parts guard throws its own
     // mismatch error like every other multipart model.
     'game-box',
-    'card-box',
   ])
 
 export type ErrorRuleGoldenCase = {

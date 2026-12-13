@@ -86,15 +86,6 @@ export const messages = {
   'cad.labelCard.threeMfNote': 'The two-color effect is available only in 3MF.',
   'cad.action.retry': 'Retry',
   'cad.presets.opengrid-stackable-box.3x3-desk-style': '3×3 test style',
-  'cad.presets.card-box.tarot-70x120': 'Tarot 70×120',
-  'cad.presets.card-box.standard-tcg-63x88': 'Standard TCG 63×88',
-  'cad.presets.card-box.standard-tcg-sleeved-66x91':
-    'Standard TCG sleeved 66×91',
-  'cad.presets.card-box.japanese-small-59x86': 'Japanese small 59×86',
-  'cad.presets.card-box.japanese-small-sleeved-62x89':
-    'Japanese small sleeved 62×89',
-  'cad.presets.card-box.mini-american-41x63': 'Mini American 41×63',
-  'cad.presets.card-box.mini-euro-44x68': 'Mini Euro 44×68',
   'cad.presets.game-box.tarot-70x120': 'Tarot 70×120',
   'cad.presets.game-box.standard-tcg-63x88': 'Standard TCG 63×88',
   'cad.presets.game-box.standard-tcg-sleeved-66x91':
@@ -280,16 +271,6 @@ export const messages = {
   'validation.labelCardIconUnknown':
     '{field} is not part of the built-in icon set.',
   'validation.labelCardTextTooLong': '{field} cannot exceed {max} characters.',
-  'validation.cardBoxPartInvalid':
-    '{field} must be a card-box part (assembly, box, lid, divider or cover).',
-  'validation.cardBoxTabPositionInvalid':
-    '{field} must be left, center or right.',
-  'validation.cardBoxStyleInvalid': '{field} must be flat or raised.',
-  'validation.cardBoxTextTooLong': '{field} cannot exceed {max} characters.',
-  'validation.cardBoxSvgFingerprintMissing':
-    'The cover is set to use an imported SVG but its data is missing. Re-import the SVG or turn it off.',
-  'validation.cardBoxDividerTextTooWide':
-    'The divider text does not fit the tab. Shorten the text.',
   'validation.gameBoxPartInvalid':
     '{field} must be a game-box part (assembly, box, lid, cover, a divider card or a holder).',
   'validation.gameBoxPartUnavailable':

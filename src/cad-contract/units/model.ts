@@ -1,13 +1,5 @@
 import type { FieldDiagnostic } from '../diagnostics'
 import {
-  boundsForCardBox,
-  cardBoxFileName,
-  cardBoxStlFileName,
-  validateCardBoxParameters,
-  type CardBoxParameterKey,
-} from './card-box'
-import type { CardBoxParameters } from './card-storage-shell'
-import {
   boundsForGameBox,
   gameBoxFileName,
   gameBoxStlFileName,
@@ -200,7 +192,6 @@ export type ModelParameterKey =
   | OpenGridOpenConnectOrganizerParameterKey
   | OpenGridWallCoverParameterKey
   | OpenGridLabelCardParameterKey
-  | CardBoxParameterKey
   | GameBoxParameterKey
 export type ScalarModelParameterKey =
   | DimensionKey
@@ -213,7 +204,6 @@ export type ModelId =
   | 'modular-grid-base'
   | 'hsw-cell'
   | 'hexagonal-column'
-  | 'card-box'
   | 'game-box'
   | 'opengrid'
   | 'opengrid-stackable-box'
@@ -247,7 +237,6 @@ export type ModelParameters =
       modelId: 'hexagonal-column'
       parameters: HexagonalColumnParameters
     }
-  | { modelId: 'card-box'; parameters: CardBoxParameters }
   | { modelId: 'game-box'; parameters: GameBoxParameters }
   | { modelId: 'opengrid'; parameters: OpenGridParameters }
   | {
@@ -544,21 +533,6 @@ export function validateModelParameters(
     return { valid: true, value: { modelId, parameters: validation.value } }
   }
 
-  if (modelId === 'card-box') {
-    const validation = validateCardBoxParameters(value)
-    if (!validation.valid) {
-      return {
-        valid: false,
-        issues: validation.issues.map((issue) => ({
-          field: issue.field,
-          messageId: issue.messageId,
-          ...(issue.params ? { params: issue.params } : {}),
-        })),
-      }
-    }
-    return { valid: true, value: { modelId, parameters: validation.value } }
-  }
-
   if (modelId === 'game-box') {
     const validation = validateGameBoxParameters(value)
     if (!validation.valid) {
@@ -707,8 +681,6 @@ export function boundsForModel(model: ModelParameters): ModelBounds {
       return boundsForHswCell(model.parameters)
     case 'hexagonal-column':
       return boundsForHexagonalColumn(model.parameters)
-    case 'card-box':
-      return boundsForCardBox(model.parameters)
     case 'game-box':
       return boundsForGameBox(model.parameters)
     case 'opengrid':
@@ -756,8 +728,6 @@ export function modelFileName(model: ModelParameters): string {
       return hswCellFileName(model.parameters)
     case 'hexagonal-column':
       return hexagonalColumnFileName(model.parameters)
-    case 'card-box':
-      return cardBoxFileName(model.parameters)
     case 'game-box':
       return gameBoxFileName(model.parameters)
     case 'opengrid':
@@ -805,8 +775,6 @@ export function modelStlFileName(model: ModelParameters): string {
       return hswCellStlFileName(model.parameters)
     case 'hexagonal-column':
       return hexagonalColumnStlFileName(model.parameters)
-    case 'card-box':
-      return cardBoxStlFileName(model.parameters)
     case 'game-box':
       return gameBoxStlFileName(model.parameters)
     case 'opengrid':
