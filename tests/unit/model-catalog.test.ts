@@ -61,7 +61,6 @@ describe('CAD component catalog', () => {
       'opengrid-label-card',
       'opengrid-label-slot-test',
       'hsw-cell',
-      'card-box',
       'game-box',
     ])
 
@@ -135,7 +134,6 @@ describe('CAD component catalog', () => {
     ])
     expect(groups[1]?.definitions.map((definition) => definition.id)).toEqual([
       'hsw-cell',
-      'card-box',
       'game-box',
     ])
 
@@ -211,7 +209,6 @@ describe('CAD component catalog', () => {
       'opengrid-label-card',
       'opengrid-label-slot-test',
       'opengrid-label-ledge-test',
-      'card-box',
       'game-box',
     ])
 

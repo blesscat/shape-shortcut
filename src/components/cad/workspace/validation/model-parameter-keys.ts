@@ -124,26 +124,6 @@ export const OPENGRID_OPENCONNECT_ORGANIZER_PARAMETER_KEYS: ModelParameterKey[] 
 export function parameterKeysForModel(
   modelId: ModelId,
 ): readonly ModelParameterKey[] {
-  if (modelId === 'card-box') {
-    return [
-      'part',
-      'cardWidth',
-      'cardHeight',
-      'storageDepth',
-      'dividerTabPosition',
-      'dividerText',
-      'dividerStyle',
-      'coverTitle',
-      'coverTitleTextHeight',
-      'coverSubtitle',
-      'coverSubtitleTextHeight',
-      'coverSvgWidth',
-      'coverVerticalPosition',
-      'coverStyle',
-      'usesCoverSvg',
-      'coverSvgFingerprint',
-    ]
-  }
   if (modelId === 'box') return DIMENSION_KEYS
   if (modelId === 'game-box') return GAME_BOX_PARAMETER_KEYS
   if (modelId === 'modular-grid-base') return GRID_PARAMETER_KEYS

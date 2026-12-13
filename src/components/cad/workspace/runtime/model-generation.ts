@@ -5,7 +5,6 @@ import {
   OPENGRID_OPENCONNECT_SHELF_CONFIGURATION,
   PILLAR_CONFIGURATION,
   PROTOTYPE_CONFIGURATION,
-  isCardBoxParameters,
   isOpenGridParameters,
   openGridOpenConnectShelfMaximumAngleForRows,
   validateOpenGridGenerationSupport,
@@ -18,7 +17,6 @@ import {
   type ModelParameterValues,
   type OpenGridParameters,
 } from '../../../../cad-contract/units'
-import { loadCardBoxCoverSvgForRequest } from '../../../../features/cad/card-box-svg/store'
 import { loadGameBoxCoverSvgForRequest } from '../../../../features/cad/game-box-cover-svg/store'
 import { newOperationId } from '../../../../features/cad/worker-client'
 import {
@@ -48,11 +46,6 @@ function coverSvgForRequest(
   modelId: ModelId,
   parameters: ModelParameterValues,
 ): CardBoxSvgOutlineData | undefined {
-  if (modelId === 'card-box' && isCardBoxParameters(parameters)) {
-    return parameters.usesCoverSvg
-      ? loadCardBoxCoverSvgForRequest(parameters.coverSvgFingerprint)
-      : undefined
-  }
   if (modelId === 'game-box' && isGameBoxParameters(parameters)) {
     return parameters.usesCoverSvg
       ? loadGameBoxCoverSvgForRequest(parameters.coverSvgFingerprint)

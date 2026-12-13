@@ -223,10 +223,6 @@ export const messages = {
     '封面圖樣放不進這個卡片尺寸的可見區。',
   'diagnostic.gameBoxSvgUnsupported':
     '匯入的封面 SVG 無法建立。請重新匯入支援的 SVG 或關閉使用。',
-  'diagnostic.cardBoxCoverArtOutsideSafeArea':
-    '封面圖稿超出可列印的安全區。請縮小標題、副標題或 SVG 寬度。',
-  'diagnostic.cardBoxSvgUnsupported':
-    '匯入的封面 SVG 無法使用。請重新匯入支援的 SVG 或關閉使用。',
   'validation.invalid': '{field} 輸入無效，請檢查參數後重試。',
   'validation.wallCoverTextRequired': '{field} 至少需要 1 個字元。',
   'validation.wallCoverTextTooLong': '{field} 不可超過 {max} 個字元。',

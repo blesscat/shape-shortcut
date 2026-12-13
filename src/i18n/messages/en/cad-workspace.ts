@@ -247,10 +247,6 @@ export const messages = {
     'The cover art does not fit the visible window of this card size.',
   'diagnostic.gameBoxSvgUnsupported':
     'The imported cover SVG cannot be built. Re-import a supported SVG or turn it off.',
-  'diagnostic.cardBoxCoverArtOutsideSafeArea':
-    'Cover art does not fit the printable safe area. Reduce the title, subtitle or SVG width.',
-  'diagnostic.cardBoxSvgUnsupported':
-    'The imported cover SVG could not be used. Re-import a supported SVG or turn it off.',
   'validation.invalid':
     '{field} is invalid. Check the parameter and try again.',
   'validation.wallCoverTextRequired': '{field} requires at least 1 character.',

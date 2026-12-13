@@ -7,15 +7,8 @@ import {
 } from '../../src/features/cad/model-catalog/presets'
 import type { ModelDefinition } from '../../src/features/cad/model-catalog'
 import { SUPPORTED_LOCALES, translate } from '../../src/i18n'
-import {
-  CARD_BOX_CONFIGURATION,
-  OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS,
-  type CardBoxParameters,
-} from '../../src/cad-contract/units'
-import {
-  cardBoxDefinition,
-  opengridStackableBoxDefinition,
-} from '../../src/features/cad/model-catalog'
+import { OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS } from '../../src/cad-contract/units'
+import { opengridStackableBoxDefinition } from '../../src/features/cad/model-catalog'
 
 function fakeDefinition(
   overrides: Partial<ModelDefinition> = {},
@@ -267,28 +260,6 @@ describe('resolvePresetParameters', () => {
       ok: false,
     })
   })
-
-  it('card-box keeps merging its presets onto the definition defaults', () => {
-    const preset = cardBoxDefinition.presets?.[0]
-    if (!preset) throw new Error('preset missing')
-
-    const current = {
-      ...cardBoxDefinition.defaultParameters,
-      storageDepth: 40,
-      dividerText: 'TCG',
-    } as CardBoxParameters
-    const resolved = resolvePresetParameters(cardBoxDefinition, preset, current)
-    expect(resolved.ok).toBe(true)
-    if (!resolved.ok) return
-    const parameters = resolved.parameters as CardBoxParameters
-    expect(parameters.cardWidth).toBe(70)
-    expect(parameters.cardHeight).toBe(120)
-    // The current values are not kept: a card-box preset resets them.
-    expect(parameters.storageDepth).toBe(
-      CARD_BOX_CONFIGURATION.defaults.storageDepth,
-    )
-    expect(parameters.dividerText).toBe('')
-  })
 })
 
 describe('catalog presets', () => {
@@ -329,7 +300,6 @@ describe('catalog presets', () => {
     )
     expect(withPresets.map((definition) => definition.id)).toEqual([
       'opengrid-stackable-box',
-      'card-box',
       'game-box',
     ])
   })
