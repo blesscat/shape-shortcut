@@ -45,7 +45,7 @@ import {
 } from '../../../cad-contract/units/opengrid-label-card'
 import {
   boundsForGameBox,
-  gameBoxDiceHolderOuterWidth,
+  gameBoxHolderOuterWidth,
   gameBoxDividerTabPositionKey,
   gameBoxFrontWallY,
   gameBoxLayout,
@@ -313,7 +313,7 @@ export function gameBoxPreview(
   if (p.part === 'cover') {
     return gameBoxCoverSolids(bounds)
   }
-  return gameBoxDiceHolderSolids(bounds)
+  return gameBoxHolderSolids(bounds)
 }
 
 /**
@@ -433,8 +433,8 @@ function gameBoxCoverSolids(bounds: ModelBounds): PreviewSolid[] {
   return [slab(width, height, thickness, 0, height / 2, bounds.min[2])]
 }
 
-/** The dice holder standing on the bed, as wide as its tenons. */
-function gameBoxDiceHolderSolids(bounds: ModelBounds): PreviewSolid[] {
+/** A holder standing on the bed, as wide as its tenons. */
+function gameBoxHolderSolids(bounds: ModelBounds): PreviewSolid[] {
   const width = bounds.max[0] - bounds.min[0]
   const depth = bounds.max[1] - bounds.min[1]
   const height = bounds.max[2] - bounds.min[2]
@@ -452,7 +452,7 @@ function gameBoxDiceHolderSolids(bounds: ModelBounds): PreviewSolid[] {
 
 /**
  * The assembled frame: the box body, the lid capping it, one divider per
- * module boundary and one dice holder per dice module.
+ * module boundary and one holder per dice or mini-card module.
  */
 function gameBoxAssemblySolids(
   p: GameBoxParameters,
@@ -469,16 +469,16 @@ function gameBoxAssemblySolids(
   solids.push(slab(width, depth, c.lidRoofThickness, 0, centerY, roofZ))
 
   // The dividers stand on the module boundaries, the holders fill the dice
-  // modules between them.
+  // and mini-card modules between them.
   const frontWallY = gameBoxFrontWallY(p)
   for (const module of layout.modules) {
-    if (module.type !== 'dice') continue
+    if (module.type === 'cards') continue
     const thickness = module.holderThickness
     solids.push(
       slab(
         // The holder reaches into the wall slots with its tenons, so the
         // preview draws its outer width, the same as the single part.
-        gameBoxDiceHolderOuterWidth(p.cardWidth),
+        gameBoxHolderOuterWidth(p.cardWidth),
         thickness,
         p.cardHeight,
         0,

@@ -129,6 +129,42 @@ describe('game-box card size presets', () => {
     })
   })
 
+  it('keeps the small-card adapter fields', () => {
+    // A preset changes the card size only: the adapter settings of the
+    // module list stay untouched.
+    const current: GameBoxParameters = {
+      ...CURRENT_WITH_MODULES,
+      module2Type: 'miniCard',
+      module2MiniCardWidth: 41,
+      module2MiniCardHeight: 63,
+      module2MiniCardStackThickness: 12,
+    }
+    const preset = presetById('standard-tcg-63x88')
+    const parameters = resolvedParameters(preset, current)
+    expect(parameters).not.toBeNull()
+    if (!parameters) return
+    expect(parameters.module2Type).toBe('miniCard')
+    expect(parameters.module2MiniCardWidth).toBe(41)
+    expect(parameters.module2MiniCardHeight).toBe(63)
+    expect(parameters.module2MiniCardStackThickness).toBe(12)
+    expect(parameters.cardWidth).toBe(63)
+    expect(parameters.cardHeight).toBe(88)
+  })
+
+  it('does not apply a preset that makes the small card too big', () => {
+    // The 41x63 card leaves 38 mm for the small card, so a 44 mm deck no
+    // longer fits: the preset is not applicable.
+    const current: GameBoxParameters = {
+      ...CURRENT_WITH_MODULES,
+      module2Type: 'miniCard',
+      module2MiniCardWidth: 44,
+      module2MiniCardHeight: 68,
+      module2MiniCardStackThickness: 9,
+    }
+    const preset = presetById('mini-american-41x63')
+    expect(resolvedParameters(preset, current)).toBeNull()
+  })
+
   it('does not apply a preset when the imported SVG is wider than the safe area', () => {
     const preset = presetById('mini-american-41x63')
     const current: GameBoxParameters = {

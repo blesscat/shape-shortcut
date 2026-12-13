@@ -10,8 +10,11 @@
     gameBoxDividerStyleKey,
     gameBoxDividerTabPositionKey,
     gameBoxDividerTextKey,
+    gameBoxModuleMiniCardHeightKey,
+    gameBoxModuleMiniCardWidthKey,
     gameBoxModuleTypeKey,
     gameBoxPartDividerOrdinal,
+    gameBoxPartModuleIndex,
     type GameBoxDividerIndex,
     type GameBoxModuleIndex,
     type GameBoxModuleType,
@@ -42,6 +45,10 @@
     cardDepthField,
     diceCountField,
     diceSizeField,
+    GAME_BOX_MINI_CARD_QUICK_PICKS,
+    miniCardHeightField,
+    miniCardStackThicknessField,
+    miniCardWidthField,
     moduleFieldChanged,
   } from './fields'
   import {
@@ -127,12 +134,20 @@
     if (dividerIndex !== null) {
       return t('panel.gameBox.part.divider', { divider: dividerIndex })
     }
-    if (option.startsWith('module')) {
-      return t('panel.gameBox.part.module', {
-        module: Number(option.slice('module'.length)),
-      })
+    const moduleIndex = gameBoxPartModuleIndex(option)
+    if (moduleIndex !== null) {
+      if (partModuleType(moduleIndex) === 'miniCard') {
+        return t('panel.gameBox.part.miniCardModule', { module: moduleIndex })
+      }
+      return t('panel.gameBox.part.module', { module: moduleIndex })
     }
     return t(`panel.gameBox.part.${option}`)
+  }
+
+  /** The type of the module a part option belongs to. */
+  function partModuleType(index: GameBoxModuleIndex): GameBoxModuleType {
+    const module = layout.modules.find((entry) => entry.index === index)
+    return module?.type ?? 'dice'
   }
 
   function text(key: ModelParameterKey, fallback: string): string {
@@ -314,6 +329,20 @@
 
   function moveModule(position: number, offset: -1 | 1): void {
     applyGroups(moveModuleGroup(groups, position, offset))
+  }
+
+  /**
+   * Writes the two small-card size fields of one module as one snapshot: a
+   * quick pick never touches the stack thickness or any other module.
+   */
+  function applyMiniCardQuickPick(
+    index: GameBoxModuleIndex,
+    pick: (typeof GAME_BOX_MINI_CARD_QUICK_PICKS)[number],
+  ): void {
+    onInputsChange({
+      [gameBoxModuleMiniCardWidthKey(index)]: String(pick.width),
+      [gameBoxModuleMiniCardHeightKey(index)]: String(pick.height),
+    })
   }
 
   function numericField(
@@ -844,6 +873,83 @@
               onChange={(nextValue) => onInputChange(countField.key, nextValue)}
             />
           </ParameterField>
+        {:else if group.type === 'miniCard'}
+          {@const widthField = miniCardWidthField(index)}
+          {@const heightField = miniCardHeightField(index)}
+          {@const stackField = miniCardStackThicknessField(index)}
+          <ParameterField
+            {locale}
+            label={displayParameterLabel(widthField, locale)}
+            unit={unitLabelFor(locale, widthField.unit)}
+            changed={moduleFieldChanged(group.miniCardWidth, widthField)}
+            error={fieldErrors[widthField.key]}
+            errorId={`${widthField.key}-error`}
+            onRestore={() =>
+              onInputChange(widthField.key, String(widthField.defaultValue))}
+          >
+            <ParameterControl
+              {locale}
+              field={widthField}
+              value={group.miniCardWidth}
+              error={fieldErrors[widthField.key]}
+              onChange={(nextValue) => onInputChange(widthField.key, nextValue)}
+            />
+          </ParameterField>
+          <ParameterField
+            {locale}
+            label={displayParameterLabel(heightField, locale)}
+            unit={unitLabelFor(locale, heightField.unit)}
+            changed={moduleFieldChanged(group.miniCardHeight, heightField)}
+            error={fieldErrors[heightField.key]}
+            errorId={`${heightField.key}-error`}
+            onRestore={() =>
+              onInputChange(heightField.key, String(heightField.defaultValue))}
+          >
+            <ParameterControl
+              {locale}
+              field={heightField}
+              value={group.miniCardHeight}
+              error={fieldErrors[heightField.key]}
+              onChange={(nextValue) =>
+                onInputChange(heightField.key, nextValue)}
+            />
+          </ParameterField>
+          <ParameterField
+            {locale}
+            label={displayParameterLabel(stackField, locale)}
+            unit={unitLabelFor(locale, stackField.unit)}
+            changed={moduleFieldChanged(
+              group.miniCardStackThickness,
+              stackField,
+            )}
+            error={fieldErrors[stackField.key]}
+            errorId={`${stackField.key}-error`}
+            onRestore={() =>
+              onInputChange(stackField.key, String(stackField.defaultValue))}
+          >
+            <ParameterControl
+              {locale}
+              field={stackField}
+              value={group.miniCardStackThickness}
+              error={fieldErrors[stackField.key]}
+              onChange={(nextValue) => onInputChange(stackField.key, nextValue)}
+            />
+          </ParameterField>
+          <div
+            class="flex flex-wrap gap-2"
+            data-testid={`game-box-module-${index}-quick-picks`}
+          >
+            {#each GAME_BOX_MINI_CARD_QUICK_PICKS as pick (pick.id)}
+              <button
+                class="cursor-pointer rounded-lg border border-border-field bg-panel px-3 py-1.5 text-sm text-ink"
+                type="button"
+                data-testid={`game-box-module-${index}-quick-${pick.id}`}
+                onclick={() => applyMiniCardQuickPick(index, pick)}
+              >
+                {t(pick.labelKey)}
+              </button>
+            {/each}
+          </div>
         {/if}
 
         <div class="flex flex-wrap gap-2">
@@ -917,6 +1023,14 @@
           onclick={() => addModule('dice')}
         >
           {t('panel.gameBox.addDice')}
+        </button>
+        <button
+          class="cursor-pointer rounded-lg border border-border-field bg-panel px-3 py-1.5 text-sm text-ink"
+          type="button"
+          data-testid="game-box-add-miniCard"
+          onclick={() => addModule('miniCard')}
+        >
+          {t('panel.gameBox.addMiniCard')}
         </button>
       </div>
     {/if}

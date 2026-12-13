@@ -5,8 +5,12 @@ import {
   gameBoxDividerStyleKey,
   gameBoxDividerTabPositionKey,
   gameBoxDividerTextKey,
+  gameBoxLayout,
   gameBoxModuleDiceCountKey,
   gameBoxModuleDiceSizeKey,
+  gameBoxModuleMiniCardHeightKey,
+  gameBoxModuleMiniCardStackThicknessKey,
+  gameBoxModuleMiniCardWidthKey,
   gameBoxPartDividerOrdinal,
   gameBoxPartModuleIndex,
   gameBoxStorageDepth,
@@ -33,9 +37,10 @@ import { buildGameBoxDiceHolder } from './dice-holder'
 import {
   gameBoxGeometryOf,
   gameBoxModulePlacements,
-  type GameBoxDicePlacement,
   type GameBoxGeometry,
+  type GameBoxHolderPlacement,
 } from './geometry'
+import { buildGameBoxMiniCardAdapter } from './mini-card-adapter'
 
 /**
  * The result of a game-box build. Art parts (the cover, a labelled divider
@@ -272,7 +277,7 @@ function placeCoverInAssembly(
  */
 function buildInstalledDiceHolder(
   parameters: GameBoxParameters,
-  placement: GameBoxDicePlacement,
+  placement: GameBoxHolderPlacement,
 ): Shape3D {
   const diceSize = parameters[gameBoxModuleDiceSizeKey(placement.index)]
   const diceCount = parameters[gameBoxModuleDiceCountKey(placement.index)]
@@ -283,6 +288,30 @@ function buildInstalledDiceHolder(
     diceCount,
   })
   return holder.translate(
+    0,
+    placement.holderFrontY,
+    CARD_BOX_CONFIGURATION.floorThickness,
+  )
+}
+
+/**
+ * Builds the mini-card adapter in its installed state: the tenons stand in
+ * the divider slots of the box walls, so the adapter is built at its natural
+ * width.
+ */
+function buildInstalledMiniCardAdapter(
+  parameters: GameBoxParameters,
+  placement: GameBoxHolderPlacement,
+): Shape3D {
+  const adapter = buildGameBoxMiniCardAdapter({
+    cardWidth: parameters.cardWidth,
+    cardHeight: parameters.cardHeight,
+    miniCardWidth: parameters[gameBoxModuleMiniCardWidthKey(placement.index)],
+    miniCardHeight: parameters[gameBoxModuleMiniCardHeightKey(placement.index)],
+    stackThickness:
+      parameters[gameBoxModuleMiniCardStackThicknessKey(placement.index)],
+  })
+  return adapter.translate(
     0,
     placement.holderFrontY,
     CARD_BOX_CONFIGURATION.floorThickness,
@@ -304,8 +333,9 @@ function isPlainDivider(
 /**
  * The assembly in the assembled frame: the box, the lid, one divider per
  * pair of neighbouring card modules (each with its own label art), one dice
- * holder per dice module and the cover seated in the front channel. No
- * divider stands next to a dice holder: the holder is its own divider.
+ * holder per dice module, one mini-card adapter per mini-card module and the
+ * cover seated in the front channel. No divider stands next to a holder: the
+ * holder is its own divider.
  *
  * Every part is built inside the guarded region, so a failing build frees
  * the parts it already created.
@@ -333,8 +363,12 @@ async function buildAssembly(
       parts.push(placeDividerInAssembly(build, y))
     }
     for (const placement of gameBoxModulePlacements(parameters)) {
-      if (placement.type !== 'dice') continue
-      parts.push(buildInstalledDiceHolder(parameters, placement))
+      if (placement.type === 'cards') continue
+      parts.push(
+        placement.type === 'dice'
+          ? buildInstalledDiceHolder(parameters, placement)
+          : buildInstalledMiniCardAdapter(parameters, placement),
+      )
     }
     const coverBuild = await buildCoverCard(parameters, coverSvg)
     artBuilds.push(coverBuild)
@@ -372,6 +406,21 @@ export async function buildGameBox(
   }
   const moduleIndex = gameBoxPartModuleIndex(parameters.part)
   if (moduleIndex !== null) {
+    const layout = gameBoxLayout(parameters)
+    const module = layout.modules.find((entry) => entry.index === moduleIndex)
+    if (module?.type === 'miniCard') {
+      return {
+        shape: buildGameBoxMiniCardAdapter({
+          cardWidth: parameters.cardWidth,
+          cardHeight: parameters.cardHeight,
+          miniCardWidth: parameters[gameBoxModuleMiniCardWidthKey(moduleIndex)],
+          miniCardHeight:
+            parameters[gameBoxModuleMiniCardHeightKey(moduleIndex)],
+          stackThickness:
+            parameters[gameBoxModuleMiniCardStackThicknessKey(moduleIndex)],
+        }),
+      }
+    }
     const diceSize = parameters[gameBoxModuleDiceSizeKey(moduleIndex)]
     const diceCount = parameters[gameBoxModuleDiceCountKey(moduleIndex)]
     return {

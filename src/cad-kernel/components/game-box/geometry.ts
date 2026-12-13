@@ -36,12 +36,12 @@ export type GameBoxModulePlacement =
       /** y of the free space behind the module in the box frame. */
       backY: number
     }
-  | GameBoxDicePlacement
+  | GameBoxHolderPlacement
 
-/** A dice module and the holder that stands in it. */
-export type GameBoxDicePlacement = {
+/** A holder module and the holder that stands in it. */
+export type GameBoxHolderPlacement = {
   index: GameBoxModuleIndex
-  type: 'dice'
+  type: 'dice' | 'miniCard'
   /** y of the free space in front of the module in the box frame. */
   frontY: number
   /** y of the free space behind the module in the box frame. */
@@ -84,8 +84,8 @@ export function gameBoxGeometryOf(
 
 /**
  * Where every module stands in the assembly: the region it owns in the
- * cavity. A dice holder stands at the front of its region, so the card
- * module next to it leans on the holder's wall.
+ * cavity. A holder stands at the front of its region, so the card module next
+ * to it leans on the holder's wall.
  */
 export function gameBoxModulePlacements(
   parameters: GameBoxParameters,
@@ -96,7 +96,7 @@ export function gameBoxModulePlacements(
   return layout.modules.map((module) => {
     const frontY = frontWallY + module.start
     const backY = frontWallY + module.end
-    if (module.type === 'dice') {
+    if (module.type === 'dice' || module.type === 'miniCard') {
       return {
         index: module.index,
         type: module.type,
