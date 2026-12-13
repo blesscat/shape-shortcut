@@ -85,6 +85,18 @@ describe('the saved state of a retired card-box', () => {
       const persisted = storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)
       expect(persisted).toContain('card-box')
 
+      let entries: Record<string, unknown> = {}
+      const unsubscribe = store.subscribe((value) => {
+        entries = value as Record<string, unknown>
+      })
+      try {
+        expect(Object.keys(entries)).not.toContain('card-box')
+        // The other components keep their saved values.
+        expect(Object.keys(entries)).toContain('opengrid-stackable-box')
+      } finally {
+        unsubscribe()
+      }
+
       // Writing another component rewrites the record from the catalog only.
       store.set('game-box', { ...GAME_BOX_CONFIGURATION.defaultParameters })
 
