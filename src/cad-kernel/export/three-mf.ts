@@ -6,11 +6,20 @@ import type { Shape3D } from 'replicad'
 import {
   isValidThreeMfPackage,
   THREE_MF_BUILD_TRANSFORM,
+  THREE_MF_LABEL_TAG_META,
   THREE_MF_WALL_COVER_EXPECTATION,
+  type ThreeMfMetaModelId,
   type ThreeMfPackageExpectation,
+  type ThreeMfPackageMeta,
 } from '../../cad-contract/three-mf'
 import { PROTOTYPE_CONFIGURATION } from '../../cad-contract/units'
 import { meshBRep, type MeshData } from '../mesh'
+import {
+  collectComponentThreeMfMetas,
+  type ComponentThreeMfMetaModule,
+} from './three-mf-collect'
+
+export type { ThreeMfPackageMeta }
 
 export type ThreeMfShapePart = {
   name: 'body' | 'text' | 'rim' | 'icon' | 'accent'
@@ -29,17 +38,6 @@ export type ExportThreeMfOptions = {
   accentColor?: string
 }
 
-export type ThreeMfPackageMeta = {
-  modelSettingsName: string
-  sourceFileName: string
-  platerName: string
-  baseMaterialName: string
-  baseMaterialColor: string
-  accentMaterialName: string
-  accentMaterialColor: string
-  accentPartName: string
-}
-
 export const THREE_MF_WALL_COVER_META: ThreeMfPackageMeta = {
   modelSettingsName: THREE_MF_WALL_COVER_EXPECTATION.modelSettingsName,
   sourceFileName: THREE_MF_WALL_COVER_EXPECTATION.sourceFileName,
@@ -51,114 +49,49 @@ export const THREE_MF_WALL_COVER_META: ThreeMfPackageMeta = {
   accentPartName: THREE_MF_WALL_COVER_EXPECTATION.accentPartName,
 }
 
-const CONTAINER_THREE_MF_METAS = {
-  'opengrid-stackable-cylinder': {
-    platerName: 'OpenGrid Stackable Cylinder',
-    baseMaterialName: 'Cylinder Body',
-    accentMaterialName: 'Cylinder Rim',
-  },
-  'opengrid-stackable-box': {
-    platerName: 'OpenGrid Stackable Box',
-    baseMaterialName: 'Box Body',
-    accentMaterialName: 'Box Rim',
-  },
-  'opengrid-organizer-box': {
-    platerName: 'OpenGrid Organizer Box',
-    baseMaterialName: 'Organizer Body',
-    accentMaterialName: 'Organizer Rim',
-  },
-  'opengrid-divider': {
-    platerName: 'OpenGrid Divider',
-    baseMaterialName: 'Divider Body',
-    accentMaterialName: 'Divider Rim',
-  },
-  'opengrid-openconnect-organizer': {
-    platerName: 'OpenGrid OpenConnect Organizer',
-    baseMaterialName: 'Organizer Body',
-    accentMaterialName: 'Organizer Rim',
-  },
-} as const
+/**
+ * The per-component 3MF package metadata modules. Every module under
+ * `src/cad-kernel/components` that owns a `three-mf.ts` is collected
+ * automatically, so adding or changing a component's two-colour 3MF never
+ * requires editing this file.
+ */
+const threeMfMetaModules = import.meta.glob<ComponentThreeMfMetaModule>(
+  '../components/*/three-mf.ts',
+  { eager: true },
+)
 
-type ContainerThreeMfModelId = keyof typeof CONTAINER_THREE_MF_METAS
+const collectedThreeMfMetas = collectComponentThreeMfMetas({
+  ...threeMfMetaModules,
+  // The retired `opengrid-label-tag` model owns no component module.
+  'src/cad-contract/three-mf.ts': { threeMfMeta: THREE_MF_LABEL_TAG_META },
+})
+
+const threeMfMetaByModelId = new Map(
+  collectedThreeMfMetas.map((meta) => [meta.modelId, meta]),
+)
 
 /**
- * Per-model 3MF metadata for every supported dual-color export. Label
- * Tag and Label Card source file names embed the generation parameters,
- * so they are derived from the export file name.
+ * The 3MF package metadata of a model. Every model that owns a two-colour
+ * 3MF keeps its metadata in its own component folder, and the exporter fills
+ * in the source file name of the package it is writing. A model id without
+ * metadata falls back to the historical Wall Cover package.
  */
 export function threeMfMetaFor(
-  modelId:
-    | 'opengrid-wall-cover'
-    | ContainerThreeMfModelId
-    | 'opengrid-label-tag'
-    | 'card-box'
-    | 'game-box'
-    | 'opengrid-label-card',
+  modelId: ThreeMfMetaModelId,
   fileName: string,
 ): ThreeMfPackageMeta {
-  if (modelId === 'opengrid-label-tag') {
-    return {
-      modelSettingsName: 'opengrid-label-tag',
-      sourceFileName: fileName,
-      platerName: 'OpenGrid Label Tag',
-      baseMaterialName: 'Label Tag Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
-      accentMaterialName: 'Label Tag Icon',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
-      accentPartName: 'icon',
-    }
+  const meta = threeMfMetaByModelId.get(modelId)
+  if (!meta) return THREE_MF_WALL_COVER_META
+  return {
+    modelSettingsName: meta.modelSettingsName,
+    sourceFileName: meta.sourceFileName ?? fileName,
+    platerName: meta.platerName,
+    baseMaterialName: meta.baseMaterialName,
+    baseMaterialColor: meta.baseMaterialColor,
+    accentMaterialName: meta.accentMaterialName,
+    accentMaterialColor: meta.accentMaterialColor,
+    accentPartName: meta.accentPartName,
   }
-  if (modelId === 'opengrid-label-card') {
-    return {
-      modelSettingsName: 'opengrid-label-card',
-      sourceFileName: fileName,
-      platerName: 'OpenGrid Label Card',
-      baseMaterialName: 'Label Card Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
-      accentMaterialName: 'Label Card Accent',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
-      accentPartName: 'accent',
-    }
-  }
-  if (modelId === 'card-box') {
-    return {
-      modelSettingsName: 'card-box',
-      sourceFileName: fileName,
-      platerName: 'Card Box',
-      baseMaterialName: 'Card Box Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
-      accentMaterialName: 'Card Box Accent',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
-      accentPartName: 'accent',
-    }
-  }
-  if (modelId === 'game-box') {
-    return {
-      modelSettingsName: 'game-box',
-      sourceFileName: fileName,
-      platerName: 'Game Box',
-      baseMaterialName: 'Game Box Body',
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
-      accentMaterialName: 'Game Box Accent',
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
-      accentPartName: 'accent',
-    }
-  }
-  const container =
-    modelId in CONTAINER_THREE_MF_METAS
-      ? CONTAINER_THREE_MF_METAS[modelId as ContainerThreeMfModelId]
-      : undefined
-  if (container) {
-    return {
-      modelSettingsName: modelId,
-      sourceFileName: fileName,
-      ...container,
-      baseMaterialColor: DEFAULT_MODEL_COLORS.primary,
-      accentMaterialColor: DEFAULT_MODEL_COLORS.secondary,
-      accentPartName: 'rim',
-    }
-  }
-  return THREE_MF_WALL_COVER_META
 }
 
 export function threeMfExpectationFor(

@@ -186,6 +186,58 @@ describe('affected-test execution planning', () => {
     }
   })
 
+  it('keeps a per-component 3MF metadata module on related-test selection', () => {
+    for (const path of [
+      'src/cad-kernel/components/card-box/three-mf.ts',
+      'src/cad-kernel/components/game-box/three-mf.ts',
+      'src/cad-kernel/components/opengrid-stackable-cylinder/three-mf.ts',
+    ]) {
+      const plan = createExecutionPlan([{ status: 'M', path }])
+
+      expect(plan.kind).toBe('related')
+      expect(plan.reasons).toEqual([])
+    }
+  })
+
+  it('keeps the type-only shared CAD model module on related-test selection', () => {
+    const plan = createExecutionPlan([
+      { status: 'M', path: 'src/cad-kernel/model/types.ts' },
+    ])
+
+    expect(plan.kind).toBe('related')
+    expect(plan.reasons).toEqual([])
+  })
+
+  it('plans related tests for a component change set with a type-only edit', () => {
+    const plan = createExecutionPlan([
+      { status: 'M', path: 'src/cad-kernel/components/game-box/builder.ts' },
+      { status: 'M', path: 'src/cad-kernel/components/game-box/definition.ts' },
+      {
+        status: 'M',
+        path: 'src/cad-kernel/components/game-box/three-mf.ts',
+      },
+      { status: 'M', path: 'src/cad-kernel/model/types.ts' },
+    ])
+
+    expect(plan.kind).toBe('related')
+    expect(plan.reasons).toEqual([])
+  })
+
+  it('runs every CAD test for the shared model registry and the shared 3MF writer', () => {
+    for (const path of [
+      'src/cad-kernel/model/index.ts',
+      'src/cad-kernel/model/collect.ts',
+      'src/cad-kernel/model/another-shared-module.ts',
+      'src/cad-kernel/export/three-mf.ts',
+      'src/cad-kernel/export/three-mf-collect.ts',
+    ]) {
+      const plan = createExecutionPlan([{ status: 'M', path }])
+
+      expect(plan.kind).toBe('all-cad')
+      expect(plan.reasons).toContain('shared CAD infrastructure changed')
+    }
+  })
+
   it('keeps extracted Worker modules on related-test selection', () => {
     for (const path of [
       'src/workers/cad-worker-assets.ts',

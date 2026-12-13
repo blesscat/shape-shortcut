@@ -274,10 +274,7 @@ export async function exportThreeMfCommand(
     ) {
       throw new Error('THREEMF_PARTS_INVALID')
     }
-    const meta = threeMfMetaFor(
-      revision.modelId as Parameters<typeof threeMfMetaFor>[0],
-      command.file.name,
-    )
+    const meta = threeMfMetaFor(revision.modelId, command.file.name)
     const threeMfParts = [
       { name: 'body' as const, shape: parts[0].shape },
       { name: expectedAccentName, shape: parts[1].shape },
