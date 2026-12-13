@@ -2,6 +2,7 @@
 
 ### Requirement: Component 定義可宣告命名參數預設
 
+
 Component 定義 MUST 支援選擇性的命名參數預設清單。每個 preset MUST 具備穩定的 `id`、穩定的翻譯 key（不得直接渲染原始字串），以及只描述與 `defaultParameters` 差異的 `overrides` 部分參數集。未宣告 presets 的 component MUST 維持現有行為。已宣告 presets 的 component 為 `opengrid-stackable-box`（一組測試 preset）與 `game-box`（七組卡片尺寸 preset，overrides 僅含 cardWidth 與 cardHeight）；其他 component 的 modelId、route 與定義內容 MUST 保持不變。
 
 #### Scenario: 未宣告 presets 的 component 不受影響

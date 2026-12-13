@@ -2,11 +2,16 @@
 
 ## Purpose
 
-Defines the shared card-storage box shell: the box, lid and divider geometry,
-the card-size parameter semantics, and the print orientation rules that every
+Defines the shared card-storage shell: the box, lid and divider geometry, the
+card-size parameter semantics, and the print orientation rules that every
 component building on this shell inherits. It exists so the geometry contract
 outlives any single component and stays referenceable by the components that
 build on it.
+
+The shell carries the code that the retired `card-box` component and the
+surviving `game-box` component have in common. The identifiers keep their
+`cardBox*` names in this change: the move must be verbatim, and a rename is a
+separate change that may not touch the geometry.
 
 ## ADDED Requirements
 
@@ -182,3 +187,51 @@ shared shell MUST provide the assembly frame part shapes to their tests.
 - **THEN** the intersection volume with the box MUST be zero for each of them
 - **AND** the intersection volume between the cover sheet and the lid MUST be
   zero
+
+### Requirement: 共用殼體的參考幾何特徵化
+
+The shared shell MUST keep a recorded characterization of its own geometry: for
+a set of card sizes and storage depths that covers the accepted range and
+includes the default `game-box`, the box, lid and divider plate MUST be built
+the way `game-box` builds them, and their volume, bounding box and solid count
+MUST match the recorded values. The characterization replaces the comparison
+against the retired `card-box` component and is the proof that the shell
+geometry is unchanged.
+
+#### Scenario: 殼體幾何符合記錄值
+
+- **WHEN** the shared shell box, lid and divider plate are built for each
+  recorded case
+- **THEN** their volume MUST match the recorded volume within one part per
+  million
+- **AND** their bounding box MUST match the recorded bounding box within
+  0.0001 mm per axis
+- **AND** their solid count MUST equal the recorded solid count
+
+#### Scenario: 特徵化涵蓋預設 game-box
+
+- **WHEN** the shared shell is characterized
+- **THEN** the recorded cases MUST include the default `game-box` card size and
+  its derived storage depth
+- **AND** they MUST include the smallest and the largest accepted card size
+
+#### Scenario: 幾何改變時特徵化失敗
+
+- **WHEN** a shell dimension changes
+- **THEN** the characterization MUST fail, so the change cannot pass unnoticed
+
+### Requirement: 共用殼體的識別名稱
+
+The shared shell MUST keep the `cardBox*` and `CARD_BOX_*` identifier names it
+inherited from the retired `card-box` component in this change. The shell move
+MUST be verbatim, so it MUST NOT rename anything. A rename to
+`cardStorageShell*` MUST be a separate change, and it MUST NOT change the
+shell geometry.
+
+#### Scenario: 識別名稱維持不變
+
+- **WHEN** the shell module is read
+- **THEN** its constants and builders MUST still be named `cardBox*` and
+  `CARD_BOX_*`
+- **AND** their values and bodies MUST be the ones the retired `card-box`
+  component used
