@@ -24,14 +24,14 @@ import { deleteShape } from '../../lifetime/dispose'
 import {
   CARD_BOX_CHANNEL_SLOT_DEPTH,
   buildCardBoxBoxFromGeometry,
-} from '../card-box/box'
-import { flipLidForPrint } from '../card-box/builder'
+} from '../card-storage-shell/box'
+import { flipLidForPrint } from '../card-storage-shell/builder'
 import {
   buildCardBoxDivider,
   buildCardBoxDividerFromGeometry,
   type CardBoxArtPartBuild,
-} from '../card-box/divider'
-import { buildCardBoxLidFromGeometry } from '../card-box/lid'
+} from '../card-storage-shell/divider'
+import { buildCardBoxLidFromGeometry } from '../card-storage-shell/lid'
 import { buildCardBoxCover } from './cover'
 import { buildGameBoxDiceHolder } from './dice-holder'
 import {

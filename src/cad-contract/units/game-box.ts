@@ -8,7 +8,7 @@ import {
   cardBoxToken,
   type CardBoxStyle,
   type CardBoxTabPosition,
-} from './card-box'
+} from './card-storage-shell'
 import { PROTOTYPE_CONFIGURATION } from './prototype-configuration'
 
 /**

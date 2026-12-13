@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Shape3D } from 'replicad'
 import { initialiseCadKernel } from '../../src/cad-kernel/initialise'
-import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-box/divider'
+import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-storage-shell/divider'
 import { buildCardBoxCover } from '../../src/cad-kernel/components/card-box/cover'
 import {
   cardBoxCoverSafeArea,
   cardBoxCoverStackLayout,
 } from '../../src/cad-kernel/components/card-box/layout'
-import { measureCardBoxText } from '../../src/cad-kernel/components/card-box/text'
+import { measureCardBoxText } from '../../src/cad-kernel/components/card-storage-shell/text'
 import {
   loadOpenGridWallCoverFont,
   OPEN_GRID_WALL_COVER_FONT_URL,

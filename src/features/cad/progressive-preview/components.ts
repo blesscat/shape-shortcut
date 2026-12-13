@@ -18,8 +18,8 @@ import {
   cardBoxDividerWidth,
   cardBoxOuterWidth,
   CARD_BOX_CONFIGURATION,
-  isCardBoxParameters,
-} from '../../../cad-contract/units/card-box'
+} from '../../../cad-contract/units/card-storage-shell'
+import { isCardBoxParameters } from '../../../cad-contract/units/card-box'
 import {
   boundsForOpenGrid,
   cellCenterForOpenGrid,

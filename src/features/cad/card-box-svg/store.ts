@@ -1,4 +1,4 @@
-import type { CardBoxSvgOutlineData } from '../../../cad-contract/units/card-box'
+import type { CardBoxSvgOutlineData } from '../../../cad-contract/units/card-storage-shell'
 
 export const CARD_BOX_SVG_STORAGE_KEY = 'shape-shortcut:card-box-cover-svg:v1'
 

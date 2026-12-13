@@ -5,8 +5,8 @@ import {
   cardBoxStlFileName,
   validateCardBoxParameters,
   type CardBoxParameterKey,
-  type CardBoxParameters,
 } from './card-box'
+import type { CardBoxParameters } from './card-storage-shell'
 import {
   boundsForGameBox,
   gameBoxFileName,

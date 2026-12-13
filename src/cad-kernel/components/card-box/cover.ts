@@ -6,14 +6,17 @@ import {
   type CardBoxSvgOutlineData,
 } from '../../../cad-contract/units'
 import { deleteShape } from '../../lifetime/dispose'
-import type { CardBoxArtPartBuild } from './divider'
+import type { CardBoxArtPartBuild } from '../card-storage-shell/divider'
 import {
   cardBoxCoverSafeArea,
   cardBoxCoverStackLayout,
   type CardBoxCoverStackItem,
 } from './layout'
 import { buildCardBoxSvgShape } from './svg-outline'
-import { makeCardBoxTextShape, measureCardBoxText } from './text'
+import {
+  makeCardBoxTextShape,
+  measureCardBoxText,
+} from '../card-storage-shell/text'
 
 function cloneShape(shape: Shape3D): Shape3D {
   return deserializeShape(shape.serialize()).asShape3D()

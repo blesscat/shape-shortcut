@@ -34,7 +34,7 @@ import {
   type ModelId,
   type ModelParameterValues,
 } from '../../cad-contract/units'
-import { CARD_BOX_CHANNEL_SLOT_DEPTH } from '../components/card-box/box'
+import { CARD_BOX_CHANNEL_SLOT_DEPTH } from '../components/card-storage-shell/box'
 import { buildModelBRep, type KernelBuildContext } from '../model'
 import {
   gameBoxGeometryOf,

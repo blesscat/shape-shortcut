@@ -2,11 +2,10 @@ import { makeBox, Sketcher, type Shape3D } from 'replicad'
 import {
   CARD_BOX_CONFIGURATION,
   cardBoxInteriorWidth,
-  type CardBoxParameters,
 } from '../../../cad-contract/units'
 import { deleteShape } from '../../lifetime/dispose'
 import { CARD_BOX_CHANNEL_SLOT_DEPTH } from './box'
-import { cardBoxGeometryOf, type CardBoxGeometry } from './geometry'
+import { type CardBoxGeometry } from './geometry'
 
 /**
  * Fixed feature dimensions of the original FreeCAD lid design that do not
@@ -325,15 +324,6 @@ export function buildCardBoxLidFromGeometry(
   geometry: CardBoxGeometry,
 ): Shape3D {
   return lidStageBuild(geometry)
-}
-
-/**
- * Builds the lid of a card-box snapshot. The lid only depends on the card
- * size and the storage depth, so it is the geometry builder plus the
- * parameter adapter.
- */
-export function buildCardBoxLid(parameters: CardBoxParameters): Shape3D {
-  return buildCardBoxLidFromGeometry(cardBoxGeometryOf(parameters))
 }
 
 export function lidStageBuild(

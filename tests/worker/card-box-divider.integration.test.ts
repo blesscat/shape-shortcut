@@ -7,7 +7,7 @@ import { makeBox, measureVolume, type Shape3D } from 'replicad'
 import { initialiseCadKernel } from '../../src/cad-kernel/initialise'
 import { deleteShape } from '../../src/cad-kernel/lifetime/dispose'
 import { buildCardBox } from '../../src/cad-kernel/components/card-box/builder'
-import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-box/divider'
+import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-storage-shell/divider'
 import {
   loadOpenGridWallCoverFont,
   OPEN_GRID_WALL_COVER_FONT_URL,

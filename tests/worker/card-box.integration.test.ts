@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { cast, getOC, makeBox, measureVolume, type Shape3D } from 'replicad'
 import { initialiseCadKernel } from '../../src/cad-kernel/initialise'
-import { buildCardBoxBox } from '../../src/cad-kernel/components/card-box/box'
-import { buildCardBoxLid } from '../../src/cad-kernel/components/card-box/lid'
+import { buildCardBoxBox } from '../../src/cad-kernel/components/card-box/builder'
+import { buildCardBoxLid } from '../../src/cad-kernel/components/card-box/builder'
 import { countSolids } from '../../src/cad-kernel/shape-query/solids'
 import {
   CARD_BOX_CONFIGURATION,

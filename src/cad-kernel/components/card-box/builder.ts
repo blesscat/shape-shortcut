@@ -9,16 +9,60 @@ import { deleteShape } from '../../lifetime/dispose'
 import {
   CARD_BOX_CHANNEL_SLOT_DEPTH,
   buildCardBoxBoxFromGeometry,
-  cardBoxDividerSlotCentres,
-} from './box'
-import { buildCardBoxLidFromGeometry } from './lid'
-import { cardBoxGeometryOf, type CardBoxGeometry } from './geometry'
-import { buildCardBoxDivider, type CardBoxArtPartBuild } from './divider'
+} from '../card-storage-shell/box'
+import { buildCardBoxLidFromGeometry } from '../card-storage-shell/lid'
+import { flipLidForPrint } from '../card-storage-shell/builder'
+import {
+  cardBoxGeometryOf,
+  type CardBoxGeometry,
+} from '../card-storage-shell/geometry'
+import {
+  buildCardBoxDivider,
+  type CardBoxArtPartBuild,
+} from '../card-storage-shell/divider'
 import { buildCardBoxCover } from './cover'
 
 export type CardBoxMultipartBuild = {
   shape: Shape3D
   parts?: Array<{ name: 'body' | 'accent'; shape: Shape3D }>
+}
+
+/**
+ * Divider-slot centres of the card-box layout, in the box coordinate frame:
+ * y offsets from the box centre (y = 0 is the centre of the outer footprint
+ * along the depth axis, +Y points at the back wall). The centres are spaced
+ * by the 3 mm slot pitch and symmetric about the centre: `±k·pitch` for
+ * k = 0..count−1, so the centre slot (k = 0) serves both side walls.
+ */
+export function cardBoxDividerSlotCentres(geometry: CardBoxGeometry): number[] {
+  const pitch = CARD_BOX_CONFIGURATION.dividerSlotPitch
+  const count = Math.floor(geometry.storageDepth / 2 / pitch)
+  const centres: number[] = [0]
+  for (let index = 1; index < count; index += 1) {
+    centres.push(-index * pitch, index * pitch)
+  }
+  return centres.sort((a, b) => a - b)
+}
+
+/**
+ * Builds the box part of a card-box snapshot, with the card-box slot grid
+ * (see `cardBoxDividerSlotCentres`).
+ */
+export function buildCardBoxBox(parameters: CardBoxParameters): Shape3D {
+  const geometry = cardBoxGeometryOf(parameters)
+  return buildCardBoxBoxFromGeometry(
+    geometry,
+    cardBoxDividerSlotCentres(geometry),
+  )
+}
+
+/**
+ * Builds the lid of a card-box snapshot. The lid only depends on the card
+ * size and the storage depth, so it is the geometry builder plus the
+ * parameter adapter.
+ */
+export function buildCardBoxLid(parameters: CardBoxParameters): Shape3D {
+  return buildCardBoxLidFromGeometry(cardBoxGeometryOf(parameters))
 }
 
 function cloneShape(shape: Shape3D): Shape3D {
@@ -41,19 +85,6 @@ function combinedArtShape(body: Shape3D, accent: Shape3D): Shape3D {
     deleteShape(bodyClone)
     deleteShape(accentClone)
   }
-}
-
-/**
- * Flips the lid 180° around X so its flat plate top lies on the bed and
- * translates it to z ≥ 0 (print orientation).
- */
-export function flipLidForPrint(lid: Shape3D): Shape3D {
-  const flipped = lid.rotate(180, [0, 0, 0], [1, 0, 0])
-  if (flipped !== lid) deleteShape(lid)
-  const bottomZ = flipped.boundingBox.bounds[0]![2]!
-  const placed = flipped.translate(0, 0, -bottomZ)
-  if (placed !== flipped) deleteShape(flipped)
-  return placed
 }
 
 /**
@@ -156,7 +187,9 @@ async function buildPrintPart(
         ),
       }
     case 'lid':
-      return { shape: flipLidForPrint(buildCardBoxLidFromGeometry(geometry)) }
+      return {
+        shape: flipLidForPrint(buildCardBoxLidFromGeometry(geometry)),
+      }
     case 'divider':
     case 'cover': {
       const build =

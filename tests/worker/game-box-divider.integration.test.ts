@@ -1,5 +1,5 @@
-// The game-box blank divider card stays bit-for-bit the text-free card-box
-// divider, at every boundary and every tab position.
+// The game-box blank divider card stays bit-for-bit the text-free divider of
+// the shared card-storage shell, at every boundary and every tab position.
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -9,7 +9,7 @@ import { makeBox, measureVolume, type Shape3D } from 'replicad'
 import { initialiseCadKernel } from '../../src/cad-kernel/initialise'
 import { deleteShape } from '../../src/cad-kernel/lifetime/dispose'
 import { buildGameBox } from '../../src/cad-kernel/components/game-box/builder'
-import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-box/divider'
+import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-storage-shell/divider'
 import {
   loadOpenGridWallCoverFont,
   OPEN_GRID_WALL_COVER_FONT_URL,
@@ -112,7 +112,7 @@ describe('game-box blank divider reference geometry', () => {
     },
   )
 
-  it('is exactly the text-free card-box divider with the default tab', async () => {
+  it('is exactly the text-free shell divider with the default tab', async () => {
     const gameBoxPlate = await buildBlankDivider('divider1')
     const cardBoxBuild = await buildCardBoxDivider({
       ...CARD_BOX_CONFIGURATION.defaultParameters,
@@ -120,7 +120,7 @@ describe('game-box blank divider reference geometry', () => {
     })
     try {
       if (cardBoxBuild.kind !== 'single') {
-        throw new Error('expected the plain card-box divider')
+        throw new Error('expected the plain shell divider')
       }
       const extra = gameBoxPlate.cut(cardBoxBuild.shape)
       const missing = cardBoxBuild.shape.cut(gameBoxPlate)
@@ -181,8 +181,8 @@ describe('game-box blank divider reference geometry', () => {
   })
 })
 
-// The text placement is shared with card-box through the reused builder; a
-// single representative placement pins it for game-box.
+// The text placement is shared with the card-storage shell through the reused
+// builder; a single representative placement pins it for game-box.
 describe('game-box divider text placement', () => {
   it('starts the left-tab text 2.25 mm from the plate edge, 0.8 mm below the tab top', async () => {
     const build = await buildGameBox(

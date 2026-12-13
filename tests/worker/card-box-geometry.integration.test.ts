@@ -9,22 +9,20 @@ import { deleteShape } from '../../src/cad-kernel/lifetime/dispose'
 import { countSolids } from '../../src/cad-kernel/shape-query/solids'
 import {
   buildCardBoxBox,
-  buildCardBoxBoxFromGeometry,
   cardBoxDividerSlotCentres,
-} from '../../src/cad-kernel/components/card-box/box'
-import {
-  buildCardBoxLid,
-  buildCardBoxLidFromGeometry,
-} from '../../src/cad-kernel/components/card-box/lid'
+} from '../../src/cad-kernel/components/card-box/builder'
+import { buildCardBoxBoxFromGeometry } from '../../src/cad-kernel/components/card-storage-shell/box'
+import { buildCardBoxLid } from '../../src/cad-kernel/components/card-box/builder'
+import { buildCardBoxLidFromGeometry } from '../../src/cad-kernel/components/card-storage-shell/lid'
 import {
   buildCardBoxDivider,
   buildCardBoxDividerFromGeometry,
-} from '../../src/cad-kernel/components/card-box/divider'
+} from '../../src/cad-kernel/components/card-storage-shell/divider'
 import {
   loadOpenGridWallCoverFont,
   OPEN_GRID_WALL_COVER_FONT_URL,
 } from '../../src/cad-kernel/components/opengrid-wall-cover/flat-text'
-import { type CardBoxGeometry } from '../../src/cad-kernel/components/card-box/geometry'
+import { type CardBoxGeometry } from '../../src/cad-kernel/components/card-storage-shell/geometry'
 import {
   CARD_BOX_CONFIGURATION,
   cardBoxInteriorWidth,

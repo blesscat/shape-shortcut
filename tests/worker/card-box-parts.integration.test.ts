@@ -11,9 +11,9 @@ import {
   OPEN_GRID_WALL_COVER_FONT_URL,
 } from '../../src/cad-kernel/components/opengrid-wall-cover/flat-text'
 import { buildCardBox } from '../../src/cad-kernel/components/card-box/builder'
-import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-box/divider'
+import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-storage-shell/divider'
 import { buildCardBoxCover } from '../../src/cad-kernel/components/card-box/cover'
-import { buildCardBoxLid } from '../../src/cad-kernel/components/card-box/lid'
+import { buildCardBoxLid } from '../../src/cad-kernel/components/card-box/builder'
 import { cardBoxDefinition } from '../../src/features/cad/model-catalog/components/card-box'
 import { countSolids } from '../../src/cad-kernel/shape-query/solids'
 import {

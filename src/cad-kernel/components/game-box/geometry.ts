@@ -4,8 +4,8 @@ import {
   type GameBoxModuleIndex,
   type GameBoxParameters,
 } from '../../../cad-contract/units'
-import { cardBoxInnerFrontY } from '../card-box/box'
-import type { CardBoxGeometry } from '../card-box/geometry'
+import { cardBoxInnerFrontY } from '../card-storage-shell/box'
+import type { CardBoxGeometry } from '../card-storage-shell/geometry'
 
 /**
  * Geometry input of the game-box part builders.

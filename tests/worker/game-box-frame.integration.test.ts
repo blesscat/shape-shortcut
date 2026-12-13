@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardBoxInnerFrontY } from '../../src/cad-kernel/components/card-box/box'
+import { cardBoxInnerFrontY } from '../../src/cad-kernel/components/card-storage-shell/box'
 import { gameBoxCardBoxGeometry } from '../../src/cad-kernel/components/game-box/geometry'
 import {
   GAME_BOX_CONFIGURATION,
