@@ -93,15 +93,15 @@ cad 群組（`tests/worker`）：
 
 ### 5.4 完整執行
 
-- [ ] 5.4.1 `pnpm check`（`tsc --noEmit` + `svelte-check`）必須通過。
-- [ ] 5.4.2 `pnpm exec prettier --check` 對所有 touched 檔案必須通過。
-- [ ] 5.4.3 `pnpm exec openspec validate retire-card-box --strict` MUST 無 ERROR。（三條 ">500 characters" 警告為 `origin/main` 的 game-box 主規格既有現象，非本 change 引入，詳見 design.md。）
-- [ ] 5.4.4 `pnpm exec openspec validate --specs` 必須通過（基準 `65 passed, 0 failed`）。
-- [ ] 5.4.5 `pnpm vitest run --project fast` 必須通過。
-- [ ] 5.4.6 `tests/worker/game-box*.test.ts`、`tests/worker/scene-proxy.integration.test.ts`、`tests/worker/cad-geometry-baseline.test.ts` 必須通過。
-- [ ] 5.4.7 `pnpm build` 必須成功，且建置產物 MUST NOT 再包含 `card-box` 的靜態路徑。
-- [ ] 5.4.8 `tests/e2e/game-box.spec.ts`、`tests/e2e/model-card-previews.spec.ts`、`tests/e2e/cad-progressive-preview.spec.ts` 必須通過。
-- [ ] 5.4.9 關鍵新測試 MUST 在一個 scratch worktree 內以突變驗證（改動搬移後程式碼中的一個殼體尺寸），驗證其確實會失敗，之後移除該 worktree。
+- [x] 5.4.1 `pnpm check`（`tsc --noEmit` + `svelte-check`）必須通過。
+- [x] 5.4.2 `pnpm exec prettier --check` 對所有 touched 檔案必須通過。
+- [x] 5.4.3 `pnpm exec openspec validate retire-card-box --strict` MUST 無 ERROR。（三條 ">500 characters" 警告為 `origin/main` 的 game-box 主規格既有現象，非本 change 引入，詳見 design.md。）
+- [x] 5.4.4 `pnpm exec openspec validate --specs` 必須通過（基準 `65 passed, 0 failed`）。
+- [x] 5.4.5 `pnpm vitest run --project fast` 必須通過。
+- [x] 5.4.6 `tests/worker/game-box*.test.ts`、`tests/worker/scene-proxy.integration.test.ts`、`tests/worker/cad-geometry-baseline.test.ts` 必須通過。
+- [x] 5.4.7 `pnpm build` 必須成功，且建置產物 MUST NOT 再包含 `card-box` 的靜態路徑。
+- [x] 5.4.8 `tests/e2e/game-box.spec.ts`、`tests/e2e/model-card-previews.spec.ts`、`tests/e2e/cad-progressive-preview.spec.ts` 必須通過。
+- [x] 5.4.9 關鍵新測試 MUST 在一個 scratch worktree 內以突變驗證（改動搬移後程式碼中的一個殼體尺寸），驗證其確實會失敗，之後移除該 worktree。
 
 ### 5.5 不需要修改的腳本
 
