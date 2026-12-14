@@ -14,8 +14,8 @@ import { type CardBoxGeometry } from './geometry'
 
 /**
  * Fixed feature dimensions of the original FreeCAD design that do not scale
- * with the card size (mm). Values measured from the reference BREP; see
- * openspec/changes/card-box/design.md decision D3.
+ * with the card size (mm). Values measured from the reference BREP; the
+ * retired card-box change had documented them as its decision D3.
  */
 /** Front channel slot depth (the 0.85 mm gap the cover slides into). */
 export const CARD_BOX_CHANNEL_SLOT_DEPTH = 0.85

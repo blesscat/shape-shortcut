@@ -400,7 +400,7 @@ function gameBoxAssemblySolids(
       ),
     )
   }
-  // The cover plate stands in the front channel (card-box placement).
+  // The cover plate stands in the front channel (the shell's placement).
   const outerDepth = cardBoxOuterDepth(layout.storageDepth)
   solids.push(
     slab(

@@ -71,8 +71,8 @@ function defaultStorageBackend(): Storage | null {
  *
  * The key is game-box's own: the card-box key
  * `shape-shortcut:card-box-cover-svg:v1` is never read or written (owner
- * decision: no migration), so `retire-card-box` can delete the card-box
- * store without touching game-box.
+ * decision: no migration), so the retired card-box store and its key go away
+ * without touching game-box.
  */
 const moduleSession: { record: GameBoxSvgStored | null } = { record: null }
 

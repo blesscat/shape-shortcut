@@ -10,7 +10,7 @@ import { type CardBoxGeometry } from './geometry'
 /**
  * Fixed feature dimensions of the original FreeCAD lid design that do not
  * scale with the card size (mm). Values measured from the reference BREP;
- * see openspec/changes/card-box/design.md decision D4.
+ * the retired card-box change had documented them as its decision D4.
  */
 const LID_DESIGN = {
   /** Lid rides 0.2 above the box outer step: skirt bottom at H−7.8. */

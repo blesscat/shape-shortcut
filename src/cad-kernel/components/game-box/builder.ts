@@ -76,10 +76,9 @@ function combinedArtShape(body: Shape3D, accent: Shape3D): Shape3D {
 }
 
 /**
- * Re-raises an error from a reused card-box builder with the game-box
- * message prefix, so game-box owns its Worker error rules and
- * `retire-card-box` can delete card-box's rules untouched. Unknown errors
- * are rethrown unchanged.
+ * Re-raises an error from a reused shell builder with the game-box message
+ * prefix, so game-box owns its Worker error rules and the retired card-box
+ * rules stay untouched. Unknown errors are rethrown unchanged.
  */
 function wrapGameBoxArtError(error: unknown, context?: string): never {
   const message = error instanceof Error ? error.message : String(error)
@@ -102,7 +101,7 @@ function wrapGameBoxArtError(error: unknown, context?: string): never {
 }
 
 /**
- * The card-box-shaped parameter view the reused art builders read. The
+ * The shell-shaped parameter view the reused art builders read. The
  * cover builder ignores the storage depth and the divider fields; the
  * divider builder ignores the cover fields. Filling them from the game-box
  * snapshot (or its defaults) keeps the reused builders untouched.
@@ -250,8 +249,8 @@ function placeDividerInAssembly(
 /**
  * Seats the flat cover in the front channel: rotate +90° around X (height
  * becomes Z with the art facing the front), lift onto the floor top and
- * press the plate against the slot's outer face. The card-box placement,
- * at the game-box derived depth.
+ * press the plate against the slot's outer face. The shell placement, at
+ * the game-box derived depth.
  */
 function placeCoverInAssembly(
   build: CardBoxArtPartBuild,
