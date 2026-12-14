@@ -52,8 +52,6 @@ vertical corners. The inner cavity bottom MUST NOT be filleted.
   depth in the assembly frame
 - **THEN** its bounding box MUST be 76.5 × 78.05 × 127.4 mm within 0.05 mm per
   axis
-- **AND** the symmetric difference against the reference geometry MUST not
-  exceed 1 mm³ in any direction (reference volume 101967.4 mm³)
 - **AND** the output MUST be exactly one solid
 
 #### Scenario: 前緣信道與兩側牆
@@ -67,25 +65,27 @@ vertical corners. The inner cavity bottom MUST NOT be filleted.
 #### Scenario: 滑蓋軌道與卡扣凸點
 
 - **WHEN** the shared shell box is built at any valid card size
-- **THEN** each side MUST carry a lid rail whose cross-section keeps the
-  documented groove, base and flat spans and the 45 degree side bevel
-- **AND** each side MUST carry 4 mirrored snap bumps of 0.9 mm size at the
-  documented height, spaced evenly within the storage depth minus 5 mm
+- **THEN** each side MUST carry a lid rail that stands 1 mm beyond the upper
+  side wall, with its base at z 115..119, its flat face at z 116..118, 45
+  degree side flanks and its cross-section open at both ends of the box depth
+- **AND** each side MUST carry 4 mirrored snap bumps of 0.9 mm size at
+  z 119.4..121.5, spaced evenly within the storage depth minus 5 mm
 - **AND** the outer front edge of each snap bump MUST keep its 0.4 mm chamfer
 
 ### Requirement: 共用殼體的分隔板槽網格
 
-The shared shell MUST cut 1 mm wide divider slots into both side walls at a
-3 mm pitch, MUST place the slot centres at `y = ±k·3` for
-`k = 0..floor(D/2/3)−1` with the slot at `y = 0` shared by both sides, and MUST
-cut them exactly 0.25 mm deep. The slots MUST cover the front and back halves
-of the box and MUST exist on both side walls. The slots MUST start at the top of
-the floor (`z = 2`) and MUST NOT cut through the 2 mm floor.
+The shared shell MUST cut 1 mm wide divider slots exactly 0.25 mm deep into
+both side walls at the slot centres the component built on the shell supplies,
+spaced at the shell's 3 mm slot pitch. Every supplied centre MUST be cut into
+both side walls and the positions between them MUST stay solid. The slots
+MUST start at the top of the floor (`z = 2`) and MUST NOT cut through the 2 mm
+floor.
 
 #### Scenario: 分隔板槽涵蓋整個盒體
 
-- **WHEN** the shared shell box is built at a storage depth of 72 mm
-- **THEN** both side walls MUST carry a slot at y = −33, −3, 0, 3 and 33
+- **WHEN** the shared shell box is built at a storage depth of 72 mm with the
+  divider slot centres of a component built on the shell
+- **THEN** both side walls MUST carry a slot at every supplied centre
 - **AND** the positions beyond the last slot and between slots MUST stay solid
 - **AND** the 23 distinct slot positions MUST be present
 
@@ -101,7 +101,7 @@ The shared shell lid MUST be a back-skirt-free U-shaped sliding lid that slides
 from the front towards the back. Its groove MUST be open at the back so the
 box rail can enter, and MUST be closed at the front so the lid stops 0.2 mm
 before the rail end. The groove MUST mesh with the box rails with the shell
-clearance and MUST carry one mirrored snap recess per side. The lid top MUST
+clearance and MUST carry 4 mirrored snap recesses per side. The lid top MUST
 be filleted 1 mm at the front and both side edges and MUST stay square at the
 back edge.
 
@@ -195,8 +195,8 @@ a set of card sizes and storage depths that covers the accepted range and
 includes the default `game-box`, the box, lid and divider plate MUST be built
 the way `game-box` builds them, and their volume, bounding box and solid count
 MUST match the recorded values. The characterization replaces the comparison
-against the retired `card-box` component and is the proof that the shell
-geometry is unchanged.
+against the retired `card-box` component and is the proof that the geometry
+`game-box` builds is unchanged.
 
 #### Scenario: 殼體幾何符合記錄值
 

@@ -88,17 +88,29 @@ solid counts as `game-box` builds them:
 | `largest` | 100 × 150 | 150 | 49 slots |
 | `mixed` | 70 × 120 | 87 | 28 slots (cards + dice + mini-card + cards) |
 
-The values were captured **before** the move, from the code as it stood in the
-card-box component. The test rebuilds the same parts after the move and
-compares them with the recorded numbers, so a passing fixture is the proof
-that the move was value-preserving. The `game-box` entry of
-`tests/worker/cad-geometry-baseline.test.ts` is not touched by this change, so
-the whole assembled game-box model is pinned independently.
+Every case is a game-box design, so every case carries the game-box rack: the
+divider slot centres come from the game-box layout, not from the retired
+component. The values were captured **before** the move, from the code as it
+stood in the card-box component: the same game-box designs, built by the
+game-box of that time, which imported the shell from the card-box folder. The
+test rebuilds the same parts after the move and compares them with the
+recorded numbers, so a passing fixture is the proof that the move was
+value-preserving.
+
+The `default` case is the shell box, lid and divider at the game-box's default
+parameters. Its box and lid together are the 108989.878666 mm³ shell aggregate
+the game-box spec documents on `origin/main`. It is **not** the whole game box:
+the full assembly, the seated cover plate included, is the separate and
+unchanged `game-box` entry of `tests/worker/cad-geometry-baseline.test.ts`
+(114090.238551 mm³, 7 solids), which this change does not touch.
 
 The cross-component comparisons against the retired component (the game-box lid
 and divider tests that built a card box to compare against) are rewritten
 against the shared shell instead: they now compare `game-box` with the shell,
-which is the comparison that still means something.
+which is the comparison that still means something. The shell's own focused
+probes live in `tests/worker/card-storage-shell.integration.test.ts`: the front
+cover channel and the side walls beside it, the divider slots and the floor
+under them, the lid rail, the snap bumps and the lid groove that fits them.
 
 ## Decision 2: old links answer 404, no redirect
 
@@ -184,6 +196,9 @@ Everything below is rebuilt from the inventory at `origin/main` (`a57a9e3`),
   `tests/worker/card-box-geometry.integration.test.ts`,
   `tests/worker/card-box-parts.integration.test.ts`,
   `tests/worker/card-box.integration.test.ts`, `tests/e2e/card-box.spec.ts`
+- deleted: the reference BREP fixtures `tests/fixtures/card-box/box-floor-fixed.brep`
+  and `tests/fixtures/card-box/lid.brep`; the comparison against the retired
+  component they served is replaced by the recorded characterization
 - updated: `tests/unit/cad-registry-baseline.fixture.ts` (only the card-box
   entries), `tests/unit/error-mapping.test.ts` (only the card-box cases),
   `tests/unit/model-catalog.test.ts`, `tests/unit/model-preset-parameters.test.ts`,
@@ -192,8 +207,9 @@ Everything below is rebuilt from the inventory at `origin/main` (`a57a9e3`),
   `tests/worker/scene-proxy.integration.test.ts`,
   `tests/e2e/cad-progressive-preview.spec.ts`,
   `tests/e2e/model-card-previews.spec.ts`
-- added: `tests/worker/card-storage-shell.fixture.ts` and
-  `tests/worker/card-storage-shell.test.ts` (the shell characterization) and
+- added: `tests/worker/card-storage-shell.fixture.ts`,
+  `tests/worker/card-storage-shell.test.ts` (the shell characterization),
+  `tests/worker/card-storage-shell.integration.test.ts` (the shell probes) and
   `tests/unit/retired-card-box-state.test.ts` (the saved state)
 - `scripts/affected-tests.mjs` and `scripts/test-groups.mjs` are **not**
   changed: both classify by glob, and neither has a card-box specific entry.

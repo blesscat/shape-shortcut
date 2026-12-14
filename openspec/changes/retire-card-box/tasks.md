@@ -88,7 +88,7 @@ cad 群組（`tests/worker`）：
 - [x] 5.3.1 殼體特徵化測試（見 1.1／1.5）：搬移前後的幾何 MUST 完全一致。
 - [x] 5.3.2 持久化斷言（`tests/unit/retired-card-box-state.test.ts`）：讀取持久化紀錄時 MUST 忽略殘留的 `card-box` 條目，且在下一次寫入後該條目 MUST 已被移除；其他 component 的條目 MUST 保留。
 - [x] 5.3.3 共用場景斷言：名為 `card-box` 的 playground 場景 MUST 以 `diagnostic.sceneUnknownModel` 被拒絕，MUST NOT 崩潰。
-- [x] 5.3.4 舊 SVG key 斷言：`shape-shortcut:card-box-cover-svg:v1` MUST 保持原狀且 MUST NOT 被讀取或遷移。
+- [x] 5.3.4 舊 SVG key 斷言（`tests/unit/game-box-svg-store.test.ts` 的 "game-box never touches the card-box key"）：`shape-shortcut:card-box-cover-svg:v1` MUST 保持原狀且 MUST NOT 被讀取或遷移。
 - [x] 5.3.5 **不新增轉址 e2e**：舊連結為 404，行為由「無路由產生」與建置產物驗證（見 5.4.5），不建立轉址頁。
 
 ### 5.4 完整執行

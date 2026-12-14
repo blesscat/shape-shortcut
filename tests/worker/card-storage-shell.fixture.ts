@@ -2,10 +2,23 @@
  * Recorded geometry of the shared card-storage shell.
  *
  * The shell is the card box body, the sliding lid and the divider plate that
- * `game-box` builds on. The values below were captured from the shell before
- * it moved out of the retired `card-box` component, and they are the proof
- * that the move was verbatim: the shell test rebuilds the same parts and
- * compares them against these numbers.
+ * `game-box` builds on. The values below are the geometry `game-box` built
+ * before the shell moved out of the retired `card-box` component, recorded
+ * from the game-box code path: the shell parts of a game-box design, built
+ * by `game-box` itself with the divider slot centres of its own slot rack.
+ * The shell test rebuilds the same parts and compares them against these
+ * numbers, so a change of the shell geometry cannot pass unnoticed.
+ *
+ * Every case is a game-box design, so every case carries the game-box rack.
+ * The `default` case is the default `game-box`: the shell box, lid and
+ * divider at the game-box's default parameters (70 × 120 mm cards in the
+ * 63 mm cavity the default module list derives).
+ *
+ * The `default` case is not the whole game box. Its box and lid together
+ * are the 108989.878666 mm³ shell aggregate the game-box spec documents on
+ * `origin/main`. The full game-box assembly, cover included, is the separate
+ * and unchanged `cad-geometry-baseline` entry (114090.238551 mm³, 7 solids);
+ * this fixture neither duplicates nor replaces it.
  *
  * `volume` is the solid volume in mm³, `bounds` is
  * `[minX, minY, minZ, maxX, maxY, maxZ]` in mm, and `solids` is the number of
