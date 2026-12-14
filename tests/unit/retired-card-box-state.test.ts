@@ -15,16 +15,16 @@ import {
 import { parsePlaygroundSceneFile } from '../../src/features/cad/playground/scene-file'
 
 /**
- * The saved state of a retired component.
+ * The saved state of a retired card-box.
  *
  * `card-box` left the catalog, so the state a browser still carries for it
  * must not break anything: the persisted parameters are ignored and dropped,
- * a shared scene names it as an unknown model, and the old cover-SVG key is
- * never read.
+ * and a shared scene names it as an unknown model. The old cover-SVG key is
+ * covered by `tests/unit/game-box-svg-store.test.ts`, where the game-box
+ * store reads its own key and leaves the card-box record untouched.
  */
 
 type MemoryStorage = {
-  data: Map<string, string>
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
 }
@@ -32,7 +32,6 @@ type MemoryStorage = {
 function createMemoryStorage(initial: Record<string, string>): MemoryStorage {
   const data = new Map(Object.entries(initial))
   return {
-    data,
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => {
       data.set(key, value)
@@ -129,33 +128,5 @@ describe('the saved state of a retired card-box', () => {
     if (result.valid) return
     expect(result.error.messageId).toBe('diagnostic.sceneUnknownModel')
     expect(result.error.params).toEqual({ modelId: 'card-box' })
-  })
-
-  it('leaves the old card-box cover-SVG key unread', () => {
-    const storage = createMemoryStorage({
-      'shape-shortcut:card-box-cover-svg:v1': JSON.stringify({
-        fingerprint: 'abc12345',
-        outlines: {
-          fingerprint: 'abc12345',
-          width: 40,
-          height: 40,
-          groups: [],
-        },
-      }),
-    })
-
-    // The game-box store uses its own key, so the retired one is never read
-    // and never migrated.
-    const store = createComponentParameterStore({ storage })
-    try {
-      store.set('game-box', { ...GAME_BOX_CONFIGURATION.defaultParameters })
-    } finally {
-      store.dispose()
-    }
-
-    expect(
-      storage.data.get('shape-shortcut:card-box-cover-svg:v1'),
-    ).toBeDefined()
-    expect(storage.data.has('shape-shortcut:game-box-cover-svg:v1')).toBe(false)
   })
 })
