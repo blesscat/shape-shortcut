@@ -64,7 +64,7 @@ vertical corners. The inner cavity bottom MUST NOT be filleted.
 
 #### Scenario: 滑蓋軌道與卡扣凸點
 
-- **WHEN** the shared shell box is built at any valid card size
+- **WHEN** the shared shell box is built at the default card size (70 × 120 mm)
 - **THEN** each side MUST carry a lid rail that stands 1 mm beyond the upper
   side wall, with its base at z 115..119, its flat face at z 116..118, 45
   degree side flanks and its cross-section open at both ends of the box depth
