@@ -7,7 +7,6 @@ import type {
   ModelPartMeshSnapshot,
 } from '../../../cad-contract/messages'
 import {
-  CARD_BOX_CONFIGURATION,
   GAME_BOX_CONFIGURATION,
   HEXAGONAL_COLUMN_CONFIGURATION,
   OPENGRID_DIVIDER_CONFIGURATION,
@@ -120,9 +119,6 @@ function defaultParametersForModel(modelId: ModelId): ModelParameterValues {
     return { ...TISSUE_BOX_DEFAULTS }
   if (modelId === 'opengrid-openconnect-organizer') {
     return { ...OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS }
-  }
-  if (modelId === 'card-box') {
-    return { ...CARD_BOX_CONFIGURATION.defaultParameters }
   }
   if (modelId === 'game-box') {
     return { ...GAME_BOX_CONFIGURATION.defaultParameters }

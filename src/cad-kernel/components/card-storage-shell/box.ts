@@ -8,15 +8,14 @@ import {
 import {
   CARD_BOX_CONFIGURATION,
   cardBoxInteriorWidth,
-  type CardBoxParameters,
 } from '../../../cad-contract/units'
 import { deleteShape } from '../../lifetime/dispose'
-import { cardBoxGeometryOf, type CardBoxGeometry } from './geometry'
+import { type CardBoxGeometry } from './geometry'
 
 /**
  * Fixed feature dimensions of the original FreeCAD design that do not scale
- * with the card size (mm). Values measured from the reference BREP; see
- * openspec/changes/card-box/design.md decision D3.
+ * with the card size (mm). Values measured from the reference BREP; the
+ * retired card-box change had documented them as its decision D3.
  */
 /** Front channel slot depth (the 0.85 mm gap the cover slides into). */
 export const CARD_BOX_CHANNEL_SLOT_DEPTH = 0.85
@@ -409,23 +408,6 @@ function addDividerSlots(
 }
 
 /**
- * Divider-slot centres of the card-box layout, in the box coordinate frame:
- * y offsets from the box centre (y = 0 is the centre of the outer footprint
- * along the depth axis, +Y points at the back wall). The centres are spaced
- * by the 3 mm slot pitch and symmetric about the centre: `±k·pitch` for
- * k = 0..count−1, so the centre slot (k = 0) serves both side walls.
- */
-export function cardBoxDividerSlotCentres(geometry: CardBoxGeometry): number[] {
-  const pitch = CARD_BOX_CONFIGURATION.dividerSlotPitch
-  const count = Math.floor(geometry.storageDepth / 2 / pitch)
-  const centres: number[] = [0]
-  for (let index = 1; index < count; index += 1) {
-    centres.push(-index * pitch, index * pitch)
-  }
-  return centres.sort((a, b) => a - b)
-}
-
-/**
  * y of the cavity front wall face (where the stored cards stop) in the box
  * coordinate frame: a y offset from the box centre, −Y toward the front.
  * Components that place their own slot grid count from this wall.
@@ -460,16 +442,4 @@ export function buildCardBoxBoxFromGeometry(
     deleteShape(shape)
     throw error
   }
-}
-
-/**
- * Builds the box part of a card-box snapshot, with the card-box slot grid
- * (see `cardBoxDividerSlotCentres`).
- */
-export function buildCardBoxBox(parameters: CardBoxParameters): Shape3D {
-  const geometry = cardBoxGeometryOf(parameters)
-  return buildCardBoxBoxFromGeometry(
-    geometry,
-    cardBoxDividerSlotCentres(geometry),
-  )
 }

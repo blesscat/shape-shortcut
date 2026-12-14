@@ -8,7 +8,6 @@ import {
   type OpenGridSystemContext,
 } from '../system-entry-context'
 import { boxDefinition as rawBoxDefinition } from './components/box'
-import { cardBoxDefinition as rawCardBoxDefinition } from './components/card-box'
 import { gameBoxDefinition as rawGameBoxDefinition } from './components/game-box'
 import { hexagonalColumnDefinition as rawHexagonalColumnDefinition } from './components/hexagonal-column'
 import { hswCellDefinition as rawHswCellDefinition } from './components/hsw-cell'
@@ -70,8 +69,6 @@ export type { OpenGridSystemContext } from '../system-entry-context'
  */
 export const boxDefinition: ModelDefinition<ModelPreviewImage> =
   withDerivedDarkPreview(rawBoxDefinition)
-export const cardBoxDefinition: ModelDefinition<ModelPreviewImage> =
-  withDerivedDarkPreview(rawCardBoxDefinition)
 export const gameBoxDefinition: ModelDefinition<ModelPreviewImage> =
   withDerivedDarkPreview(rawGameBoxDefinition)
 export const hexagonalColumnDefinition: ModelDefinition<ModelPreviewImage> =
@@ -166,7 +163,6 @@ export const modelDefinitions: ReadonlyArray<
   opengridLabelCardDefinition,
   opengridLabelSlotTestDefinition,
   opengridLabelLedgeTestDefinition,
-  cardBoxDefinition,
   gameBoxDefinition,
 ]
 

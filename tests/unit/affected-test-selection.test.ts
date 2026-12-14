@@ -188,7 +188,7 @@ describe('affected-test execution planning', () => {
 
   it('keeps a per-component 3MF metadata module on related-test selection', () => {
     for (const path of [
-      'src/cad-kernel/components/card-box/three-mf.ts',
+      'src/cad-kernel/components/opengrid-divider/three-mf.ts',
       'src/cad-kernel/components/game-box/three-mf.ts',
       'src/cad-kernel/components/opengrid-stackable-cylinder/three-mf.ts',
     ]) {

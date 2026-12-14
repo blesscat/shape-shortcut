@@ -1,7 +1,7 @@
-// Verbatim port of the card-box cover builder (behaviour-preserving;
-// `retire-card-box` deletes the card-box original, so game-box owns this
-// copy). Only the import paths differ: the text builders stay on the
-// `card-storage-shell` move surface under `../card-box/text`.
+// Verbatim port of the retired card-box cover builder (behaviour-preserving;
+// the card-box component is gone, so game-box owns this copy). Only the
+// import paths differ: the text builders now come from the shared
+// `card-storage-shell` module under `../card-storage-shell/text`.
 import { deserializeShape, makeBox, type Shape3D } from 'replicad'
 import {
   CARD_BOX_CONFIGURATION,
@@ -10,14 +10,17 @@ import {
   type CardBoxSvgOutlineData,
 } from '../../../cad-contract/units'
 import { deleteShape } from '../../lifetime/dispose'
-import type { CardBoxArtPartBuild } from '../card-box/divider'
+import type { CardBoxArtPartBuild } from '../card-storage-shell/divider'
 import {
   cardBoxCoverSafeArea,
   cardBoxCoverStackLayout,
   type CardBoxCoverStackItem,
 } from './layout'
 import { buildCardBoxSvgShape } from './svg-outline'
-import { makeCardBoxTextShape, measureCardBoxText } from '../card-box/text'
+import {
+  makeCardBoxTextShape,
+  measureCardBoxText,
+} from '../card-storage-shell/text'
 
 function cloneShape(shape: Shape3D): Shape3D {
   return deserializeShape(shape.serialize()).asShape3D()

@@ -4,19 +4,20 @@ import {
   type GameBoxModuleIndex,
   type GameBoxParameters,
 } from '../../../cad-contract/units'
-import { cardBoxInnerFrontY } from '../card-box/box'
-import type { CardBoxGeometry } from '../card-box/geometry'
+import { cardBoxInnerFrontY } from '../card-storage-shell/box'
+import type { CardBoxGeometry } from '../card-storage-shell/geometry'
 
 /**
  * Geometry input of the game-box part builders.
  *
- * The game box reuses the card-box geometry: only the storage depth (derived
- * from the module list) and the divider slots differ. The side walls carry
- * a divider slot every 3 mm, so a dice holder can lock itself into the rack
- * wherever it stands and a divider plate finds a slot of its own.
+ * The game box reuses the shared card-storage-shell geometry: only the
+ * storage depth (derived from the module list) and the divider slots differ.
+ * The side walls carry a divider slot every 3 mm, so a dice holder can lock
+ * itself into the rack wherever it stands and a divider plate finds a slot
+ * of its own.
  */
 export type GameBoxGeometry = {
-  /** The card-box geometry the box, lid and divider builders read. */
+  /** The shell geometry the box, lid and divider builders read. */
   cardBox: CardBoxGeometry
   /** Divider slot centres of the whole rack (box frame, y from the centre). */
   slotCentres: number[]
@@ -50,7 +51,7 @@ export type GameBoxHolderPlacement = {
   holderFrontY: number
 }
 
-/** The card-box geometry of a game-box snapshot. */
+/** The shared shell geometry of a game-box snapshot. */
 export function gameBoxCardBoxGeometry(
   parameters: GameBoxParameters,
 ): CardBoxGeometry {
@@ -62,7 +63,7 @@ export function gameBoxCardBoxGeometry(
 }
 
 /**
- * Derives the geometry input of the game-box builders: the card-box
+ * Derives the geometry input of the game-box builders: the shared shell
  * geometry, the whole slot rack and the divider positions between two card
  * modules. The side walls carry a slot at every rack centre.
  */

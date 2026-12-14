@@ -2,13 +2,13 @@
 
 ## Purpose
 
-定義參數化桌遊收納盒 component `game-box`：盒體、前推滑蓋、封面槽與分隔板沿用 `card-box` 的設計，但收納深度由使用者排列的模組清單推算；第一版提供卡片區與骰子匣兩種模組，並支援零件層級下載。
+定義參數化桌遊收納盒 component `game-box`：盒體、前推滑蓋、封面槽與分隔板沿用共用殼體 `card-storage-shell` 的設計，但收納深度由使用者排列的模組清單推算；第一版提供卡片區與骰子匣兩種模組，並支援零件層級下載。
 
 ## Requirements
 
 ### Requirement: Game Box 元件註冊
 
-系統 MUST 以獨立 component 註冊 `game-box`：`modelId`、`buildKey` 與 route slug 皆為 `game-box`，目錄 family 為 `other`，顯示名稱 MUST NOT 使用 `OpenGrid ` 前綴。`game-box` MUST 擁有自己的目錄定義、參數驗證器、kernel builder、Worker 分派、Svelte 面板與 route `/[locale]/cad/game-box`。既有全部 component（含 `card-box`）的 modelId、route、參數、幾何行為與匯出檔名 MUST 保持不變。
+系統 MUST 以獨立 component 註冊 `game-box`：`modelId`、`buildKey` 與 route slug 皆為 `game-box`，目錄 family 為 `other`，顯示名稱 MUST NOT 使用 `OpenGrid ` 前綴。`game-box` MUST 擁有自己的目錄定義、參數驗證器、kernel builder、Worker 分派、Svelte 面板與 route `/[locale]/cad/game-box`。既有全部 component 的 modelId、route、參數、幾何行為與匯出檔名 MUST 保持不變。
 
 #### Scenario: Route 解析到 game-box
 
@@ -22,15 +22,15 @@
 - **THEN** game-box MUST 以 `other` family 列出且 MUST NOT 被隱藏
 - **AND** 其項目 MUST 帶預覽圖
 
-#### Scenario: card-box 不受影響
+#### Scenario: 共用殼體幾何不受影響
 
-- **WHEN** 目錄載入 game-box 之後以預設參數建構 `card-box` 的 `box` 與 `lid`
-- **THEN** 其幾何 MUST 仍符合 `card-box` 規格的參考幾何比對
-- **AND** `card-box` 的參數鍵、route 與匯出檔名 MUST 維持原狀
+- **WHEN** 目錄載入 game-box 之後以預設參數建構 `card-storage-shell` 的盒體、滑蓋與分隔板
+- **THEN** 其幾何 MUST 仍符合 `card-storage-shell` 規格的參考幾何特徵化
+- **AND** `game-box` 的參數鍵、route 與匯出檔名 MUST 維持原狀
 
 ### Requirement: 卡片尺寸參數
 
-面板 MUST 暴露卡片寬 `cardWidth`（預設 70，範圍 40–100 mm）與卡片高 `cardHeight`（預設 120，範圍 60–150 mm），其意義與 `card-box` 相同（內部寬度為 `cardWidth + 0.5`，此調整 MUST NOT 暴露）。面板 MUST NOT 暴露收納深度參數。卡片尺寸 MUST 為扁平的單一值，並 MUST 通過與其他 component 相同的驗證、持久化與 Worker 傳遞機制；非有限值或超出範圍的值 MUST 在 CAD 生成前以欄位級錯誤拒絕。
+面板 MUST 暴露卡片寬 `cardWidth`（預設 70，範圍 40–100 mm）與卡片高 `cardHeight`（預設 120，範圍 60–150 mm），其意義與 `card-storage-shell` 相同（內部寬度為 `cardWidth + 0.5`，此調整 MUST NOT 暴露）。面板 MUST NOT 暴露收納深度參數。卡片尺寸 MUST 為扁平的單一值，並 MUST 通過與其他 component 相同的驗證、持久化與 Worker 傳遞機制；非有限值或超出範圍的值 MUST 在 CAD 生成前以欄位級錯誤拒絕。
 
 #### Scenario: 預設卡片尺寸
 
@@ -220,7 +220,7 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 ### Requirement: 盒子尺寸推算
 
-盒子的內部寬度與高度 MUST 由 `cardWidth` 與 `cardHeight` 決定，規則與 `card-box` 相同。收納深度 MUST 由模組清單推算：模組由前到後排列在盒子的分隔板槽架上，每個模組邊界 MUST 取讓該模組至少取得所需長度的**第一個可行位置**。
+盒子的內部寬度與高度 MUST 由 `cardWidth` 與 `cardHeight` 決定，規則與 `card-storage-shell` 相同。收納深度 MUST 由模組清單推算：模組由前到後排列在盒子的分隔板槽架上，每個模組邊界 MUST 取讓該模組至少取得所需長度的**第一個可行位置**。
 
 每個模組在空腔中佔一個**區域**；區域的長度是**區域長度**，各區域的長度之和 MUST 等於收納深度。模組的**所需長度**是它自己需要的長度。
 
@@ -357,23 +357,24 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 ### Requirement: 盒體、滑蓋與分隔板幾何
 
-`game-box` 的盒體、滑蓋與分隔板 MUST 採用與 `card-box` 相同的設計：牆厚、地板、前緣封面槽與開窗、V 軌、卡扣、圓角、分隔板槽的寬度與深度、分隔板外形皆 MUST 相同，僅收納深度改用推算值與分隔板槽的位置改用槽架。盒體的兩側牆 MUST 每 3 mm 開一道分隔板槽，槽位自前內牆面起算；槽的數量 MUST 等於收納深度除以 3 再減一。封面槽 MUST 能容納厚度不超過 0.6 mm 的封面片或一張實體卡片。每片分隔板 MUST 依其分隔卡欄位建構（Tab 位置、選配文字、樣式）；文字為空且 Tab 為預設 `left` 時，該分隔板 MUST 與無文字版本幾何相同。分隔卡文字放不進 Tab 時 MUST 回報本地化錯誤並阻止生成與匯出，MUST NOT 縮小文字或靜默省略。單一零件 MUST 以列印方位輸出於列印床（z ≥ 0）。
+`game-box` 的盒體、滑蓋與分隔板 MUST 採用與 `card-storage-shell` 相同的設計：牆厚、地板、前緣封面槽與開窗、V 軌、卡扣、圓角、分隔板槽的寬度與深度、分隔板外形皆 MUST 相同，僅收納深度改用推算值與分隔板槽的位置改用槽架。盒體的兩側牆 MUST 每 3 mm 開一道分隔板槽，槽位自前內牆面起算；槽的數量 MUST 等於收納深度除以 3 再減一。封面槽 MUST 能容納厚度不超過 0.6 mm 的封面片或一張實體卡片。每片分隔板 MUST 依其分隔卡欄位建構（Tab 位置、選配文字、樣式）；文字為空且 Tab 為預設 `left` 時，該分隔板 MUST 與無文字版本幾何相同。分隔卡文字放不進 Tab 時 MUST 回報本地化錯誤並阻止生成與匯出，MUST NOT 縮小文字或靜默省略。單一零件 MUST 以列印方位輸出於列印床（z ≥ 0）。
 
-以相同的 `cardWidth`、`cardHeight` 與收納深度建構時，`game-box` 的 `lid` MUST 與 `card-box` 的 `lid` 幾何相同；`game-box` 的 `box` 除分隔板槽的位置外 MUST 與 `card-box` 的 `box` 幾何相同。
+`game-box` MUST 建構於 `card-storage-shell` 之上：相同的 `cardWidth`、`cardHeight` 與收納深度 MUST 產出相同的滑蓋幾何，且 `game-box` 的盒體除分隔板槽的位置外 MUST 與共用殼體的盒體幾何相同。共用殼體的幾何 MUST 由參考幾何特徵化固定住，該特徵化取代已退休的 `card-box` 元件之間的幾何比對。
 
-#### Scenario: 滑蓋與 card-box 相同
+#### Scenario: 滑蓋與共用殼體相同
 
-- **WHEN** `game-box` 以推算收納深度 72 mm 建構 `lid`，且 `card-box` 以 storageDepth 72 與相同卡片尺寸建構 `lid`
+- **WHEN** `game-box` 以推算收納深度 72 mm 建構 `lid`，且共用殼體以 storageDepth 72 與相同卡片尺寸建構 `lid`
 - **THEN** 兩者的對稱差體積 MUST 不超過 1 mm³
+- **AND** 共用殼體的滑蓋 MUST 符合 `card-storage-shell` 規格的參考幾何特徵化
 
 #### Scenario: 盒體輸出為單一 solid
 
 - **WHEN** 以任何有效參數建構 `box`
 - **THEN** 輸出 MUST 恰為一個 solid 且位於 z ≥ 0
 
-#### Scenario: 分隔板與 card-box 相容
+#### Scenario: 分隔板與共用殼體相容
 
-- **WHEN** 以相同卡片尺寸建構 `game-box` 的 `divider` 與 `card-box` 的無文字 `divider`
+- **WHEN** 以相同卡片尺寸建構 `game-box` 的 `divider` 與共用殼體的無文字 `divider`
 - **THEN** 兩者的外形 MUST 相同
 
 #### Scenario: 盒體每 3 mm 一道槽
@@ -389,11 +390,11 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 - **THEN** 生成 MUST 失敗並回報本地化錯誤，錯誤訊息 MUST 以該分隔卡的序號指出是哪一片（例如「分隔卡 2」）
 - **AND** 系統 MUST NOT 縮小文字或靜默省略文字
 
-#### Scenario: 分隔卡與 card-box 相容
+#### Scenario: 分隔卡與共用殼體相容
 
-- **WHEN** 以相同卡片尺寸、空白文字與 Tab `left` 建構 `game-box` 的分隔卡與 `card-box` 的無文字 `divider`
+- **WHEN** 以相同卡片尺寸、空白文字與 Tab `left` 建構 `game-box` 的分隔卡與共用殼體的無文字 `divider`
 - **THEN** 兩者的外形 MUST 相同
-- **AND** 分別以 `left`、`center`、`right` 建構時，外形 MUST 與 `card-box` 對應 Tab 的無文字分隔板相同
+- **AND** 分別以 `left`、`center`、`right` 建構時，外形 MUST 與共用殼體對應 Tab 的無文字分隔板相同
 
 ### Requirement: 骰子匣幾何
 
@@ -753,7 +754,7 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 ### Requirement: 封面片幾何
 
-選擇 `cover` 時，系統 MUST 建構封面片：寬為內部寬度（`cardWidth + 0.5`）、高為 `cardHeight`、厚 0.6 mm 的單一平板，自前緣封面槽滑入；其與封面槽、盒體卡唇與上蓋薄化凸緣的相對尺寸 MUST 與 `card-box` 封面片相同。封面片 MUST 隨 game-box 的卡片尺寸推算；推算收納深度 MUST NOT 影響封面片幾何。封面片 MUST 以平放、圖稿朝上的列印方位輸出於 z ≥ 0。
+選擇 `cover` 時，系統 MUST 建構封面片：寬為內部寬度（`cardWidth + 0.5`）、高為 `cardHeight`、厚 0.6 mm 的單一平板，自前緣封面槽滑入；封面片 MUST 通過共用殼體前緣 0.85 mm 的封面信道，且在組裝中 MUST 與盒體、滑蓋皆不重疊。封面片 MUST 隨 game-box 的卡片尺寸推算；推算收納深度 MUST NOT 影響封面片幾何。封面片 MUST 以平放、圖稿朝上的列印方位輸出於 z ≥ 0。
 
 #### Scenario: 預設封面尺寸
 
@@ -772,7 +773,7 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 ### Requirement: 封面版面與安全區
 
-封面版面 MUST 與 `card-box` 相同：可見區為（內部寬 − 10）×（`cardHeight` − 10）mm，安全區為可見區再內縮固定邊距（預設卡片尺寸下 x 7..63.5、y 7..113）。任一版面元素超出安全區 MUST 回報本地化錯誤並阻止生成與匯出，MUST NOT 縮小、裁切或靜默省略。版面 MUST 是置中堆疊（由上至下：選配 SVG、標題、選配副標題），水平置中；垂直位置 0% = 群組頂貼齊安全區頂、50% = 置中、100% = 群組底貼齊安全區底；只有群組高度超過安全區時才 MUST 回報錯誤。
+封面版面 MUST 滿足下列規則：可見區為（內部寬 − 10）×（`cardHeight` − 10）mm，安全區為可見區再內縮固定邊距（預設卡片尺寸下 x 7..63.5、y 7..113）。任一版面元素超出安全區 MUST 回報本地化錯誤並阻止生成與匯出，MUST NOT 縮小、裁切或靜默省略。版面 MUST 是置中堆疊（由上至下：選配 SVG、標題、選配副標題），水平置中；垂直位置 0% = 群組頂貼齊安全區頂、50% = 置中、100% = 群組底貼齊安全區底；只有群組高度超過安全區時才 MUST 回報錯誤。
 
 #### Scenario: 預設封面版面
 
@@ -794,7 +795,7 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 ### Requirement: 封面樣式
 
-封面片 MUST 提供 `raised` 單色（圖稿凸出 0.4 mm）與 `flat` 雙色（圖稿齊平於 0.4 mm 凹槽）兩種樣式，預設 `raised`；凹槽與圖稿輪廓 MUST 對齊，行為與 `card-box` 相同。
+封面片 MUST 提供 `raised` 單色（圖稿凸出 0.4 mm）與 `flat` 雙色（圖稿齊平於 0.4 mm 凹槽）兩種樣式，預設 `raised`；凹槽與圖稿輪廓 MUST 對齊。
 
 #### Scenario: Flat 封面凹槽對齊圖稿
 
@@ -826,7 +827,7 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 ### Requirement: 封面 SVG 匯入（Beta）
 
-封面 MUST 支援使用者 SVG 匯入，控制項 MUST 帶「Beta」徽章。系統 MUST 在主執行緒以 DOMParser 僅作 XML 解析，MUST NOT 將使用者 SVG 插入頁面 DOM；MUST 保留填色形狀、套用 transform 與 viewBox、攤平曲線；MUST 以清楚訊息拒絕僅描邊路徑、`<text>`、`<image>` 與超過點數上限的輸入。清理後的輪廓資料（非原始 SVG）MUST 存在 game-box 專屬的 localStorage key（`shape-shortcut:game-box-cover-svg:v1`），上限 256 KB，僅保存一組，新匯入 MUST 取代舊資料。參數紀錄 MUST 保存 `usesCoverSvg` 旗標、資料指紋與高寬比 `coverSvgAspect`。資料遺失或損毀時 MUST 回退純文字版面並顯示提示；超過大小上限時資料 MUST 僅當前工作階段有效並告知使用者。Worker 建構請求 MUST 收到輪廓資料。game-box MUST NOT 讀取 card-box 的 SVG key。
+封面 MUST 支援使用者 SVG 匯入，控制項 MUST 帶「Beta」徽章。系統 MUST 在主執行緒以 DOMParser 僅作 XML 解析，MUST NOT 將使用者 SVG 插入頁面 DOM；MUST 保留填色形狀、套用 transform 與 viewBox、攤平曲線；MUST 以清楚訊息拒絕僅描邊路徑、`<text>`、`<image>` 與超過點數上限的輸入。清理後的輪廓資料（非原始 SVG）MUST 存在 game-box 專屬的 localStorage key（`shape-shortcut:game-box-cover-svg:v1`），上限 256 KB，僅保存一組，新匯入 MUST 取代舊資料。參數紀錄 MUST 保存 `usesCoverSvg` 旗標、資料指紋與高寬比 `coverSvgAspect`。資料遺失或損毀時 MUST 回退純文字版面並顯示提示；超過大小上限時資料 MUST 僅當前工作階段有效並告知使用者。Worker 建構請求 MUST 收到輪廓資料。game-box MUST NOT 讀取已退休的 `card-box` 元件之 SVG key。
 
 #### Scenario: Beta 徽章顯示
 
@@ -861,7 +862,7 @@ game-box MUST 透過 presets 機制宣告恰七組卡片尺寸預設：Tarot 70�
 
 - **WHEN** game-box workspace 初始化
 - **THEN** game-box MUST NOT 讀取 `shape-shortcut:card-box-cover-svg:v1`
-- **AND** 該 key 的已存資料 MUST 保持原狀
+- **AND** 該 key 的已存資料 MUST 保持原狀，且 MUST NOT 遷移至 game-box 的 key
 
 ### Requirement: 小卡轉接幾何
 

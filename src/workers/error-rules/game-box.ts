@@ -12,10 +12,11 @@ import type {
 } from '../error-mapping-rules'
 
 export const codeRules: readonly CadErrorCodeRule[] = [
-  // The game-box art rules run ahead of card-box's art rules (1500ff): the
-  // game-box builder re-prefixes the reused card-box builder errors, so its
-  // own messages must resolve through game-box's descriptors and leave
-  // card-box's rules free for card-box builds to delete at retirement.
+  // The game-box art rules run ahead of the retired card-box art rules
+  // (1500ff): the game-box builder re-prefixes the reused shell builder
+  // errors, so its own messages must resolve through game-box's descriptors
+  // and leave the card-box descriptors free for the card-box rules that
+  // went away with the component.
   {
     order: 1410,
     pattern: 'GAME_BOX_DIVIDER_TEXT_TOO_WIDE',

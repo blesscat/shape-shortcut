@@ -25,10 +25,6 @@ export const KERNEL_MODEL_GOLDEN_ENTRIES: Readonly<
     id: 'hexagonal-column',
     invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:hexagonal-column',
   },
-  'card-box': {
-    id: 'card-box',
-    invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:card-box',
-  },
   'game-box': {
     id: 'game-box',
     invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:game-box',
@@ -117,7 +113,6 @@ export const KERNEL_MODEL_WITH_PARTS_MISMATCH_IDS: ReadonlySet<ModelId> =
     // separated body/accent parts), so its with-parts guard throws its own
     // mismatch error like every other multipart model.
     'game-box',
-    'card-box',
   ])
 
 export type ErrorRuleGoldenCase = {
@@ -290,30 +285,6 @@ export const ERROR_RULE_GOLDEN_CASES: readonly ErrorRuleGoldenCase[] = [
     rule: 'LABEL_CARD_FONT_LOAD_FAILED',
     message: 'LABEL_CARD_FONT_LOAD_FAILED',
     code: 'LABEL_CARD_ACCENT_INVALID',
-    stageOnGenerate: 'building',
-  },
-  {
-    rule: 'CARD_BOX_DIVIDER_TEXT_TOO_WIDE',
-    message: 'CARD_BOX_DIVIDER_TEXT_TOO_WIDE',
-    code: 'CARD_BOX_GEOMETRY_INVALID',
-    stageOnGenerate: 'building',
-  },
-  {
-    rule: 'CARD_BOX_COVER_ART_OUTSIDE_SAFE_AREA',
-    message: 'CARD_BOX_COVER_ART_OUTSIDE_SAFE_AREA',
-    code: 'CARD_BOX_GEOMETRY_INVALID',
-    stageOnGenerate: 'building',
-  },
-  {
-    rule: 'CARD_BOX_SVG_',
-    message: 'CARD_BOX_SVG_INVALID',
-    code: 'CARD_BOX_GEOMETRY_INVALID',
-    stageOnGenerate: 'building',
-  },
-  {
-    rule: 'MODEL_PARAMETERS_MISMATCH:card-box',
-    message: 'MODEL_PARAMETERS_MISMATCH:card-box',
-    code: 'INVALID_INPUT',
     stageOnGenerate: 'building',
   },
   {
@@ -557,9 +528,6 @@ export const ERROR_STAGE_RULE_NAMES: readonly string[] = [
   'OPENGRID_WALL_COVER_QUALITY_INVALID',
   'OPENGRID_LABEL_CARD_QUALITY_INVALID',
   'OPENGRID_LABEL_SLOT_TEST_QUALITY_INVALID',
-  'CARD_BOX_DIVIDER_TEXT_TOO_WIDE',
-  'CARD_BOX_COVER_ART_OUTSIDE_SAFE_AREA',
-  'CARD_BOX_SVG_',
   'GAME_BOX_DIVIDER_TEXT_TOO_WIDE',
   'GAME_BOX_COVER_ART_OUTSIDE_SAFE_AREA',
   'GAME_BOX_SVG_',

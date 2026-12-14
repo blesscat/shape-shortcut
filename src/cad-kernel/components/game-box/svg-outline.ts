@@ -1,6 +1,6 @@
-// Verbatim port of the card-box SVG outline extrusion
-// (behaviour-preserving; `retire-card-box` deletes the card-box original, so
-// game-box owns this copy). Only the import paths differ.
+// Verbatim port of the retired card-box SVG outline extrusion
+// (behaviour-preserving; the card-box component is gone, so game-box owns
+// this copy). Only the import paths differ.
 import { makeCompound, type Shape3D } from 'replicad'
 import type { CardBoxSvgOutlineData } from '../../../cad-contract/units'
 import { extrudeContourGroup } from '../opengrid-label-card/icon-shape'
