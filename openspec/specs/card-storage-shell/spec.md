@@ -1,4 +1,4 @@
-# Spec Delta
+# card-storage-shell Specification
 
 ## Purpose
 
@@ -13,7 +13,7 @@ surviving `game-box` component have in common. The identifiers keep their
 `cardBox*` names in this change: the move must be verbatim, and a rename is a
 separate change that may not touch the geometry.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: 共用殼體的卡片尺寸參數語意
 
