@@ -85,7 +85,9 @@ const BED_Z_TOLERANCE = 0.01
 const PRINT_BASE_TOLERANCE = 0.02
 const BED_AREA_RELATIVE_TOLERANCE = 0.01
 const SLOT_RESIDUAL_VOLUME_TOLERANCE = 0.01
-const PROBE_VOLUME_TOLERANCE = 0.002
+// A probe passes when at most this share of its volume disagrees, so a small
+// probe cannot pass vacuously.
+const PROBE_RELATIVE_TOLERANCE = 0.01
 const OVERLAP_LIMIT = 0.001
 const SKIN_PROBE_HALF = 0.12
 const SKIN_PROBE_INSET = 0.05
@@ -119,7 +121,7 @@ async function yieldAtBoundary(
 // Exact bounds from the geometry. `shape.boundingBox` grows by the mesh
 // deflection once the shape is triangulated, which would move a curved
 // part's base below Z = 0 by more than the print-base tolerance.
-function boundsOf(shape: Shape3D): ModelBounds {
+export function tiltBinExactBoundsOf(shape: Shape3D): ModelBounds {
   const oc = getOC()
   const box = new oc.Bnd_Box_1()
   try {
@@ -203,6 +205,7 @@ function faceRecordFor(face: Face): TiltBinFaceRecord {
 function isBedFace(record: TiltBinFaceRecord): boolean {
   return (
     record.surfaceType === 'PLANE' &&
+    record.min[2] >= -BED_Z_TOLERANCE &&
     record.max[2] <= BED_Z_TOLERANCE &&
     record.minNormalZ < -0.999
   )
@@ -338,7 +341,9 @@ export function tiltBinSlotAssetException(
       const extents = sortedExtents(record)
       if (record.surfaceType === 'PLANE')
         return within(extents, SLOT_ROOF_LIMITS)
-      return within(extents, SLOT_SLIVER_LIMITS)
+      if (record.surfaceType === 'CYLINDRE')
+        return within(extents, SLOT_SLIVER_LIMITS)
+      return false
     },
   }
 }
@@ -384,6 +389,11 @@ function exceptionsFor(
   return []
 }
 
+function probeCompoundFor(probes: Shape3D[]): Shape3D {
+  if (probes.length === 1) return probes[0]!
+  return makeCompound(probes).asShape3D()
+}
+
 function volumeInOwnedProbes(
   shape: Shape3D,
   probes: Shape3D[],
@@ -394,8 +404,7 @@ function volumeInOwnedProbes(
   let compound: Shape3D | null = null
   let intersection: Shape3D | null = null
   try {
-    compound =
-      probes.length === 1 ? probes[0]! : makeCompound(probes).asShape3D()
+    compound = probeCompoundFor(probes)
     const expected = measureVolume(compound)
     intersection = shape.intersect(compound)
     return { actual: measureVolume(intersection), expected }
@@ -410,12 +419,17 @@ type Probe = { min: Point3D; max: Point3D }
 
 function isSolidProbe(shape: Shape3D, probe: Probe): boolean {
   const result = volumeInOwnedProbes(shape, [makeBox(probe.min, probe.max)])
-  return result.expected - result.actual <= PROBE_VOLUME_TOLERANCE
+  if (result.expected <= 0) return false
+  return (
+    result.expected - result.actual <=
+    result.expected * PROBE_RELATIVE_TOLERANCE
+  )
 }
 
 function isEmptyProbe(shape: Shape3D, probe: Probe): boolean {
   const result = volumeInOwnedProbes(shape, [makeBox(probe.min, probe.max)])
-  return result.actual <= PROBE_VOLUME_TOLERANCE
+  if (result.expected <= 0) return false
+  return result.actual <= result.expected * PROBE_RELATIVE_TOLERANCE
 }
 
 function printProbe(
@@ -502,12 +516,12 @@ function inspectBackplateRails(
         [
           x - PROBE_HALF,
           -railHeight + 0.05,
-          centerZ - layout.rail.tipWidth / 2 + 0.1,
+          centerZ - layout.rail.tipWidth / 2 + 0.25,
         ],
         [
           x + PROBE_HALF,
           -railHeight + 0.1,
-          centerZ + layout.rail.tipWidth / 2 - 0.1,
+          centerZ + layout.rail.tipWidth / 2 - 0.25,
         ],
       ],
       toPrint,
@@ -554,10 +568,11 @@ function inspectHousingFeatures(
       ],
       toPrint,
     )
+    // Shallow enough that the widening flank stays below the probe.
     const openingEdge = printProbe(
       [
-        [-PROBE_HALF, faces.back - 0.1, centerZ + half + 0.05],
-        [PROBE_HALF, faces.back - 0.02, centerZ + half + 0.25],
+        [-PROBE_HALF, faces.back - 0.03, centerZ + half + 0.05],
+        [PROBE_HALF, faces.back - 0.01, centerZ + half + 0.25],
       ],
       toPrint,
     )
@@ -720,7 +735,7 @@ export async function inspectOpenGridOpenConnectTiltBinShapeQuality(
   assertGenerationCurrent(context)
   const layout = openGridOpenConnectTiltBinLayoutFor(parameters)
   const failures: string[] = []
-  const bounds = boundsOf(shape)
+  const bounds = tiltBinExactBoundsOf(shape)
   const expectedBounds = boundsForOpenGridOpenConnectTiltBin(parameters)
   if (!boundsMatch(bounds, expectedBounds)) failures.push('shape-bounds')
   const meshBounds: ModelBounds = {

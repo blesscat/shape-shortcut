@@ -89,19 +89,21 @@ function shellFor(
   const faces = tiltBinHousingFacesY(layout)
   const flat = parameters.topSurface === 'flat'
   const top = flat ? layout.H : layout.H - configuration.liteTopThickness
-  const outer = makeBox(
-    [-layout.W / 2, faces.front, 0],
-    [layout.W / 2, faces.back, top],
-  )
-  const cavity = makeBox(
-    [-layout.Wi / 2, faces.front - CUTTER_MARGIN, layout.t],
-    [
-      layout.Wi / 2,
-      faces.interiorBack,
-      flat ? layout.H - layout.t : top + CUTTER_MARGIN,
-    ],
-  )
+  let outer: Shape3D | null = null
+  let cavity: Shape3D | null = null
   try {
+    outer = makeBox(
+      [-layout.W / 2, faces.front, 0],
+      [layout.W / 2, faces.back, top],
+    )
+    cavity = makeBox(
+      [-layout.Wi / 2, faces.front - CUTTER_MARGIN, layout.t],
+      [
+        layout.Wi / 2,
+        faces.interiorBack,
+        flat ? layout.H - layout.t : top + CUTTER_MARGIN,
+      ],
+    )
     return outer.cut(cavity)
   } finally {
     deleteShape(outer)
@@ -122,13 +124,14 @@ export function tiltBinGrooveSection(
   const slope = Math.tan(radians(configuration.rail.flankAngleDegrees))
   const faces = tiltBinHousingFacesY(layout)
   const halfAt = (depth: number) => layout.groove.opening / 2 + depth * slope
-  const outside = -CUTTER_MARGIN
+  // The section starts CUTTER_MARGIN behind the back face (at depth −margin).
+  const overshoot = CUTTER_MARGIN
   return [
-    [faces.back - outside, centerZ - halfAt(outside)],
+    [faces.back + overshoot, centerZ - halfAt(-overshoot)],
     [faces.interiorBack, centerZ - halfAt(layout.t)],
     [faces.interiorBack - layout.groove.reliefRise, centerZ],
     [faces.interiorBack, centerZ + halfAt(layout.t)],
-    [faces.back - outside, centerZ + halfAt(outside)],
+    [faces.back + overshoot, centerZ + halfAt(-overshoot)],
   ]
 }
 
@@ -182,11 +185,16 @@ async function liteTopFor(
   ])
   const boardFront = faces.back - layout.lite.cellRows * pitch
   if (layout.lite.frontStrip <= 0) return [placed]
-  const strip = makeBox(
-    [-layout.W / 2, faces.front, layout.H - thickness],
-    [layout.W / 2, boardFront, layout.H],
-  )
-  return [placed, strip]
+  try {
+    const strip = makeBox(
+      [-layout.W / 2, faces.front, layout.H - thickness],
+      [layout.W / 2, boardFront, layout.H],
+    )
+    return [placed, strip]
+  } catch (error) {
+    deleteShape(placed)
+    throw error
+  }
 }
 
 /**

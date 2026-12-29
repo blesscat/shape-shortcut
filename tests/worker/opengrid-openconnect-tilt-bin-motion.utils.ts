@@ -7,26 +7,16 @@ import { makeBox, measureVolume, setOC, type Shape3D } from 'replicad'
 import {
   OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION,
   OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
-  openGridOpenConnectTiltBinLayoutFor,
   type OpenGridOpenConnectTiltBinBinPose,
   type OpenGridOpenConnectTiltBinLayout,
   type OpenGridOpenConnectTiltBinParameters,
 } from '../../src/cad-contract/units'
-import { buildTiltBinInstalledBackplate } from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/backplate'
+import { placeTiltBinInstalled } from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/bin'
+import { tiltBinTrackHalfWidthAt } from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/tracks'
 import {
-  buildTiltBin,
-  placeTiltBinInstalled,
-} from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/bin'
-import {
-  buildTiltBinInstalledHousing,
-  tiltBinHousingFacesY,
-} from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/housing'
-import {
-  tiltBinTrackHalfWidthAt,
-  tiltBinTrackY,
-} from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/tracks'
-import { importOpenGridOpenConnectShelfLockedSlot } from '../../src/cad-kernel/components/opengrid-openconnect-shelf/slot'
-import { openGridOpenConnectShelfLockedSlotAssetUrl } from '../../src/cad-kernel/components/opengrid-openconnect-shelf/slot'
+  importOpenGridOpenConnectShelfLockedSlot,
+  openGridOpenConnectShelfLockedSlotAssetUrl,
+} from '../../src/cad-kernel/components/opengrid-openconnect-shelf/slot'
 
 ;(globalThis as typeof globalThis & { __dirname?: string }).__dirname = dirname(
   fileURLToPath(import.meta.url),
@@ -41,7 +31,9 @@ const WASM_PATH =
 
 export const OVERLAP_LIMIT = 0.001
 export const CLEAR_VOLUME = 1e-5
-const PROBE_VOLUME_TOLERANCE = 0.002
+// A probe passes when at most this share of its volume disagrees, so a small
+// probe cannot pass vacuously.
+const PROBE_RELATIVE_TOLERANCE = 0.01
 const configuration = OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION
 const TAN_50 = Math.tan((50 * Math.PI) / 180)
 
@@ -135,7 +127,9 @@ export function isSolidAt(
   max: [number, number, number],
 ): boolean {
   const { actual, expected } = boxVolume(shape, min, max)
-  return expected - actual <= PROBE_VOLUME_TOLERANCE
+  return (
+    expected > 0 && expected - actual <= expected * PROBE_RELATIVE_TOLERANCE
+  )
 }
 
 export function isEmptyAt(
@@ -143,7 +137,8 @@ export function isEmptyAt(
   min: [number, number, number],
   max: [number, number, number],
 ): boolean {
-  return boxVolume(shape, min, max).actual <= PROBE_VOLUME_TOLERANCE
+  const { actual, expected } = boxVolume(shape, min, max)
+  return expected > 0 && actual <= expected * PROBE_RELATIVE_TOLERANCE
 }
 
 // The bin in a pose, optionally pushed sideways by `shiftX` toward one wall.
@@ -154,7 +149,9 @@ export function posedBin(
   shiftX = 0,
 ): Shape3D {
   const placed = placeTiltBinInstalled(bin.clone(), layout, pose)
-  return shiftX === 0 ? placed : placed.translate(shiftX, 0, 0)
+  if (shiftX === 0) return placed
+  // translate() consumes `placed` and returns the moved shape.
+  return placed.translate(shiftX, 0, 0)
 }
 
 export function binOverlapWith(

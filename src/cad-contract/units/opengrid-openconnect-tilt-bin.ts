@@ -343,6 +343,24 @@ export type OpenGridOpenConnectTiltBinLayout = {
   keepOut: { drop: number; reach: number }
 }
 
+// Whole back-aligned Lite cells and the solid strip in front of them; a flat
+// top has neither.
+function liteLayoutFor(
+  parameters: OpenGridOpenConnectTiltBinParameters,
+  housingDepth: number,
+  pitch: number,
+): OpenGridOpenConnectTiltBinLayout['lite'] {
+  if (parameters.topSurface !== 'opengrid-lite') {
+    return { cellRows: 0, cellCount: 0, frontStrip: 0 }
+  }
+  const cellRows = Math.floor(housingDepth / pitch + FLOOR_TOLERANCE)
+  return {
+    cellRows,
+    cellCount: cellRows * parameters.cols,
+    frontStrip: housingDepth - cellRows * pitch,
+  }
+}
+
 function railCentersFor(rows: number, gridPitch: number): number[] {
   const height = rows * gridPitch
   if (rows === 2) return [height / 2]
@@ -413,7 +431,6 @@ export function openGridOpenConnectTiltBinLayoutForUnchecked(
   const highestTrackPoint = arcTop + trackHalfWidth
   const lowestRelief = centersZ[0]! - interiorWidth / 2
 
-  const cellRows = Math.floor(housingDepth / pitch + FLOOR_TOLERANCE)
   const maximumRise = openGridOpenConnectTiltBinMaximumCornerRise(
     pivotOffset,
     heightAbovePivot,
@@ -505,17 +522,7 @@ export function openGridOpenConnectTiltBinLayoutForUnchecked(
         z: pinAxisHeight + pins.stopSpacing * Math.sin(tilt),
       },
     },
-    lite: {
-      cellRows: parameters.topSurface === 'opengrid-lite' ? cellRows : 0,
-      cellCount:
-        parameters.topSurface === 'opengrid-lite'
-          ? cellRows * parameters.cols
-          : 0,
-      frontStrip:
-        parameters.topSurface === 'opengrid-lite'
-          ? housingDepth - cellRows * pitch
-          : 0,
-    },
+    lite: liteLayoutFor(parameters, housingDepth, pitch),
     ceiling: { maximumRise, margin: 2 * c - maximumRise },
     gableTrackSeparation: lowestRelief - highestTrackPoint,
     keepOut: {
@@ -961,7 +968,10 @@ function fileStem(parameters: OpenGridOpenConnectTiltBinParameters): string {
   const fit = `c${formatNumber(parameters.clearance)}`
   switch (parameters.part) {
     case 'backplate':
-      return [prefix, size, wall, parameters.openConnectDirection].join('-')
+      // The detent bump height c + 0.15 makes the plate depend on clearance.
+      return [prefix, size, wall, fit, parameters.openConnectDirection].join(
+        '-',
+      )
     case 'housing':
       return [
         prefix,

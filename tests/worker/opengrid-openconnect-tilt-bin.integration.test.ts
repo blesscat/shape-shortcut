@@ -2,13 +2,22 @@ import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beforeAll, describe, expect, it } from 'vitest'
-import { makeBox, measureVolume, setOC, type Shape3D } from 'replicad'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import {
+  makeBox,
+  makeCompound,
+  measureDistanceBetween,
+  measureVolume,
+  setOC,
+  type Shape3D,
+} from 'replicad'
 import {
   boundsForOpenGridOpenConnectTiltBin,
+  OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION,
   OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
   OPENGRID_SNAP_CONFIGURATION,
   OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS,
+  openGridOpenConnectTiltBinHousingPrintPointFor,
   openGridOpenConnectTiltBinLayoutFor,
   openGridOpenConnectTiltBinPoseFor,
   openGridOpenConnectTiltBinSlotOriginsFor,
@@ -61,7 +70,12 @@ const WASM_PATH =
 
 const OVERLAP_LIMIT = 0.001
 const BOUNDS_TOLERANCE = 0.12
-const PROBE_VOLUME_TOLERANCE = 0.002
+// A probe passes when at most this share of its volume disagrees, so a small
+// probe cannot pass vacuously.
+const PROBE_RELATIVE_TOLERANCE = 0.01
+// Building the snap and boxes and bisecting the board rest takes longer than
+// vitest's default hook timeout under a full CAD run.
+const Q4_SETUP_TIMEOUT_MS = 120_000
 // Datums of the repository's desk assembly (scripts/desk-assembly): a Lite
 // snap rests 0.6 mm above the board base; touching volumes below 1e-5 mm³
 // are clear and above 0.01 mm³ are blocking contact.
@@ -163,7 +177,9 @@ function isSolidAt(
   max: [number, number, number],
 ): boolean {
   const { actual, expected } = volumeInBox(shape, min, max)
-  return expected - actual <= PROBE_VOLUME_TOLERANCE
+  return (
+    expected > 0 && expected - actual <= expected * PROBE_RELATIVE_TOLERANCE
+  )
 }
 
 function isEmptyAt(
@@ -171,7 +187,8 @@ function isEmptyAt(
   min: [number, number, number],
   max: [number, number, number],
 ): boolean {
-  return volumeInBox(shape, min, max).actual <= PROBE_VOLUME_TOLERANCE
+  const { actual, expected } = volumeInBox(shape, min, max)
+  return expected > 0 && actual <= expected * PROBE_RELATIVE_TOLERANCE
 }
 
 async function qualityOf(value: OpenGridOpenConnectTiltBinParameters): Promise<{
@@ -289,8 +306,9 @@ describe('tilt bin backplate', () => {
         )
         expect(report.overhang.offending).toEqual([])
         expect(report.overhang.exceptions['lite-cell']).toEqual([])
-        expect(report.overhang.exceptions['slot-asset'].length).toBeGreaterThan(
-          0,
+        // The gate registers the slot's two roofs; nothing else may join.
+        expect(report.overhang.exceptions['slot-asset']).toHaveLength(
+          2 * report.slotCount,
         )
         expect(Math.abs(report.bounds.min[2])).toBeLessThanOrEqual(0.02)
         expectBounds(report.bounds, expected)
@@ -333,13 +351,16 @@ describe('tilt bin backplate', () => {
     try {
       const bounds = boundsOf(parts.backplate)
       const flanks = parts.backplate.faces
-        .filter((face) => face.geomType === 'PLANE')
-        .map((face) => {
-          const normal = face.normalAt()
+        .flatMap((face) => {
           try {
-            return [normal.x, normal.y, normal.z] as const
+            if (face.geomType !== 'PLANE') return []
+            const normal = face.normalAt()
+            try {
+              return [[normal.x, normal.y, normal.z] as const]
+            } finally {
+              normal.delete()
+            }
           } finally {
-            normal.delete()
             face.delete()
           }
         })
@@ -359,10 +380,9 @@ describe('tilt bin backplate', () => {
           ([, y, z]) => Math.abs(y - sin) < 1e-6 && Math.abs(z - cos) < 1e-6,
         ),
       ).toBe(true)
+      // No flank sits at the forbidden 45° (|n_z| = 0.7071).
       expect(
-        flanks.every(
-          ([, , z]) => Math.abs(z) > 0.7071 - 0.08 || Math.abs(z) < 0.7,
-        ),
+        flanks.every(([, , z]) => Math.abs(Math.abs(z) - Math.SQRT1_2) > 0.05),
       ).toBe(true)
       for (const centerZ of [28, 56]) {
         expect(
@@ -493,21 +513,29 @@ describe('tilt bin bin', () => {
       expect(report.overhang.exceptions['slot-asset']).toEqual([])
       expect(report.overhang.exceptions['lite-cell']).toEqual([])
       const half = layout.Wb / 2
+      const { axisHeight, thickenedWall } =
+        OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.pins
+      expect(layout.pin.offsets).toEqual([
+        layout.pivotOffset -
+          OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.pins.stopSpacing,
+        layout.pivotOffset,
+      ])
       for (const side of [1, -1]) {
-        for (const offset of [4, 14]) {
-          // Pin core just outside the wall, and the 2.0 mm wall behind it.
+        for (const offset of layout.pin.offsets) {
+          // Pin core just outside the wall, and the thickened wall behind it.
           expect(
             isSolidAt(
               shape,
-              [side * (half + 0.1) - 0.05, -offset - 0.1, 4.4],
-              [side * (half + 0.1) + 0.05, -offset + 0.1, 4.6],
+              [side * (half + 0.1) - 0.05, -offset - 0.1, axisHeight - 0.1],
+              [side * (half + 0.1) + 0.05, -offset + 0.1, axisHeight + 0.1],
             ),
           ).toBe(true)
+          const behind = half - thickenedWall + 0.05
           expect(
             isSolidAt(
               shape,
-              [side * (half - 1.95) - 0.05, -offset - 0.1, 4.4],
-              [side * (half - 1.95) + 0.05, -offset + 0.1, 4.6],
+              [side * behind - 0.05, -offset - 0.1, axisHeight - 0.1],
+              [side * behind + 0.05, -offset + 0.1, axisHeight + 0.1],
             ),
           ).toBe(true)
         }
@@ -578,14 +606,65 @@ describe('tilt bin quality gate', () => {
   })
 })
 
+describe('tilt bin quality gate probes', () => {
+  it('fails a housing whose gable relief is filled', async () => {
+    const value = parameters({ part: 'housing' })
+    const layout = openGridOpenConnectTiltBinLayoutFor(value)
+    const faces = tiltBinHousingFacesY(layout)
+    const ridgeY = faces.interiorBack - layout.groove.reliefRise
+    const entryWallX = layout.entrySign * (layout.W / 2 - layout.t / 2)
+    const centerZ = layout.rail.centersZ[0]!
+    // Material under the first rail's ridge, inside the entry-side wall.
+    const corners = [
+      [entryWallX - 0.4, ridgeY + 0.05, centerZ - 0.3],
+      [entryWallX + 0.4, ridgeY + 0.6, centerZ + 0.3],
+    ].map((point) =>
+      openGridOpenConnectTiltBinHousingPrintPointFor(
+        layout,
+        point as [number, number, number],
+      ),
+    )
+    const min = [0, 1, 2].map((axis) =>
+      Math.min(corners[0]![axis]!, corners[1]![axis]!),
+    ) as [number, number, number]
+    const max = [0, 1, 2].map((axis) =>
+      Math.max(corners[0]![axis]!, corners[1]![axis]!),
+    ) as [number, number, number]
+    const housing = await buildOpenGridOpenConnectTiltBin(value, context())
+    const fill = makeBox(min, max)
+    const filled = housing.fuse(fill)
+    try {
+      const mesh = meshBRep(filled, { tolerance: 0.05, angularTolerance: 0.1 })
+      const report = await inspectOpenGridOpenConnectTiltBinShapeQuality(
+        filled,
+        value,
+        mesh,
+        lockedSlot,
+      )
+      expect(report.failures).toContain('gable-relief-0')
+      expect(report.failures).not.toContain('gable-relief-1')
+    } finally {
+      deleteShape(housing)
+      deleteShape(fill)
+      deleteShape(filled)
+    }
+  })
+})
+
 describe('tilt bin assembly', () => {
   it.each(['closed', 'slid', 'tilted'] as const)(
-    'builds three solids within the %s pose bounds',
+    'passes the gate with three clear solids in the %s pose',
     async (assemblyPose) => {
       const value = parameters({ assemblyPose })
-      const shape = await buildOpenGridOpenConnectTiltBin(value, context())
+      const { shape, report } = await qualityOf(value)
       const solids = tiltBinSolidsOf(shape)
       try {
+        expect(report.failures).toEqual([])
+        expect(report.solidCount).toBe(3)
+        expect(report.pairwiseOverlaps).toHaveLength(3)
+        for (const volume of report.pairwiseOverlaps) {
+          expect(volume).toBeLessThan(OVERLAP_LIMIT)
+        }
         expect(solids).toHaveLength(3)
         expectBounds(
           boundsOf(shape),
@@ -594,6 +673,85 @@ describe('tilt bin assembly', () => {
       } finally {
         solids.forEach(deleteShape)
         deleteShape(shape)
+      }
+    },
+  )
+
+  it('fails an assembly whose bin is pushed into the housing', async () => {
+    const value = parameters({ assemblyPose: 'closed' })
+    const parts = await buildOpenGridOpenConnectTiltBinInstalledParts(
+      value,
+      context(),
+    )
+    // Two millimetres sideways puts the bin's pins and wall into the housing.
+    const pushed = parts.bin.translate(2, 0, 0)
+    const assembly = makeCompound([
+      parts.backplate,
+      parts.housing,
+      pushed,
+    ]).asShape3D()
+    try {
+      const mesh = meshBRep(assembly, {
+        tolerance: 0.05,
+        angularTolerance: 0.1,
+      })
+      const report = await inspectOpenGridOpenConnectTiltBinShapeQuality(
+        assembly,
+        value,
+        mesh,
+        lockedSlot,
+      )
+      expect(report.passed).toBe(false)
+      expect(report.failures).toContain('assembly-overlap')
+    } finally {
+      deleteShape(assembly)
+      deleteShape(parts.backplate)
+      deleteShape(parts.housing)
+      deleteShape(pushed)
+    }
+  })
+
+  it.each([
+    { clearance: 0.15, rows: 2 },
+    { clearance: 0.6, rows: 2 },
+    { clearance: 0.15, rows: 3 },
+    { clearance: 0.6, rows: 3 },
+  ])(
+    'keeps the seated rails a clearance away from their grooves: %o',
+    async (overrides) => {
+      const value = parameters(overrides)
+      const layout = openGridOpenConnectTiltBinLayoutFor(value)
+      const parts = await buildOpenGridOpenConnectTiltBinInstalledParts(
+        value,
+        context(),
+        openGridOpenConnectTiltBinPoseFor(value, 'closed'),
+      )
+      try {
+        for (const centerZ of layout.rail.centersZ) {
+          // Mid-rail, away from the rail stop and the detents.
+          const region = (): Shape3D =>
+            makeBox(
+              [-4, -(layout.g + layout.t + 0.5), centerZ - 5],
+              [4, 0.5, centerZ + 5],
+            )
+          const plateRegion = region()
+          const housingRegion = region()
+          const plate = parts.backplate.intersect(plateRegion)
+          const housing = parts.housing.intersect(housingRegion)
+          try {
+            const distance = measureDistanceBetween(plate, housing)
+            expect(distance).toBeGreaterThanOrEqual(value.clearance - 0.05)
+          } finally {
+            deleteShape(plate)
+            deleteShape(housing)
+            deleteShape(plateRegion)
+            deleteShape(housingRegion)
+          }
+        }
+      } finally {
+        deleteShape(parts.backplate)
+        deleteShape(parts.housing)
+        deleteShape(parts.bin)
       }
     },
   )
@@ -723,13 +881,17 @@ describe('tilt bin Lite top with Desk items (Q4)', () => {
       ]),
       'Lite',
     )
-    snap = await buildOpenGridSnap(
-      {
-        ...OPENGRID_SNAP_CONFIGURATION.defaultParameters,
-        fourCornerLocatingHoles: true,
-      },
-      { getOpenGridSnapReference: async () => reference },
-    )
+    try {
+      snap = await buildOpenGridSnap(
+        {
+          ...OPENGRID_SNAP_CONFIGURATION.defaultParameters,
+          fourCornerLocatingHoles: true,
+        },
+        { getOpenGridSnapReference: async () => reference },
+      )
+    } finally {
+      deleteShape(reference)
+    }
     const box = {
       ...OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS,
       x: 2,
@@ -748,6 +910,12 @@ describe('tilt bin Lite top with Desk items (Q4)', () => {
     } finally {
       deleteShape(board)
     }
+  }, Q4_SETUP_TIMEOUT_MS)
+
+  afterAll(() => {
+    deleteShape(snap)
+    deleteShape(directBox)
+    deleteShape(integratedBox)
   })
 
   it.each([2.4, 3.0])(

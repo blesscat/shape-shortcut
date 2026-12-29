@@ -5,6 +5,7 @@ import {
   openGridOpenConnectTiltBinLayoutFor,
 } from '../../src/cad-contract/units'
 import { buildTiltBin } from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/bin'
+import { tiltBinExactBoundsOf } from '../../src/cad-kernel/components/opengrid-openconnect-tilt-bin/quality'
 import {
   buildTiltBinInstalledHousing,
   tiltBinHousingFacesY,
@@ -93,11 +94,18 @@ describe('tilt bin tilt stop, ceiling gap, and lateral play', () => {
           }
         }
         // Near side: the full 1.2 mm projection; far side: 1.2 − 2c.
-        const nearPenetration = configuration.pins.height
-        const farPenetration = configuration.pins.height - 2 * clearance
-        expect(nearPenetration).toBeCloseTo(1.2, 9)
-        expect(farPenetration).toBeCloseTo(1.2 - 2 * clearance, 9)
-        expect(nearPenetration + farPenetration).toBeGreaterThanOrEqual(1.2)
+        // The pin projection is measured on the built bin, not copied.
+        const binBounds = tiltBinExactBoundsOf(bin)
+        const projection = (binBounds.max[0] - binBounds.min[0] - layout.Wb) / 2
+        expect(projection).toBeCloseTo(configuration.pins.height, 6)
+        const nearPenetration = projection
+        const farPenetration = projection - 2 * clearance
+        expect(nearPenetration).toBeGreaterThanOrEqual(
+          configuration.track.depth - 1e-6,
+        )
+        expect(nearPenetration + farPenetration).toBeGreaterThanOrEqual(
+          configuration.track.depth - 1e-6,
+        )
         // The near-side pin alone stops the tilt at the arc end, once its
         // smaller 0.23 mm flank gap closes.
         const nearStop =
@@ -199,28 +207,46 @@ describe('tilt bin tracks, floor relief, and rear ramp', () => {
       expect(
         isEmptyAt(housing, ...inTrack(stations.pocket, zP - 0.3, zP + 0.3)),
       ).toBe(true)
-      // The tooth top raises the lower flank by 0.45 mm in front of the pocket.
+      // The tooth top raises the lower flank in front of the pocket.
       const toothTop =
         stations.toothStart +
         run(configuration.liftOverToothHeight) +
         configuration.liftOverToothFlat / 2
       const flank = flankAt(0.6)
       expect(
-        isSolidAt(housing, ...inTrack(toothTop, flank + 0.05, flank + 0.4)),
+        isSolidAt(
+          housing,
+          ...inTrack(
+            toothTop,
+            flank + 0.05,
+            flank + configuration.liftOverToothHeight - 0.05,
+          ),
+        ),
       ).toBe(true)
       expect(
         isEmptyAt(
           housing,
-          ...inTrack(stations.pocket, flank + 0.05, flank + 0.4),
+          ...inTrack(
+            stations.pocket,
+            flank + 0.05,
+            flank + configuration.liftOverToothHeight - 0.05,
+          ),
         ),
       ).toBe(true)
-      // The closed detent raises it by 0.2 mm in front of the stop pin.
+      // The closed detent raises it in front of the stop pin.
       const detentTop =
         stations.closedDetentStart +
         run(configuration.closedDetentHeight) +
         configuration.closedDetentFlat / 2
       expect(
-        isSolidAt(housing, ...inTrack(detentTop, flank + 0.05, flank + 0.15)),
+        isSolidAt(
+          housing,
+          ...inTrack(
+            detentTop,
+            flank + 0.05,
+            flank + configuration.closedDetentHeight - 0.05,
+          ),
+        ),
       ).toBe(true)
       // The stop arc ends in a cap at the stop pin's tilted position.
       const arcEnd = stations.arcEnd

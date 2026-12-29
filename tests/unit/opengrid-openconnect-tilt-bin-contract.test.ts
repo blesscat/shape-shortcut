@@ -37,7 +37,8 @@ function steps(min: number, max: number, step: number): number[] {
 
 function rejectedFields(value: unknown): string[] {
   const validation = validateOpenGridOpenConnectTiltBinParameters(value)
-  return validation.valid ? [] : validation.issues.map((issue) => issue.field)
+  if (validation.valid) return []
+  return validation.issues.map((issue) => issue.field)
 }
 
 describe('OpenGrid OpenConnect tilt bin parameters', () => {
@@ -258,11 +259,11 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
     expect(groove.interiorWidth).toBeCloseTo(13.37, 2)
     expect(groove.reliefRise).toBeCloseTo(7.97, 2)
     expect(groove.railTipDepthBelowInterior).toBeCloseTo(0.7, 9)
-    expect(groove.flankNormalClearance).toBeGreaterThanOrEqual(0.25)
   })
 
   it('places detents toward the entry side with a containing dimple', () => {
-    const layout = openGridOpenConnectTiltBinLayoutFor(parameters())
+    const value = parameters()
+    const layout = openGridOpenConnectTiltBinLayoutFor(value)
     const { snapDetent } = OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION
     const bumpSlope = Math.tan(
       (snapDetent.bumpHalfAngleDegrees * Math.PI) / 180,
@@ -271,11 +272,20 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
       (snapDetent.dimpleHalfAngleDegrees * Math.PI) / 180,
     )
 
-    expect(layout.detent.x).toBe(20)
-    expect(layout.detent.centersZ).toEqual([14, 42])
-    expect(layout.detent.bumpHeight).toBeCloseTo(0.45, 9)
+    // Default entry side is +x (right); the bump interferes by c + 0.15.
+    expect(layout.detent.x).toBeCloseTo(layout.W / 2 - snapDetent.entryInset, 9)
+    expect(layout.detent.x).toBeGreaterThan(0)
+    expect(layout.detent.centersZ).toEqual([
+      snapDetent.edgeRowInset,
+      layout.H - snapDetent.edgeRowInset,
+    ])
+    expect(layout.detent.bumpHeight).toBeCloseTo(
+      value.clearance + snapDetent.interference,
+      9,
+    )
+    // The mouth clears the bump at the seated face by the interference.
     expect(layout.detent.dimpleMouthRadius).toBeCloseTo(
-      1.1 - 0.3 * bumpSlope + 0.15,
+      snapDetent.baseRadius - layout.g * bumpSlope + snapDetent.interference,
       9,
     )
     // Seated, bump height h lies h − g into the dimple.
@@ -287,7 +297,9 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
       const depth = height - layout.g
       const bumpRadius = snapDetent.baseRadius - height * bumpSlope
       const dimpleRadius = layout.detent.dimpleMouthRadius - depth * dimpleSlope
-      expect(dimpleRadius - bumpRadius).toBeGreaterThanOrEqual(0.15 - 1e-9)
+      expect(dimpleRadius - bumpRadius).toBeGreaterThanOrEqual(
+        snapDetent.interference - 1e-9,
+      )
     }
   })
 
@@ -519,7 +531,7 @@ describe('OpenGrid OpenConnect tilt bin file names', () => {
   it('names each part with its geometry parameters', () => {
     expect(
       openGridOpenConnectTiltBinFileName(parameters({ part: 'backplate' })),
-    ).toBe('opengrid-openconnect-tilt-bin-backplate-2x2-t2.4-down.step')
+    ).toBe('opengrid-openconnect-tilt-bin-backplate-2x2-t2.4-c0.3-down.step')
     expect(
       openGridOpenConnectTiltBinFileName(parameters({ part: 'housing' })),
     ).toBe(
@@ -551,6 +563,7 @@ describe('OpenGrid OpenConnect tilt bin file names', () => {
   it('renames only when the part geometry changes', () => {
     const bin = parameters({ part: 'bin' })
     const housing = parameters({ part: 'housing' })
+    const backplate = parameters({ part: 'backplate' })
 
     expect(openGridOpenConnectTiltBinFileName({ ...bin, tiltAngle: 30 })).toBe(
       openGridOpenConnectTiltBinFileName(bin),
@@ -558,7 +571,10 @@ describe('OpenGrid OpenConnect tilt bin file names', () => {
     expect(
       openGridOpenConnectTiltBinFileName({ ...housing, tiltAngle: 30 }),
     ).not.toBe(openGridOpenConnectTiltBinFileName(housing))
-    for (const value of [bin, housing]) {
+    expect(
+      openGridOpenConnectTiltBinFileName({ ...backplate, depth: 100 }),
+    ).toBe(openGridOpenConnectTiltBinFileName(backplate))
+    for (const value of [backplate, bin, housing]) {
       expect(
         openGridOpenConnectTiltBinFileName({ ...value, clearance: 0.4 }),
       ).not.toBe(openGridOpenConnectTiltBinFileName(value))

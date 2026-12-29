@@ -17,6 +17,9 @@ const configuration = OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION
 const CUTTER_MARGIN = 0.1
 // The inboard thickening reaches this far past the pin base on each side.
 const THICKENING_MARGIN = 0.5
+// A rib that would end closer than this to the rear wall runs into it instead,
+// so no narrow slit is left between them.
+const MINIMUM_RIB_GAP = 1.0
 
 function radians(degrees: number): number {
   return (degrees * Math.PI) / 180
@@ -44,24 +47,28 @@ function rearReliefFor(layout: OpenGridOpenConnectTiltBinLayout): Shape3D {
 function openBoxFor(layout: OpenGridOpenConnectTiltBinLayout): Shape3D {
   const wall = configuration.bin.wallThickness
   const floor = configuration.bin.floorThickness
-  const outer = makeBox(
-    [-layout.Wb / 2, -layout.D, 0],
-    [layout.Wb / 2, 0, layout.Hb],
-  )
-  const inner = makeBox(
-    [-layout.Wb / 2 + wall, -layout.D + wall, floor],
-    [layout.Wb / 2 - wall, -wall, layout.Hb + CUTTER_MARGIN],
-  )
-  const scoop = makeCylinder(
-    configuration.bin.scoopRadius,
-    wall + 2 * CUTTER_MARGIN,
-    [0, -layout.D - CUTTER_MARGIN, layout.Hb],
-    [0, 1, 0],
-  )
-  const relief = rearReliefFor(layout)
+  let outer: Shape3D | null = null
+  let inner: Shape3D | null = null
+  let scoop: Shape3D | null = null
+  let relief: Shape3D | null = null
   let box: Shape3D | null = null
   let scooped: Shape3D | null = null
   try {
+    outer = makeBox(
+      [-layout.Wb / 2, -layout.D, 0],
+      [layout.Wb / 2, 0, layout.Hb],
+    )
+    inner = makeBox(
+      [-layout.Wb / 2 + wall, -layout.D + wall, floor],
+      [layout.Wb / 2 - wall, -wall, layout.Hb + CUTTER_MARGIN],
+    )
+    scoop = makeCylinder(
+      configuration.bin.scoopRadius,
+      wall + 2 * CUTTER_MARGIN,
+      [0, -layout.D - CUTTER_MARGIN, layout.Hb],
+      [0, 1, 0],
+    )
+    relief = rearReliefFor(layout)
     box = outer.cut(inner)
     scooped = box.cut(scoop)
     return scooped.cut(relief)
@@ -89,6 +96,9 @@ function thickeningFor(
   const halfWidth = pins.baseDiameter / 2 + THICKENING_MARGIN
   const outerX = side * (layout.Wb / 2 - wall + overlap)
   const innerX = side * (layout.Wb / 2 - pins.thickenedWall)
+  const rearWallInner = -wall
+  let rearY = -offset + halfWidth
+  if (rearWallInner - rearY < MINIMUM_RIB_GAP) rearY = rearWallInner + overlap
   return makeBox(
     [
       Math.min(outerX, innerX),
@@ -97,7 +107,7 @@ function thickeningFor(
     ],
     [
       Math.max(outerX, innerX),
-      -offset + halfWidth,
+      rearY,
       pins.axisHeight + pins.baseDiameter / 2 + THICKENING_MARGIN,
     ],
   )
@@ -165,11 +175,13 @@ export function placeTiltBinInstalled(
   pose: OpenGridOpenConnectTiltBinBinPose,
 ): Shape3D {
   const placement = openGridOpenConnectTiltBinBinPlacementFor(layout, pose)
-  return openConnectWallBodyApplyOwnedTransforms(shape, [
-    (current) => current.translate(...placement.translation),
-    (current) =>
-      placement.tiltDegrees === 0
-        ? current
-        : current.rotate(placement.tiltDegrees, placement.pivot, [1, 0, 0]),
-  ])
+  const transforms = [
+    (current: Shape3D) => current.translate(...placement.translation),
+  ]
+  if (placement.tiltDegrees !== 0) {
+    transforms.push((current) =>
+      current.rotate(placement.tiltDegrees, placement.pivot, [1, 0, 0]),
+    )
+  }
+  return openConnectWallBodyApplyOwnedTransforms(shape, transforms)
 }
