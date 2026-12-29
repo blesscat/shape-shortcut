@@ -190,6 +190,23 @@ describe('game-box storage depth', () => {
     expect(layout.storageDepth).toBeCloseTo(75, 6)
     expect(layout.dividerCount).toBe(0)
     expect(layout.dividerCenters).toHaveLength(0)
+    // The holder is its own divider: where it stands next to a card module
+    // the boundary is not a slot of the rack, so no divider plate can stand
+    // there.
+    const pitch = CARD_BOX_CONFIGURATION.dividerSlotPitch
+    const holder = layout.modules[1]!
+    expect(holder.start % pitch).not.toBeCloseTo(0, 6)
+    expect(holder.end % pitch).not.toBeCloseTo(0, 6)
+    // The same rule for a holder in front of the card module.
+    const front = gameBoxLayout(
+      parameters([
+        { type: 'dice', diceSize: 16, diceCount: 9 },
+        { type: 'cards', cardDepth: 30 },
+      ]),
+    )
+    const frontHolder = front.modules[0]!
+    expect(frontHolder.end % pitch).not.toBeCloseTo(0, 6)
+    expect(front.dividerCenters).toHaveLength(0)
   })
 
   it('adds up the lengths of a card, a dice and a card module', () => {

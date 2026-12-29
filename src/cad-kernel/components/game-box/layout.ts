@@ -1,6 +1,6 @@
-// Verbatim port of the card-box cover layout (behaviour-preserving;
-// `retire-card-box` deletes the card-box original, so game-box owns this
-// copy). Only the import paths differ.
+// Verbatim port of the retired card-box cover layout (behaviour-preserving;
+// the card-box component is gone, so game-box owns this copy). Only the
+// import paths differ.
 import {
   CARD_BOX_CONFIGURATION,
   cardBoxInteriorWidth,

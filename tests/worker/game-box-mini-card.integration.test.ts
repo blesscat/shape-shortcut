@@ -19,7 +19,7 @@ import {
 import {
   CARD_BOX_CHANNEL_SLOT_DEPTH,
   cardBoxInnerFrontY,
-} from '../../src/cad-kernel/components/card-box/box'
+} from '../../src/cad-kernel/components/card-storage-shell/box'
 import { gameBoxCardBoxGeometry } from '../../src/cad-kernel/components/game-box/geometry'
 import {
   CARD_BOX_CONFIGURATION,

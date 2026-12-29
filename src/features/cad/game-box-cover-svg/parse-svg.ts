@@ -2,7 +2,7 @@ import type {
   CardBoxSvgOutlineData,
   CardBoxSvgOutlineGroup,
   CardBoxSvgPoint,
-} from '../../../cad-contract/units/card-box'
+} from '../../../cad-contract/units/card-storage-shell'
 import {
   groupPolygonContours,
   parseSvgPath,

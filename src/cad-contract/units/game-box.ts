@@ -8,7 +8,7 @@ import {
   cardBoxToken,
   type CardBoxStyle,
   type CardBoxTabPosition,
-} from './card-box'
+} from './card-storage-shell'
 import { PROTOTYPE_CONFIGURATION } from './prototype-configuration'
 
 /**
@@ -45,7 +45,7 @@ export const GAME_BOX_DIVIDER_INDICES = [1, 2, 3, 4, 5] as const
 
 export type GameBoxDividerIndex = (typeof GAME_BOX_DIVIDER_INDICES)[number]
 
-/** Tab position of one divider card; the values are the card-box values. */
+/** Tab position of one divider card; the values are the shared shell's values. */
 export type GameBoxTabPosition = CardBoxTabPosition
 
 export const GAME_BOX_TAB_POSITIONS: readonly GameBoxTabPosition[] = [
@@ -54,7 +54,7 @@ export const GAME_BOX_TAB_POSITIONS: readonly GameBoxTabPosition[] = [
   'right',
 ]
 
-/** Art style of one divider card or of the cover; card-box values. */
+/** Art style of one divider card or of the cover; the shared shell's values. */
 export type GameBoxStyle = CardBoxStyle
 
 export const GAME_BOX_STYLES: readonly GameBoxStyle[] = ['raised', 'flat']
@@ -311,12 +311,12 @@ const GAME_BOX_DEFAULTS = {
 
 /**
  * Fixed constants of the game box. The wall, floor and divider geometry is
- * inherited from `card-box`; only the module lengths, the dice holder and the
- * derived storage depth are new.
+ * inherited from the shared `card-storage-shell`; only the module lengths, the
+ * dice holder and the derived storage depth are new.
  */
 export const GAME_BOX_CONFIGURATION = {
   moduleCount: GAME_BOX_MODULE_INDICES.length,
-  /** Divider plate thickness, inherited from card-box. */
+  /** Divider plate thickness, inherited from the card-storage-shell. */
   dividerPlateThickness: CARD_BOX_CONFIGURATION.dividerPlateThickness,
   /** Clearance between a die and the wall of its well. */
   diceClearance: 0.6,
@@ -366,15 +366,15 @@ export const GAME_BOX_CONFIGURATION = {
   diceHolderTopMargin: 1,
   /** How deep a tenon is buried in the holder body. */
   tenonRootDepth: 0.5,
-  /** Label cap per divider card; the same value the card-box divider uses. */
+  /** Label cap per divider card; the same value the shell's divider uses. */
   dividerTextMaxLength: CARD_BOX_CONFIGURATION.dividerTextMaxLength,
-  /** Label cap per cover line; the same value the card-box cover uses. */
+  /** Label cap per cover line; the same value the shell's cover uses. */
   coverTextMaxLength: CARD_BOX_CONFIGURATION.coverTextMaxLength,
   rangesCover: {
     // Owner decision 2026-11-26 (whole millimetres): the two cover text
     // heights take whole millimetres only, so the slider cannot stop on a
-    // half value the raw parser would reject. Everything else stays
-    // card-box's range.
+    // half value the raw parser would reject. Everything else stays the
+    // card-storage-shell's range.
     coverTitleTextHeight: {
       ...CARD_BOX_CONFIGURATION.coverTitleTextHeight,
       step: 1,
@@ -389,7 +389,7 @@ export const GAME_BOX_CONFIGURATION = {
   defaultTabPosition: CARD_BOX_CONFIGURATION.defaultTabPosition,
   defaultStyle: CARD_BOX_CONFIGURATION.defaultStyle,
   // Owner decision 2026-11-21: the game-box cover reads GAME, deliberately
-  // diverging from the card-box cover's CARDS.
+  // diverging from the shared shell cover's CARDS.
   defaultCoverTitle: 'GAME',
   ranges: {
     cardWidth: { min: 40, max: 100 },
@@ -1672,13 +1672,13 @@ export function isGameBoxParameters(
 }
 
 /**
- * Offsets of the card-box frame the game box inherits, in millimetres.
+ * Offsets of the shared shell frame the game box inherits, in millimetres.
  *
- * The game box builds the card-box box, lid and divider, so the parts
- * inherit the card-box frame: the front lip of the box body, the back face
+ * The game box builds the shared shell's box, lid and divider, so the parts
+ * inherit the shell frame: the front lip of the box body, the back face
  * of the lid and the heights of the box body, of the printed lid and of the
- * assembled lid. The values mirror the card-box kernel design
- * (`src/cad-kernel/components/card-box/box.ts` and `lid.ts`);
+ * assembled lid. The values mirror the card-storage-shell kernel design
+ * (`src/cad-kernel/components/card-storage-shell/box.ts` and `lid.ts`);
  * `tests/worker/game-box-bounds.integration.test.ts` pins them to the built
  * geometry.
  */
@@ -1725,7 +1725,7 @@ export function boundsForGameBox(parameters: GameBoxParameters): {
 
   const storageDepth = gameBoxStorageDepth(parameters)
   const halfWidth = cardBoxOuterWidth(parameters.cardWidth) / 2
-  // The card-box sketch face; the box body extends in front of it.
+  // The shared shell's sketch face; the box body extends in front of it.
   const halfSketchY = cardBoxOuterDepth(storageDepth) / 2
 
   if (parameters.part === 'lid') {

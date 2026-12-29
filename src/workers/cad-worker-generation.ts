@@ -13,11 +13,9 @@ import {
   type WorkerEvent,
 } from '../cad-contract/messages'
 import {
-  boundsForCardBox,
   boundsForGameBox,
   boundsForOpenGridWallCover,
   boundsForOpenGridLabelCard,
-  isCardBoxParameters,
   isGameBoxParameters,
   isHswCellParameters,
   isOpenGridDividerModelParameters,
@@ -185,10 +183,7 @@ export async function generateCadCandidate(
     } = context.buildOptions
     const buildContext: KernelBuildContext = {
       ...openGridBuildOptions,
-      coverSvg:
-        command.modelId === 'card-box' || command.modelId === 'game-box'
-          ? command.coverSvg
-          : undefined,
+      coverSvg: command.modelId === 'game-box' ? command.coverSvg : undefined,
       getModularGridBaseTemplate: () =>
         context.assets.getModularGridBaseTemplate(),
       getHswCellTemplate: () => context.assets.getHswCellTemplate(),
@@ -243,7 +238,6 @@ export async function generateCadCandidate(
     const usesMultipart =
       command.modelId === 'opengrid-wall-cover' ||
       command.modelId === 'opengrid-label-card' ||
-      command.modelId === 'card-box' ||
       command.modelId === 'game-box' ||
       (command.modelId === 'opengrid-stackable-cylinder' &&
         Boolean(
@@ -464,23 +458,6 @@ export async function generateCadCandidate(
           generationParameters,
         ),
       )
-    }
-
-    if (command.modelId === 'card-box') {
-      if (!isCardBoxParameters(generationParameters)) {
-        throw new Error('MODEL_PARAMETERS_MISMATCH:card-box')
-      }
-      const bodyPart = nativeParts?.find((part) => part.name === 'body')
-      const accentPart = nativeParts?.find((part) => part.name === 'accent')
-      if (bodyPart && accentPart) {
-        const bodyMesh = meshBRep(bodyPart.shape, command.previewConfig)
-        const accentMesh = meshBRep(accentPart.shape, command.previewConfig)
-        nativePartMeshes = [
-          { name: 'body', mesh: bodyMesh },
-          { name: 'accent', mesh: accentMesh },
-        ]
-      }
-      mesh.bounds = boundsForCardBox(generationParameters)
     }
 
     if (command.modelId === 'game-box') {

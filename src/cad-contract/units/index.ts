@@ -415,25 +415,14 @@ export type {
 } from './hexagonal-column'
 export {
   CARD_BOX_CONFIGURATION,
-  CARD_BOX_PARTS,
-  CARD_BOX_STYLES,
-  CARD_BOX_TAB_POSITIONS,
-  boundsForCardBox,
   cardBoxDividerTabCenterX,
   cardBoxDividerWidth,
-  cardBoxFileName,
-  cardBoxHasAccentArt,
   cardBoxInteriorWidth,
   cardBoxOuterDepth,
   cardBoxOuterWidth,
-  cardBoxStlFileName,
-  cardBoxThreeMfFileName,
   cardBoxToken,
-  isCardBoxParameters,
-  validateCardBoxParameters,
-} from './card-box'
+} from './card-storage-shell'
 export type {
-  CardBoxParameterKey,
   CardBoxParameters,
   CardBoxPart,
   CardBoxStyle,
@@ -441,8 +430,7 @@ export type {
   CardBoxSvgOutlineGroup,
   CardBoxSvgPoint,
   CardBoxTabPosition,
-  CardBoxValidation,
-} from './card-box'
+} from './card-storage-shell'
 export {
   GAME_BOX_CONFIGURATION,
   GAME_BOX_DIVIDER_INDICES,

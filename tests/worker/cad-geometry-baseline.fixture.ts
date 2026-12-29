@@ -1,5 +1,4 @@
 import {
-  CARD_BOX_CONFIGURATION,
   GAME_BOX_CONFIGURATION,
   HEXAGONAL_COLUMN_CONFIGURATION,
   OPENGRID_CONFIGURATION,
@@ -51,7 +50,6 @@ export const GEOMETRY_BASELINE_MODEL_IDS: readonly ModelId[] = [
   'modular-grid-base',
   'hsw-cell',
   'hexagonal-column',
-  'card-box',
   'game-box',
   'opengrid',
   'opengrid-stackable-box',
@@ -82,7 +80,6 @@ export const DEFAULT_MODEL_PARAMETERS: Record<ModelId, ModelParameterValues> = {
     gap: HEXAGONAL_COLUMN_CONFIGURATION.defaultGap,
     orientation: HEXAGONAL_COLUMN_CONFIGURATION.defaultOrientation,
   },
-  'card-box': { ...CARD_BOX_CONFIGURATION.defaultParameters },
   'game-box': { ...GAME_BOX_CONFIGURATION.defaultParameters },
   opengrid: { ...OPENGRID_CONFIGURATION.defaultParameters },
   'opengrid-stackable-box': { ...OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS },
@@ -168,18 +165,6 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
       volume: 123.38641,
       bounds: [-4, -2.35, 0, 4, 2.35, 4.243524],
       solids: 1,
-    },
-  },
-  'card-box': {
-    build: {
-      volume: 130473.2312,
-      bounds: [-38.25, -39.95, 0, 38.25, 38.1, 129],
-      solids: 9,
-    },
-    buildWithParts: {
-      volume: 130473.2312,
-      bounds: [-38.25, -39.95, 0, 38.25, 38.1, 129],
-      solids: 9,
     },
   },
   'game-box': {

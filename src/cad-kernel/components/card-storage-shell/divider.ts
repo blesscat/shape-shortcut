@@ -182,8 +182,8 @@ function dividerPlate(
 
 /**
  * Builds the plain divider plate from plain geometry: no text, no art, and
- * the card-box default tab position, so the outline matches the text-free
- * divider of a card-box with the same card size.
+ * the shell's default tab position, so the outline matches the text-free
+ * divider of a shell box with the same card size.
  */
 export function buildCardBoxDividerFromGeometry(
   geometry: CardBoxGeometry,

@@ -11,9 +11,10 @@ import {
   OPEN_GRID_WALL_COVER_FONT_URL,
 } from '../../src/cad-kernel/components/opengrid-wall-cover/flat-text'
 import { countSolids } from '../../src/cad-kernel/shape-query/solids'
-import { buildCardBox } from '../../src/cad-kernel/components/card-box/builder'
-import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-box/divider'
-import { cardBoxInnerFrontY } from '../../src/cad-kernel/components/card-box/box'
+import { buildCardBoxDivider } from '../../src/cad-kernel/components/card-storage-shell/divider'
+import { cardBoxInnerFrontY } from '../../src/cad-kernel/components/card-storage-shell/box'
+import { buildCardBoxLidFromGeometry } from '../../src/cad-kernel/components/card-storage-shell/lid'
+import { flipLidForPrint } from '../../src/cad-kernel/components/card-storage-shell/builder'
 import { buildGameBox } from '../../src/cad-kernel/components/game-box/builder'
 import {
   buildGameBoxDiceHolder,
@@ -415,22 +416,24 @@ describe('game-box box part', () => {
   })
 })
 
-describe('game-box lid and divider against the card box', () => {
-  it('builds the same lid as a card box of the same storage depth', async () => {
+describe('game-box lid and divider against the shared card-storage shell', () => {
+  it('builds the same lid as the shell lid of the same storage depth', async () => {
     const params = moduleParameters([{ type: 'cards', cardDepth: 71 }], {
       part: 'lid',
     })
     const depth = gameBoxLayout(params).storageDepth
     expect(depth).toBeCloseTo(72, 6)
     const gameBoxBuild = await buildGameBox(params)
-    const cardBoxBuild = await buildCardBox({
-      ...CARD_BOX_CONFIGURATION.defaultParameters,
-      part: 'lid',
-      storageDepth: depth,
-    })
+    const shellBuild = flipLidForPrint(
+      buildCardBoxLidFromGeometry({
+        cardWidth: params.cardWidth,
+        cardHeight: params.cardHeight,
+        storageDepth: depth,
+      }),
+    )
     try {
-      const extra = gameBoxBuild.shape.cut(cardBoxBuild.shape)
-      const missing = cardBoxBuild.shape.cut(gameBoxBuild.shape)
+      const extra = gameBoxBuild.shape.cut(shellBuild)
+      const missing = shellBuild.cut(gameBoxBuild.shape)
       try {
         expect(measureVolume(extra)).toBeLessThanOrEqual(1)
         expect(measureVolume(missing)).toBeLessThanOrEqual(1)
@@ -440,11 +443,11 @@ describe('game-box lid and divider against the card box', () => {
       }
     } finally {
       gameBoxBuild.shape.delete()
-      cardBoxBuild.shape.delete()
+      shellBuild.delete()
     }
   })
 
-  it('builds the same divider outline as the text-free card-box divider', async () => {
+  it('builds the same divider outline as the text-free shell divider', async () => {
     const params = moduleParameters(
       [
         { type: 'cards', cardDepth: 30 },
@@ -453,15 +456,15 @@ describe('game-box lid and divider against the card box', () => {
       { part: 'divider1' },
     )
     const gameBoxBuild = await buildGameBox(params)
-    const cardBoxBuild = await buildCardBoxDivider({
+    const shellBuild = await buildCardBoxDivider({
       ...CARD_BOX_CONFIGURATION.defaultParameters,
       dividerText: '',
     })
     try {
-      expect(cardBoxBuild.kind).toBe('single')
-      if (cardBoxBuild.kind !== 'single') return
-      const extra = gameBoxBuild.shape.cut(cardBoxBuild.shape)
-      const missing = cardBoxBuild.shape.cut(gameBoxBuild.shape)
+      expect(shellBuild.kind).toBe('single')
+      if (shellBuild.kind !== 'single') return
+      const extra = gameBoxBuild.shape.cut(shellBuild.shape)
+      const missing = shellBuild.shape.cut(gameBoxBuild.shape)
       try {
         expect(measureVolume(extra)).toBeLessThanOrEqual(1)
         expect(measureVolume(missing)).toBeLessThanOrEqual(1)
@@ -471,7 +474,7 @@ describe('game-box lid and divider against the card box', () => {
       }
     } finally {
       gameBoxBuild.shape.delete()
-      if (cardBoxBuild.kind === 'single') cardBoxBuild.shape.delete()
+      if (shellBuild.kind === 'single') shellBuild.shape.delete()
     }
   })
 })

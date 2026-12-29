@@ -56,19 +56,6 @@ const EXPECTED_METAS: ReadonlyArray<
     },
   ],
   [
-    'card-box',
-    {
-      modelSettingsName: 'card-box',
-      sourceFileName: FILE_NAME,
-      platerName: 'Card Box',
-      baseMaterialName: 'Card Box Body',
-      baseMaterialColor: HISTORICAL_BASE_COLOR,
-      accentMaterialName: 'Card Box Accent',
-      accentMaterialColor: HISTORICAL_ACCENT_COLOR,
-      accentPartName: 'accent',
-    },
-  ],
-  [
     'game-box',
     {
       modelSettingsName: 'game-box',
@@ -205,19 +192,19 @@ describe('per-component 3MF package metadata', () => {
 
 describe('the 3MF metadata collector', () => {
   const validMeta: ComponentThreeMfMeta = {
-    modelId: 'card-box',
-    modelSettingsName: 'card-box',
-    platerName: 'Card Box',
-    baseMaterialName: 'Card Box Body',
+    modelId: 'game-box',
+    modelSettingsName: 'game-box',
+    platerName: 'Game Box',
+    baseMaterialName: 'Game Box Body',
     baseMaterialColor: HISTORICAL_BASE_COLOR,
-    accentMaterialName: 'Card Box Accent',
+    accentMaterialName: 'Game Box Accent',
     accentMaterialColor: HISTORICAL_ACCENT_COLOR,
     accentPartName: 'accent',
   }
 
   it('collects one metadata record per module', () => {
     const metas = collectComponentThreeMfMetas({
-      'src/cad-kernel/components/card-box/three-mf.ts': {
+      'src/cad-kernel/components/opengrid-label-card/three-mf.ts': {
         threeMfMeta: validMeta,
       },
     })
@@ -228,18 +215,18 @@ describe('the 3MF metadata collector', () => {
   it('fails loudly for a malformed module', () => {
     expect(() =>
       collectComponentThreeMfMetas({
-        'src/cad-kernel/components/card-box/three-mf.ts':
+        'src/cad-kernel/components/opengrid-label-card/three-mf.ts':
           {} as ComponentThreeMfMetaModule,
       }),
     ).toThrow(
-      'THREE_MF_META_MODULE_INVALID:src/cad-kernel/components/card-box/three-mf.ts',
+      'THREE_MF_META_MODULE_INVALID:src/cad-kernel/components/opengrid-label-card/three-mf.ts',
     )
   })
 
   it('fails loudly for a module without a model id', () => {
     expect(() =>
       collectComponentThreeMfMetas({
-        'src/cad-kernel/components/card-box/three-mf.ts': {
+        'src/cad-kernel/components/opengrid-label-card/three-mf.ts': {
           threeMfMeta: {
             ...validMeta,
             modelId: '' as ComponentThreeMfMeta['modelId'],
@@ -247,32 +234,32 @@ describe('the 3MF metadata collector', () => {
         },
       }),
     ).toThrow(
-      'THREE_MF_META_MODEL_ID_INVALID:src/cad-kernel/components/card-box/three-mf.ts',
+      'THREE_MF_META_MODEL_ID_INVALID:src/cad-kernel/components/opengrid-label-card/three-mf.ts',
     )
   })
 
   it('fails loudly for a module with an incomplete metadata field', () => {
     expect(() =>
       collectComponentThreeMfMetas({
-        'src/cad-kernel/components/card-box/three-mf.ts': {
+        'src/cad-kernel/components/opengrid-label-card/three-mf.ts': {
           threeMfMeta: { ...validMeta, accentPartName: '' },
         },
       }),
     ).toThrow(
-      'THREE_MF_META_FIELD_INVALID:src/cad-kernel/components/card-box/three-mf.ts:accentPartName',
+      'THREE_MF_META_FIELD_INVALID:src/cad-kernel/components/opengrid-label-card/three-mf.ts:accentPartName',
     )
   })
 
   it('fails loudly for a duplicated model id', () => {
     expect(() =>
       collectComponentThreeMfMetas({
-        'src/cad-kernel/components/card-box/three-mf.ts': {
+        'src/cad-kernel/components/opengrid-label-card/three-mf.ts': {
           threeMfMeta: validMeta,
         },
         'src/cad-kernel/components/game-box/three-mf.ts': {
           threeMfMeta: { ...validMeta },
         },
       }),
-    ).toThrow('THREE_MF_META_MODEL_ID_DUPLICATED:card-box')
+    ).toThrow('THREE_MF_META_MODEL_ID_DUPLICATED:game-box')
   })
 })
