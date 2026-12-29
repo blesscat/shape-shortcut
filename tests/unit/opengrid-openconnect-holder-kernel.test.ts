@@ -23,6 +23,8 @@ import {
   getKernelModelDefinition,
 } from '../../src/cad-kernel/model'
 import { createOpenGridOpenConnectHolderOwnedCompartmentCutters } from '../../src/cad-kernel/components/opengrid-openconnect-holder/builder'
+import { OPENGRID_OPENCONNECT_SLOT_SOURCE_BOUNDS } from '../../src/cad-kernel/components/opengrid-openconnect-shelf/slot'
+import { OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION } from '../../src/cad-contract/units'
 
 function fakeShape() {
   return { delete: vi.fn() } as unknown as Shape3D
@@ -146,5 +148,15 @@ describe('OpenGrid OpenConnect holder native ownership', () => {
       () => fakeShape(),
     )
     expect(cutters).toHaveLength(3)
+  })
+})
+
+describe('OpenGrid OpenConnect holder locked-slot depth', () => {
+  it('matches the depth of the shared locked-slot asset', () => {
+    // The contract cannot import the kernel asset module, so the depth it
+    // derives the 0.5 mm slot floor from is pinned to the asset here.
+    expect(OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.lockedSlotDepth).toBe(
+      OPENGRID_OPENCONNECT_SLOT_SOURCE_BOUNDS.max[2],
+    )
   })
 })

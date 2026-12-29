@@ -77,6 +77,8 @@ describe('OpenGrid OpenConnect holder catalog identity', () => {
     expect(field('columnCount')).toMatchObject({
       min: configuration.minCount,
       max: configuration.maxCount,
+      // Counts are whole numbers.
+      step: 1,
     })
     expect(field('bottomThickness')).toMatchObject({
       min: configuration.minBottomThickness,

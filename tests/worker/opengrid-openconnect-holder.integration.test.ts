@@ -254,6 +254,18 @@ describe('OpenGrid OpenConnect holder CAD kernel integration', () => {
     })
   })
 
+  it.each([30, 45])(
+    'tells the wall face from the plate top face at a %s degree tilt',
+    async (tiltAngle) => {
+      await withBuilt(holder({ tiltAngle }), ({ quality }) => {
+        const radians = (tiltAngle * Math.PI) / 180
+        expect(quality.failures).toEqual([])
+        expect(quality.wallFaceNormal?.[1]).toBeCloseTo(Math.cos(radians), 3)
+        expect(quality.wallFaceNormal?.[2]).toBeCloseTo(-Math.sin(radians), 3)
+      })
+    },
+  )
+
   it('finds the wall face facing the wall, not the user, at zero tilt', async () => {
     await withBuilt(holder(), ({ quality }) => {
       expect(quality.wallFaceNormal?.[1]).toBeCloseTo(1, 3)

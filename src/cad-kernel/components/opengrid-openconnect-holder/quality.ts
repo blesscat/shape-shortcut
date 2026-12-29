@@ -75,6 +75,15 @@ const SKIN_PROBE_INSET = 0.05
 const QUALITY_BATCH_SIZE = 16
 // The wall face is cut by receptacles but still spans the plate width.
 const WALL_FACE_MIN_WIDTH_RATIO = 0.9
+// In print the wall face leans back by at most the maximum tilt, so its
+// normal keeps a Y component of at least cos(maxTilt); half of that still
+// excludes every face that points toward the user.
+const WALL_FACE_MIN_NORMAL_Y =
+  Math.cos(
+    (OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxTiltAngle * Math.PI) / 180,
+  ) / 2
+// The wall face leans back in print, so its normal never points upward.
+const WALL_FACE_MAX_NORMAL_Z = 0.01
 
 const SIDE_FACE_EXPECTATIONS = {
   rectangle: { surfaceType: 'PLANE', count: 4 },
@@ -469,17 +478,28 @@ async function inspectLockedSlots(
   return { residualVolumes, slotCount, separationSkinCount }
 }
 
-// The plate's wall-facing face: the rear-most planar face that faces away
-// from the user and spans nearly the whole plate width.
+// A wall-face candidate faces away from the user, never upward (the
+// plate's top face also faces back once tilted and shares the rear-most
+// edge), and spans nearly the whole plate width.
+function isWallFaceCandidate(
+  record: FaceRecord,
+  layout: OpenGridOpenConnectHolderLayout,
+): boolean {
+  if (!record.normal) return false
+  if (record.normal[1] <= WALL_FACE_MIN_NORMAL_Y) return false
+  if (record.normal[2] > WALL_FACE_MAX_NORMAL_Z) return false
+  const span = record.max[0] - record.min[0]
+  return span >= layout.rearInterfaceWidth * WALL_FACE_MIN_WIDTH_RATIO
+}
+
+// The plate's wall-facing face: the rear-most wall-face candidate.
 function wallFaceNormalFor(
   records: readonly FaceRecord[],
   layout: OpenGridOpenConnectHolderLayout,
 ): OpenGridOpenConnectHolderPoint3D | null {
   let wallFace: FaceRecord | null = null
   for (const record of records) {
-    if (!record.normal || record.normal[1] <= 0.5) continue
-    const span = record.max[0] - record.min[0]
-    if (span < layout.rearInterfaceWidth * WALL_FACE_MIN_WIDTH_RATIO) continue
+    if (!isWallFaceCandidate(record, layout)) continue
     if (!wallFace || record.max[1] > wallFace.max[1]) wallFace = record
   }
   return wallFace?.normal ?? null
