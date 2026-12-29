@@ -215,8 +215,8 @@ export const opengridOpenConnectOrganizerDefinition: ModelDefinition = {
   },
   validateParameters: validateDefinitionParameters,
   wallDisplay: {
-    // placeBodyInInstalledCoordinates applies RotX(+tilt) then translates the
-    // body up by installedBodyPivotZ; orientForPrint undoes both for the flat
+    // openConnectWallBodyPlaceInInstalledCoordinates applies RotX(+tilt) then translates the
+    // body up by installedBodyPivotZ; openConnectWallBodyOrientForPrint undoes both for the flat
     // print frame.
     printToInstalledRotXDegrees: (parameters) =>
       requireParameters(parameters).tiltAngle,
