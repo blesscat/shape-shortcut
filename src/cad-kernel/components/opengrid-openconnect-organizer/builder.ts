@@ -23,43 +23,37 @@ import {
 } from '../../../cad-contract/units'
 import { topRimPartsFor } from '../shared/top-rim-partition'
 import type { NativeModelPart } from '../../lifetime'
-import type { BooleanOperationReporter } from '../../boolean-progress'
 import {
-  applyOpenConnectOwnedTransforms,
-  asSingleSolid,
-  assertOpenConnectGenerationCurrent,
-  cutLockedSlots,
-  cutOwnedShapesInBatches,
-  fuseOpenConnectOwnedShapes,
-  makeTransition,
-  orientForPrint,
-  placeBodyInInstalledCoordinates,
-  yieldAtOpenConnectSafeBoundary,
+  openConnectWallBodyApplyOwnedTransforms,
+  openConnectWallBodyAsSingleSolid,
+  openConnectWallBodyAssertGenerationCurrent,
+  openConnectWallBodyCutLockedSlots,
+  openConnectWallBodyCutInBatches,
+  openConnectWallBodyFuseOwnedShapes,
+  openConnectWallBodyMakeTransition,
+  type OpenConnectWallBodyBuildContext,
+  openConnectWallBodyOrientForPrint,
+  openConnectWallBodyPlaceInInstalledCoordinates,
+  openConnectWallBodyYieldAtSafeBoundary,
 } from '../shared/openconnect-wall-body'
 import { deleteShape } from '../../lifetime/dispose'
 
 type Point2D = [number, number]
 
-export type OpenGridOpenConnectOrganizerBuildContext = {
-  getLockedSlot?: () => Promise<Shape3D>
-  yieldToEventLoop?: () => Promise<void>
-  isGenerationCurrent?: () => boolean
-  reportProgress?: (progress: {
-    stage: 'building'
-    completed?: number
-    total?: number
-    unit?: 'steps'
-  }) => void
-  booleanOperations?: BooleanOperationReporter
-}
+export type OpenGridOpenConnectOrganizerBuildContext =
+  OpenConnectWallBodyBuildContext & {
+    reportProgress?: (progress: {
+      stage: 'building'
+      completed?: number
+      total?: number
+      unit?: 'steps'
+    }) => void
+  }
 
 const CAVITY_BOOLEAN_BATCH_SIZE = 16
 const CAVITY_TOP_OVERLAP = 0.02
 const CAVITY_BOTTOM_OVERLAP = 0.02
 const EDGE_COORDINATE_TOLERANCE = 0.02
-
-const assertGenerationCurrent = assertOpenConnectGenerationCurrent
-const yieldAtSafeBoundary = yieldAtOpenConnectSafeBoundary
 
 function reportProgress(
   context: OpenGridOpenConnectOrganizerBuildContext,
@@ -133,7 +127,7 @@ function makeRoundedOrganizerBody(
 }
 
 export const applyOpenGridOpenConnectOrganizerOwnedTransforms =
-  applyOpenConnectOwnedTransforms
+  openConnectWallBodyApplyOwnedTransforms
 
 function polygonCavityCutter(
   parameters: OpenGridOpenConnectOrganizerParameters,
@@ -307,7 +301,7 @@ async function cutCavities(
   const printCenters = layout.cavityCenters.map(
     ([x, y]) => [x, y - layout.bodyDepth / 2] as Point2D,
   )
-  return cutOwnedShapesInBatches(
+  return openConnectWallBodyCutInBatches(
     body,
     printCenters,
     CAVITY_BOOLEAN_BATCH_SIZE,
@@ -318,7 +312,7 @@ async function cutCavities(
 }
 
 export const fuseOpenGridOpenConnectOrganizerOwnedShapes =
-  fuseOpenConnectOwnedShapes
+  openConnectWallBodyFuseOwnedShapes
 
 export async function buildOpenGridOpenConnectOrganizer(
   parameters: OpenGridOpenConnectOrganizerParameters,
@@ -328,7 +322,7 @@ export async function buildOpenGridOpenConnectOrganizer(
   if (!validation.valid) throw new Error('INVALID_INPUT')
   const normalized = validation.value
   const layout = openGridOpenConnectOrganizerLayoutFor(normalized)
-  assertGenerationCurrent(context)
+  openConnectWallBodyAssertGenerationCurrent(context)
 
   const cavityBatches = Math.ceil(
     layout.cavityCenters.length / CAVITY_BOOLEAN_BATCH_SIZE,
@@ -341,10 +335,14 @@ export async function buildOpenGridOpenConnectOrganizer(
     completed += cavityBatches
     reportProgress(context, completed, totalSteps)
 
-    current = placeBodyInInstalledCoordinates(current, layout, normalized)
+    current = openConnectWallBodyPlaceInInstalledCoordinates(
+      current,
+      layout,
+      normalized,
+    )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
     const configuration = OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION
     const rearInterface = makeBox(
@@ -362,27 +360,27 @@ export async function buildOpenGridOpenConnectOrganizer(
     )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
     current = fuseOpenGridOpenConnectOrganizerOwnedShapes(
       current,
-      makeTransition(layout, normalized, configuration),
+      openConnectWallBodyMakeTransition(layout, normalized, configuration),
       context.booleanOperations,
     )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
-    current = await cutLockedSlots(
+    current = await openConnectWallBodyCutLockedSlots(
       current,
       openGridOpenConnectOrganizerSlotOriginsFor(normalized),
       context,
     )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
-    current = orientForPrint(current, layout, normalized)
+    current = openConnectWallBodyOrientForPrint(current, layout, normalized)
     if (normalized.labelSlotEnabled) {
       current = fuseOpenGridOpenConnectOrganizerOwnedShapes(
         current,
@@ -394,9 +392,9 @@ export async function buildOpenGridOpenConnectOrganizer(
     }
     completed += 1
     reportProgress(context, completed, totalSteps)
-    assertGenerationCurrent(context)
+    openConnectWallBodyAssertGenerationCurrent(context)
 
-    const result = asSingleSolid(
+    const result = openConnectWallBodyAsSingleSolid(
       current,
       'OPENGRID_OPENCONNECT_ORGANIZER_NOT_SINGLE_SOLID',
     )
@@ -436,7 +434,7 @@ export async function buildOpenGridOpenConnectOrganizerWithParts(
     }
   }
 
-  assertGenerationCurrent(context)
+  openConnectWallBodyAssertGenerationCurrent(context)
   // The final solid is in the flat print frame, so the band is measured down
   // from the opening plane (the cavity deck), not from the shape maximum:
   // the rear-interface flange can stand higher than the opening plane.

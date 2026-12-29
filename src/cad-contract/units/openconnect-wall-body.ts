@@ -89,18 +89,16 @@ export function openConnectWallBodySlotOriginsFor(
     configuration.gridPitch,
     alignment,
   )
-  return Array.from({ length: layout.connectorRows }, (_, row) =>
-    Array.from(
-      { length: layout.connectorColumns },
-      (_, column) =>
-        [
-          offset.x + (column + 0.5) * configuration.gridPitch,
-          configuration.rearThickness,
-          offset.z +
-            (layout.connectorRows - row - 0.5) * configuration.gridPitch,
-        ] as OpenConnectWallBodyPoint3D,
-    ),
-  ).flat()
+  const origins: OpenConnectWallBodyPoint3D[] = []
+  for (let row = 0; row < layout.connectorRows; row++) {
+    const rowFromBottom = layout.connectorRows - row - 0.5
+    const slotZ = offset.z + rowFromBottom * configuration.gridPitch
+    for (let column = 0; column < layout.connectorColumns; column++) {
+      const slotX = offset.x + (column + 0.5) * configuration.gridPitch
+      origins.push([slotX, configuration.rearThickness, slotZ])
+    }
+  }
+  return origins
 }
 
 // Rear-interface corners after the print-frame tilt about the body pivot.

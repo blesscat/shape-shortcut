@@ -2,6 +2,8 @@ import { getOC, makeCompound, Sketcher, Solid, type Shape3D } from 'replicad'
 import type { TopAbs_ShapeEnum } from 'replicad-opencascadejs'
 import type {
   OpenConnectWallBodyConfiguration,
+  OpenConnectWallBodyInterface,
+  OpenConnectWallBodyLayout,
   OpenConnectWallBodyPoint3D,
 } from '../../../cad-contract/units'
 import {
@@ -23,7 +25,7 @@ export type OpenConnectWallBodyBuildContext = {
   booleanOperations?: BooleanOperationReporter
 }
 
-export function assertOpenConnectGenerationCurrent(
+export function openConnectWallBodyAssertGenerationCurrent(
   context: OpenConnectWallBodyBuildContext,
 ): void {
   if (context.isGenerationCurrent && !context.isGenerationCurrent()) {
@@ -31,15 +33,15 @@ export function assertOpenConnectGenerationCurrent(
   }
 }
 
-export async function yieldAtOpenConnectSafeBoundary(
+export async function openConnectWallBodyYieldAtSafeBoundary(
   context: OpenConnectWallBodyBuildContext,
 ): Promise<void> {
-  assertOpenConnectGenerationCurrent(context)
+  openConnectWallBodyAssertGenerationCurrent(context)
   await context.yieldToEventLoop?.()
-  assertOpenConnectGenerationCurrent(context)
+  openConnectWallBodyAssertGenerationCurrent(context)
 }
 
-export function replaceOpenConnectOwnedShape(
+export function openConnectWallBodyReplaceOwnedShape(
   current: Shape3D,
   replacement: Shape3D,
 ): Shape3D {
@@ -47,14 +49,17 @@ export function replaceOpenConnectOwnedShape(
   return replacement
 }
 
-export function applyOpenConnectOwnedTransforms(
+export function openConnectWallBodyApplyOwnedTransforms(
   shape: Shape3D,
   transforms: readonly ((current: Shape3D) => Shape3D)[],
 ): Shape3D {
   let current = shape
   try {
     for (const transform of transforms) {
-      current = replaceOpenConnectOwnedShape(current, transform(current))
+      current = openConnectWallBodyReplaceOwnedShape(
+        current,
+        transform(current),
+      )
     }
     return current
   } catch (error) {
@@ -63,7 +68,7 @@ export function applyOpenConnectOwnedTransforms(
   }
 }
 
-export function fuseOpenConnectOwnedShapes(
+export function openConnectWallBodyFuseOwnedShapes(
   first: Shape3D,
   second: Shape3D,
   reporter: BooleanOperationReporter | undefined,
@@ -85,9 +90,14 @@ export function fuseOpenConnectOwnedShapes(
   }
 }
 
+function cutterCompoundFor(cutters: readonly Shape3D[]): Shape3D {
+  if (cutters.length === 1) return cutters[0]!
+  return makeCompound([...cutters]).asShape3D()
+}
+
 // Cuts `items` out of `body` one batch at a time. `createCutters` returns
 // owned shapes for a batch; they are released after each boolean.
-export async function cutOwnedShapesInBatches<Item>(
+export async function openConnectWallBodyCutInBatches<Item>(
   body: Shape3D,
   items: readonly Item[],
   batchSize: number,
@@ -97,23 +107,22 @@ export async function cutOwnedShapesInBatches<Item>(
   let current = body
   try {
     for (let start = 0; start < items.length; start += batchSize) {
-      assertOpenConnectGenerationCurrent(context)
+      openConnectWallBodyAssertGenerationCurrent(context)
       const cutters = createCutters(items.slice(start, start + batchSize))
       let compound: Shape3D | null = null
       try {
-        compound =
-          cutters.length === 1 ? cutters[0]! : makeCompound(cutters).asShape3D()
+        compound = cutterCompoundFor(cutters)
         const cut = measureBooleanInScope(
           context.booleanOperations?.createScope(cutters.length),
           'cut',
           () => current.cut(compound!),
         )
-        current = replaceOpenConnectOwnedShape(current, cut)
+        current = openConnectWallBodyReplaceOwnedShape(current, cut)
       } finally {
         if (compound && compound !== cutters[0]) deleteShape(compound)
         cutters.forEach(deleteShape)
       }
-      await yieldAtOpenConnectSafeBoundary(context)
+      await openConnectWallBodyYieldAtSafeBoundary(context)
     }
     return current
   } catch (error) {
@@ -125,37 +134,38 @@ export async function cutOwnedShapesInBatches<Item>(
 type WallBodyTilt = { tiltAngle: number }
 
 // Rotates the flat body by the tilt and lifts it onto the rear plate.
-export function placeBodyInInstalledCoordinates(
+export function openConnectWallBodyPlaceInInstalledCoordinates(
   body: Shape3D,
-  layout: { installedBodyPivotZ: number },
+  layout: Pick<OpenConnectWallBodyInterface, 'installedBodyPivotZ'>,
   parameters: WallBodyTilt,
 ): Shape3D {
-  return applyOpenConnectOwnedTransforms(body, [
+  return openConnectWallBodyApplyOwnedTransforms(body, [
     (current) => current.rotate(parameters.tiltAngle, [0, 0, 0], [1, 0, 0]),
     (current) => current.translate(0, 0, layout.installedBodyPivotZ),
   ])
 }
 
-// Inverse of `placeBodyInInstalledCoordinates`: body underside back on Z=0.
-export function orientForPrint(
+// Inverse of `openConnectWallBodyPlaceInInstalledCoordinates`: body underside back on Z=0.
+export function openConnectWallBodyOrientForPrint(
   shape: Shape3D,
-  layout: { installedBodyPivotZ: number },
+  layout: Pick<OpenConnectWallBodyInterface, 'installedBodyPivotZ'>,
   parameters: WallBodyTilt,
 ): Shape3D {
-  return applyOpenConnectOwnedTransforms(shape, [
+  return openConnectWallBodyApplyOwnedTransforms(shape, [
     (current) => current.translate(0, 0, -layout.installedBodyPivotZ),
     (current) => current.rotate(-parameters.tiltAngle, [0, 0, 0], [1, 0, 0]),
   ])
 }
 
 // Wedge that joins the tilted body to the top of the rear plate without a lip.
-export function makeTransition(
-  layout: {
-    bodyWidth: number
-    bodyThickness: number
-    rearInterfaceHeight: number
-    installedBodyPivotZ: number
-  },
+export function openConnectWallBodyMakeTransition(
+  layout: Pick<
+    OpenConnectWallBodyLayout,
+    | 'bodyWidth'
+    | 'bodyThickness'
+    | 'rearInterfaceHeight'
+    | 'installedBodyPivotZ'
+  >,
   parameters: WallBodyTilt,
   configuration: Pick<
     OpenConnectWallBodyConfiguration,
@@ -205,17 +215,22 @@ function createOwnedSlotCutters(
   }
 }
 
-export async function cutLockedSlots(
+async function lockedSlotSourceFor(
+  context: OpenConnectWallBodyBuildContext,
+): Promise<Shape3D> {
+  if (context.getLockedSlot) return context.getLockedSlot()
+  return loadOpenGridOpenConnectShelfLockedSlot()
+}
+
+export async function openConnectWallBodyCutLockedSlots(
   body: Shape3D,
   origins: readonly OpenConnectWallBodyPoint3D[],
   context: OpenConnectWallBodyBuildContext,
 ): Promise<Shape3D> {
   const ownsSource = !context.getLockedSlot
-  const source = context.getLockedSlot
-    ? await context.getLockedSlot()
-    : await loadOpenGridOpenConnectShelfLockedSlot()
+  const source = await lockedSlotSourceFor(context)
   try {
-    return await cutOwnedShapesInBatches(
+    return await openConnectWallBodyCutInBatches(
       body,
       origins,
       SLOT_BOOLEAN_BATCH_SIZE,
@@ -227,7 +242,7 @@ export async function cutLockedSlots(
   }
 }
 
-export function asSingleSolid(
+export function openConnectWallBodyAsSingleSolid(
   shape: Shape3D,
   notSingleSolidError: string,
 ): Solid {
