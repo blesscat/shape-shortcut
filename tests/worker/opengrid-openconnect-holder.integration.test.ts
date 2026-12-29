@@ -538,6 +538,34 @@ describe('OpenGrid OpenConnect holder front opening', () => {
     return withBuilt(value, ({ shape }) => measureVolume(shape))
   }
 
+  const PROBE_INSET = 0.1
+
+  // The front wall across the cut width, between two heights.
+  function frontWallBox(
+    value: OpenGridOpenConnectHolderParameters,
+    zMin: number,
+    zMax: number,
+  ) {
+    const layout = openGridOpenConnectHolderLayoutFor(value)
+    const halfWidth = value.frontOpeningWidth / 2 - PROBE_INSET
+    const frontY = -layout.bodyDepth
+    return {
+      min: [-halfWidth, frontY + PROBE_INSET, zMin] as [number, number, number],
+      max: [halfWidth, frontY + value.wallThickness - PROBE_INSET, zMax] as [
+        number,
+        number,
+        number,
+      ],
+    }
+  }
+
+  function boxVolume(box: ReturnType<typeof frontWallBox>) {
+    return box.max.reduce(
+      (volume, max, axis) => volume * (max - box.min[axis]!),
+      1,
+    )
+  }
+
   it('cuts the default 20 mm opening out of the front wall only', async () => {
     const value = opened({})
     const closedVolume = await volumeOf(holder())
@@ -548,13 +576,22 @@ describe('OpenGrid OpenConnect holder front opening', () => {
       expect(quality.frontOpening).toEqual(ALL_FRONT_OPENING_CHECKS)
       // The 20 mm cut lies inside the 40 mm pocket, so all four sides stay.
       expect(quality.compartmentSideCounts).toEqual([4])
-      // Front wall: open above the 10 mm margin, solid below it.
-      expect(
-        materialIn(shape, [-9.9, -27.3, 11.3], [9.9, -26.3, 41.1]),
-      ).toBeCloseTo(0, 4)
-      expect(
-        materialIn(shape, [-9.9, -27.3, 0.1], [9.9, -26.3, 11.1]),
-      ).toBeCloseTo(19.8 * 1 * 11, 2)
+      // Front wall: open above the bottom margin, solid below it.
+      const above = frontWallBox(
+        value,
+        opening.min[2] + PROBE_INSET,
+        opening.max[2] - PROBE_INSET,
+      )
+      const below = frontWallBox(
+        value,
+        PROBE_INSET,
+        opening.min[2] - PROBE_INSET,
+      )
+      expect(materialIn(shape, above.min, above.max)).toBeCloseTo(0, 4)
+      expect(materialIn(shape, below.min, below.max)).toBeCloseTo(
+        boxVolume(below),
+        2,
+      )
       // Only the front wall material inside the cut is removed.
       const openingHeight = opening.max[2] - opening.min[2]
       expect(closedVolume - measureVolume(shape)).toBeCloseTo(
@@ -701,40 +738,115 @@ describe('OpenGrid OpenConnect holder front opening', () => {
 
   it('keeps the bottom margin of a bottomless holder above the bed', async () => {
     const value = opened({ bottomThickness: 0, frontOpeningBottomMargin: 6 })
+    const opening = openGridOpenConnectHolderFrontOpeningFor(value)!
     await withBuilt(value, ({ shape, quality }) => {
       expect(quality.failures).toEqual([])
       expect(quality.compartmentFloorCount).toBe(0)
-      expect(
-        materialIn(shape, [-9.9, -27.3, 0.1], [9.9, -26.3, 5.9]),
-      ).toBeCloseTo(19.8 * 1 * 5.8, 2)
+      const below = frontWallBox(
+        value,
+        PROBE_INSET,
+        opening.min[2] - PROBE_INSET,
+      )
+      expect(materialIn(shape, below.min, below.max)).toBeCloseTo(
+        boxVolume(below),
+        2,
+      )
     })
   })
 
-  it('fails the gate on a missing or a wider opening', async () => {
-    const closed = await buildAndInspect(holder())
-    const wide = await buildAndInspect(opened({ frontOpeningWidth: 30 }))
+  it.each(['circle', 'ellipse'] as const)(
+    'builds the widest accepted opening across two %s compartments',
+    async (compartmentShape) => {
+      const base = holder({ compartmentShape, columnCount: 2 })
+      const widest = openGridOpenConnectHolderMaximumFrontOpeningWidthFor(
+        openGridOpenConnectHolderLayoutFor(base),
+        base,
+      )
+      await withBuilt(
+        opened({ ...base, frontOpeningWidth: widest }),
+        ({ quality }) => {
+          expect(quality.failures).toEqual([])
+          expect(quality.solidCount).toBe(1)
+          expect(quality.compartmentSideCounts).toEqual([1, 1])
+        },
+      )
+    },
+  )
+
+  async function gateFailureFor(
+    built: OpenGridOpenConnectHolderParameters,
+    expected: OpenGridOpenConnectHolderParameters,
+    alter: (shape: Shape3D) => Shape3D = (shape) => shape,
+  ): Promise<string> {
+    const shape = await buildOpenGridOpenConnectHolder(built, {
+      getLockedSlot: async () => lockedSlot,
+    })
+    const candidate = alter(shape)
     try {
-      const meshOf = (shape: Shape3D) =>
-        meshBRep(shape, { tolerance: 0.05, angularTolerance: 0.1 })
-      await expect(
-        assertOpenGridOpenConnectHolderShapeQuality(
-          closed.shape,
-          opened({}),
-          meshOf(closed.shape),
-          lockedSlot,
-        ),
-      ).rejects.toThrow(/front-opening-cut/)
-      await expect(
-        assertOpenGridOpenConnectHolderShapeQuality(
-          wide.shape,
-          opened({}),
-          meshOf(wide.shape),
-          lockedSlot,
-        ),
-      ).rejects.toThrow(/front-opening-side-margin/)
+      const mesh = meshBRep(candidate, {
+        tolerance: 0.05,
+        angularTolerance: 0.1,
+      })
+      await assertOpenGridOpenConnectHolderShapeQuality(
+        candidate,
+        expected,
+        mesh,
+        lockedSlot,
+      )
+      return 'passed'
+    } catch (error) {
+      return (error as Error).message
     } finally {
-      closed.shape.delete()
-      wide.shape.delete()
+      if (candidate !== shape) candidate.delete()
+      shape.delete()
     }
+  }
+
+  it.each([
+    ['a missing opening', holder(), /front-opening-cut/],
+    [
+      'a narrower opening',
+      opened({ frontOpeningWidth: 10 }),
+      /front-opening-cut/,
+    ],
+    [
+      'a wider opening',
+      opened({ frontOpeningWidth: 30 }),
+      /front-opening-side-margin/,
+    ],
+    [
+      'an opening below the bottom margin',
+      opened({ frontOpeningBottomMargin: 5 }),
+      /front-opening-bottom-margin/,
+    ],
+  ] as const)('fails the gate on %s', async (_name, built, failure) => {
+    const message = await gateFailureFor(built, opened({}))
+    expect(message).toMatch(/^OPENGRID_OPENCONNECT_HOLDER_QUALITY_FAILED:/)
+    expect(message).toMatch(failure)
+  })
+
+  it('fails the gate on an opening that reaches behind the front row', async () => {
+    const value = opened({ rowCount: 2 })
+    const layout = openGridOpenConnectHolderLayoutFor(value)
+    const opening = openGridOpenConnectHolderFrontOpeningFor(value)!
+    // Extend the cut through the wall between the rows.
+    const frontRowRearY =
+      -layout.bodyDepth + value.wallThickness + layout.compartmentEnvelope.y
+    const failure = await gateFailureFor(value, value, (shape) => {
+      const reach = makeBox(
+        [opening.min[0], opening.max[1] - 0.1, opening.min[2]],
+        [
+          opening.max[0],
+          frontRowRearY + value.wallThickness + 0.1,
+          opening.max[2] + 0.1,
+        ],
+      )
+      try {
+        return shape.cut(reach)
+      } finally {
+        reach.delete()
+      }
+    })
+    expect(failure).toMatch(/front-opening-rear-rows-closed/)
   })
 })

@@ -179,6 +179,10 @@
       <input
         class="accent-primary"
         type="checkbox"
+        aria-describedby={fieldErrors.frontOpeningEnabled
+          ? 'frontOpeningEnabled-error'
+          : undefined}
+        aria-invalid={Boolean(fieldErrors.frontOpeningEnabled)}
         aria-label={translate(locale, 'parameter.holderFrontOpeningEnabled')}
         checked={frontOpeningEnabled}
         onchange={handleFrontOpeningChange}
@@ -187,6 +191,15 @@
         {translate(locale, 'parameter.holderFrontOpeningEnabled')}
       </span>
     </label>
+    {#if fieldErrors.frontOpeningEnabled}
+      <span
+        id="frontOpeningEnabled-error"
+        class="text-sm text-error"
+        role="alert"
+      >
+        {formatValidationIssue(locale, fieldErrors.frontOpeningEnabled)}
+      </span>
+    {/if}
     {#if frontOpeningEnabled}
       <p class="m-0 text-sm leading-6 text-muted-foreground">
         {translate(locale, 'parameter.holderFrontOpeningHelp')}

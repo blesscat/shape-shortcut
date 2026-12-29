@@ -20,6 +20,7 @@ import {
   normalizeOpenGridLocatingSeatMode,
   type HexagonalColumnParameters,
   type ModelParameterValues,
+  type OpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectOrganizerParameters,
   type OpenGridLabelCardParameters,
   type OpenGridOpenConnectShelfParameters,
@@ -156,14 +157,13 @@ export function rawFromParameters(
 
   if ('compartmentShape' in parameters) {
     // A Phase 1 snapshot has no front-opening keys; they take the defaults.
+    const defaults = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS
+    const holderParameters =
+      parameters as Partial<OpenGridOpenConnectHolderParameters>
     return Object.fromEntries(
       OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS.map((key) => [
         key,
-        String(
-          key in parameters
-            ? parameters[key]
-            : OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[key],
-        ),
+        String(holderParameters[key] ?? defaults[key]),
       ]),
     )
   }

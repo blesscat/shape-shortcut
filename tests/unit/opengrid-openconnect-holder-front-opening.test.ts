@@ -76,14 +76,22 @@ describe('OpenGrid OpenConnect holder front opening contract', () => {
     ])
   })
 
+  const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
+
   it.each([
     ['frontOpeningEnabled', 'true'],
     ['frontOpeningEnabled', 1],
-    ['frontOpeningWidth', 0.5],
-    ['frontOpeningWidth', 300.5],
+    ['frontOpeningWidth', configuration.minFrontOpeningWidth - 0.5],
+    ['frontOpeningWidth', configuration.maxFrontOpeningWidth + 0.5],
     ['frontOpeningWidth', Number.NaN],
-    ['frontOpeningBottomMargin', 0.5],
-    ['frontOpeningBottomMargin', 500.5],
+    [
+      'frontOpeningBottomMargin',
+      configuration.minFrontOpeningBottomMargin - 0.5,
+    ],
+    [
+      'frontOpeningBottomMargin',
+      configuration.maxFrontOpeningBottomMargin + 0.5,
+    ],
   ] as const)('rejects %s = %s on its own field', (field, value) => {
     expect(issueFieldsFor({ ...holder(), [field]: value })).toEqual([field])
   })
@@ -115,8 +123,14 @@ describe('OpenGrid OpenConnect holder front opening contract', () => {
   })
 
   it('rejects a bottom margin that leaves an opening under 1 mm tall', () => {
-    expect(issueFieldsFor(opened({ frontOpeningBottomMargin: 39 }))).toEqual([])
-    expect(issuesFor(opened({ frontOpeningBottomMargin: 39.5 }))).toEqual([
+    const highestMargin =
+      holder().compartmentHeight - configuration.minFrontOpeningHeight
+    expect(
+      issueFieldsFor(opened({ frontOpeningBottomMargin: highestMargin })),
+    ).toEqual([])
+    expect(
+      issuesFor(opened({ frontOpeningBottomMargin: highestMargin + 0.5 })),
+    ).toEqual([
       {
         field: 'frontOpeningBottomMargin',
         messageId: 'validation.holderFrontOpeningTooLow',
@@ -127,7 +141,10 @@ describe('OpenGrid OpenConnect holder front opening contract', () => {
   it('ignores the fit of a disabled opening', () => {
     expect(
       issueFieldsFor(
-        holder({ frontOpeningWidth: 300, frontOpeningBottomMargin: 500 }),
+        holder({
+          frontOpeningWidth: configuration.maxFrontOpeningWidth,
+          frontOpeningBottomMargin: configuration.maxFrontOpeningBottomMargin,
+        }),
       ),
     ).toEqual([])
   })
@@ -177,7 +194,6 @@ describe('OpenGrid OpenConnect holder front opening contract', () => {
   })
 
   it('accepts the smallest opening at the configured minimums', () => {
-    const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
     const value = opened({
       frontOpeningWidth: configuration.minFrontOpeningWidth,
       frontOpeningBottomMargin:

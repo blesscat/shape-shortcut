@@ -5,6 +5,7 @@ import {
   isOpenConnectVerticalAlignment,
 } from '../../../../../cad-contract/units/openconnect-alignment'
 import {
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
   OPENGRID_OPENCONNECT_HOLDER_SHAPES,
@@ -51,6 +52,41 @@ const OPTIONAL_KEYS: readonly ModelParameterKey[] = [
   ...FRONT_OPENING_DECIMAL_KEYS,
 ]
 
+const FRONT_OPENING_RANGES = {
+  frontOpeningWidth: [
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minFrontOpeningWidth,
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxFrontOpeningWidth,
+  ],
+  frontOpeningBottomMargin: [
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minFrontOpeningBottomMargin,
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxFrontOpeningBottomMargin,
+  ],
+} as const satisfies Record<
+  (typeof FRONT_OPENING_DECIMAL_KEYS)[number],
+  readonly [number, number]
+>
+
+/**
+ * A front-opening value, or null when it is invalid. An absent key reads as
+ * its default. While the opening is off its controls are hidden, so an
+ * unparseable or out-of-range hidden value also falls back to the default
+ * rather than blocking generation with an error the user cannot see.
+ */
+function frontOpeningValueFor(
+  raw: RawParameters,
+  field: (typeof FRONT_OPENING_DECIMAL_KEYS)[number],
+  enabled: boolean,
+): number | null {
+  const fallback = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[field]
+  const rawValue = raw[field]
+  if (rawValue === undefined) return fallback
+  const parsed = parseFiniteDecimalInput(rawValue)
+  if (enabled) return parsed
+  const [minimum, maximum] = FRONT_OPENING_RANGES[field]
+  if (parsed === null || parsed < minimum || parsed > maximum) return fallback
+  return parsed
+}
+
 function invalid(field: ModelParameterKey): ParseResult {
   return { valid: false, messageId: 'validation.invalid', field }
 }
@@ -88,18 +124,17 @@ export function parseOpenGridOpenConnectHolderRawParameters(
     if (parsed === null) return invalid(field)
     numbers[field] = parsed
   }
-  const defaults = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS
-  for (const field of FRONT_OPENING_DECIMAL_KEYS) {
-    const parsed = parseFiniteDecimalInput(
-      raw[field] ?? String(defaults[field]),
-    )
-    if (parsed === null) return invalid(field)
-    numbers[field] = parsed
-  }
   const frontOpeningRaw =
-    raw.frontOpeningEnabled ?? String(defaults.frontOpeningEnabled)
+    raw.frontOpeningEnabled ??
+    String(OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS.frontOpeningEnabled)
   if (frontOpeningRaw !== 'true' && frontOpeningRaw !== 'false') {
     return invalid('frontOpeningEnabled')
+  }
+  const frontOpeningEnabled = frontOpeningRaw === 'true'
+  for (const field of FRONT_OPENING_DECIMAL_KEYS) {
+    const parsed = frontOpeningValueFor(raw, field, frontOpeningEnabled)
+    if (parsed === null) return invalid(field)
+    numbers[field] = parsed
   }
 
   const {
@@ -121,7 +156,7 @@ export function parseOpenGridOpenConnectHolderRawParameters(
     ...numbers,
     compartmentShape,
     widthMode,
-    frontOpeningEnabled: frontOpeningRaw === 'true',
+    frontOpeningEnabled,
     openConnectHorizontalAlignment,
     openConnectVerticalAlignment,
   } as OpenGridOpenConnectHolderParameters

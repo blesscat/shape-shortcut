@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OPENCONNECT_ALIGNMENT_DEFAULTS } from '../../src/cad-contract/units/openconnect-alignment'
 import {
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   validateModelParameters,
   type OpenGridOpenConnectHolderParameters,
@@ -14,7 +15,12 @@ import {
   createComponentParameterStore,
 } from '../../src/features/cad/parameters'
 import { initialCadState } from '../../src/features/cad/state'
-import { holderLayoutForRawParameters } from '../../src/components/cad/component-panels/opengrid-openconnect-holder/holder-parameters'
+import {
+  HOLDER_FRONT_OPENING_FIELD_KEYS,
+  holderFieldFor,
+  holderFrontOpeningEnabledForRawParameters,
+  holderLayoutForRawParameters,
+} from '../../src/components/cad/component-panels/opengrid-openconnect-holder/holder-parameters'
 
 type MemoryStorage = {
   getItem: (key: string) => string | null
@@ -136,8 +142,13 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
   it.each([
     ['frontOpeningEnabled', 'yes'],
     ['frontOpeningWidth', ''],
+    // Wider than the 37.3 mm the default body accepts.
     ['frontOpeningWidth', '40'],
-    ['frontOpeningBottomMargin', '39.5'],
+    // A margin as tall as the compartment leaves no opening.
+    [
+      'frontOpeningBottomMargin',
+      String(OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS.compartmentHeight),
+    ],
   ])(
     'rejects an enabled opening with %s = %j on its own field',
     (field, value) => {
@@ -146,6 +157,45 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
         valid: false,
         field,
       })
+    },
+  )
+
+  it('reads each absent opening value as its default', () => {
+    const raw: Record<string, string> = rawFromParameters(
+      holder({ frontOpeningEnabled: true, frontOpeningBottomMargin: 8 }),
+    )
+    delete raw.frontOpeningWidth
+    expect(parseHolder(raw)).toEqual({
+      valid: true,
+      value: holder({ frontOpeningEnabled: true, frontOpeningBottomMargin: 8 }),
+    })
+  })
+
+  it.each([
+    ['frontOpeningWidth', ''],
+    ['frontOpeningWidth', 'abc'],
+    [
+      'frontOpeningWidth',
+      String(
+        OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxFrontOpeningWidth + 1,
+      ),
+    ],
+    ['frontOpeningBottomMargin', ''],
+  ] as const)(
+    'never blocks generation on the hidden %s = %j of a disabled opening',
+    (field, value) => {
+      const saved = holder({
+        frontOpeningWidth: 24,
+        frontOpeningBottomMargin: 8,
+      })
+      // The unusable hidden value falls back to its default; the other
+      // opening value is kept.
+      const expected = holder({
+        ...saved,
+        [field]: OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[field],
+      })
+      const raw = { ...rawFromParameters(saved), [field]: value }
+      expect(parseHolder(raw)).toEqual({ valid: true, value: expected })
     },
   )
 
@@ -230,13 +280,12 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
     store.dispose()
 
     // Strip the Phase 2 keys from the stored entry, as Phase 1 wrote it.
-    const stored = storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)!
-    const phaseOne = stored.replace(
-      /,"frontOpeningEnabled":false,"frontOpeningWidth":20,"frontOpeningBottomMargin":10/,
-      '',
-    )
-    expect(phaseOne).not.toContain('frontOpening')
-    storage.setItem(COMPONENT_PARAMETER_STORAGE_KEY, phaseOne)
+    const stored = JSON.parse(storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)!)
+    const entry = stored.values.wall['opengrid-openconnect-holder']
+    delete entry.frontOpeningEnabled
+    delete entry.frontOpeningWidth
+    delete entry.frontOpeningBottomMargin
+    storage.setItem(COMPONENT_PARAMETER_STORAGE_KEY, JSON.stringify(stored))
 
     const restored = createComponentParameterStore({
       storage,
@@ -245,4 +294,27 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
     expect(restored.get('opengrid-openconnect-holder')).toEqual(saved)
     restored.dispose()
   })
+})
+
+describe('OpenGrid OpenConnect holder front-opening panel helpers', () => {
+  it('backs each opening control with a millimetre catalog field', () => {
+    for (const key of HOLDER_FRONT_OPENING_FIELD_KEYS) {
+      expect(holderFieldFor(key)).toMatchObject({ key, unit: 'mm' })
+    }
+  })
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    [undefined, false],
+    ['yes', false],
+  ] as const)(
+    'reads frontOpeningEnabled = %j as an enabled opening: %s',
+    (value, enabled) => {
+      const raw: Record<string, string> = rawFromParameters(holder())
+      if (value === undefined) delete raw.frontOpeningEnabled
+      else raw.frontOpeningEnabled = value
+      expect(holderFrontOpeningEnabledForRawParameters(raw)).toBe(enabled)
+    },
+  )
 })
