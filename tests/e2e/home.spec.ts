@@ -345,7 +345,7 @@ test('home, model selection, and docs are static Astro pages', async ({
   await expect(deskZoneContainers.locator('[data-model-id]')).toHaveCount(4)
   await expect(deskZoneTools).not.toHaveAttribute('open')
   await expect(wallZoneTools).not.toHaveAttribute('open')
-  await expect(deskSystem.getByTestId('model-category-badge')).toHaveCount(10)
+  await expect(deskSystem.getByTestId('model-category-badge')).toHaveCount(11)
   await expect(wallRelated.getByTestId('model-category-badge')).toHaveCount(8)
   await expect(
     deskZoneBase
@@ -456,7 +456,7 @@ test('home, model selection, and docs are static Astro pages', async ({
   ).length
   expect(containerFirstRowCount).toBeGreaterThanOrEqual(3)
   await expect(wallRelated.locator('[data-model-id]')).toHaveCount(8)
-  await expect(standalonePanel.locator('[data-model-id]')).toHaveCount(1)
+  await expect(standalonePanel.locator('[data-model-id]')).toHaveCount(2)
   const expectHeadBodySeparation = async (
     panel: ReturnType<typeof page.locator>,
   ) => {
