@@ -1,5 +1,7 @@
 import {
+  cast,
   getOC,
+  isShape3D,
   makeBox,
   makeCompound,
   measureVolume,
@@ -189,9 +191,11 @@ async function faceRecordsFor(
       const face = faces[nextIndex]!
       nextIndex += 1
       const boundingBox = face.boundingBox
+      let surface: typeof face.surface | null = null
       let normal: ReturnType<typeof face.normalAt> | null = null
       try {
-        const surfaceType = face.surface.surfaceType
+        surface = face.surface
+        const surfaceType = surface.surfaceType
         if (surfaceType === 'PLANE') normal = face.normalAt()
         const [min, max] = boundingBox.bounds as [
           OpenGridOpenConnectHolderPoint3D,
@@ -205,6 +209,7 @@ async function faceRecordsFor(
         })
       } finally {
         normal?.delete()
+        surface?.delete()
         boundingBox.delete()
         face.delete()
       }
@@ -240,6 +245,32 @@ function compoundForProbes(probes: Shape3D[], firstProbe: Shape3D): Shape3D {
   return makeCompound(probes).asShape3D()
 }
 
+// replicad's `intersect` leaves its boolean builder, which holds the whole
+// holder's boolean data, for the garbage collector; on large layouts those
+// builders filled the WASM heap, so each probe boolean frees its own.
+function intersectWithOwnedBuilder(shape: Shape3D, tool: Shape3D): Shape3D {
+  const oc = getOC()
+  const progress = new oc.Message_ProgressRange_1()
+  const operation = new oc.BRepAlgoAPI_Common_3(
+    shape.wrapped,
+    tool.wrapped,
+    progress,
+  )
+  try {
+    operation.Build(progress)
+    operation.SimplifyResult(true, true, 1e-3)
+    const result = cast(operation.Shape())
+    if (!isShape3D(result)) {
+      deleteShape(result)
+      throw new Error('OPENGRID_OPENCONNECT_HOLDER_PROBE_NOT_3D')
+    }
+    return result
+  } finally {
+    operation.delete()
+    progress.delete()
+  }
+}
+
 // Volume of `shape` inside the probes; the probes are released.
 function volumeInOwnedProbes(shape: Shape3D, probes: Shape3D[]): ProbeVolume {
   const firstProbe = probes[0]
@@ -249,7 +280,7 @@ function volumeInOwnedProbes(shape: Shape3D, probes: Shape3D[]): ProbeVolume {
   try {
     compound = compoundForProbes(probes, firstProbe)
     const expected = measureVolume(compound)
-    intersection = shape.intersect(compound)
+    intersection = intersectWithOwnedBuilder(shape, compound)
     return { actual: measureVolume(intersection), expected }
   } finally {
     deleteShape(intersection)
