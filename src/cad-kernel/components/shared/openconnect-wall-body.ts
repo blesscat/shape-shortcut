@@ -199,14 +199,31 @@ export function openConnectWallBodyMakeTransition(
   }
 }
 
+// Places one locked-slot cutter at its origin, turned about the plate normal
+// (`[0, 1, 0]` through the origin) when `rotationDegrees` is not zero.
+export function openConnectWallBodyPlaceLockedSlot(
+  source: Shape3D,
+  origin: OpenConnectWallBodyPoint3D,
+  rotationDegrees = 0,
+): Shape3D {
+  const placed = placeOpenGridOpenConnectShelfLockedSlot(source, origin)
+  if (rotationDegrees === 0) return placed
+  return openConnectWallBodyApplyOwnedTransforms(placed, [
+    (current) => current.rotate(rotationDegrees, [...origin], [0, 1, 0]),
+  ])
+}
+
 function createOwnedSlotCutters(
   source: Shape3D,
   origins: readonly OpenConnectWallBodyPoint3D[],
+  rotationDegrees: number,
 ): Shape3D[] {
   const cutters: Shape3D[] = []
   try {
     for (const origin of origins) {
-      cutters.push(placeOpenGridOpenConnectShelfLockedSlot(source, origin))
+      cutters.push(
+        openConnectWallBodyPlaceLockedSlot(source, origin, rotationDegrees),
+      )
     }
     return cutters
   } catch (error) {
@@ -222,10 +239,16 @@ async function lockedSlotSourceFor(
   return loadOpenGridOpenConnectShelfLockedSlot()
 }
 
+export type OpenConnectWallBodyLockedSlotOptions = {
+  /** Turn of every slot about the plate normal through its origin; default 0. */
+  rotationDegrees?: number
+}
+
 export async function openConnectWallBodyCutLockedSlots(
   body: Shape3D,
   origins: readonly OpenConnectWallBodyPoint3D[],
   context: OpenConnectWallBodyBuildContext,
+  { rotationDegrees = 0 }: OpenConnectWallBodyLockedSlotOptions = {},
 ): Promise<Shape3D> {
   const ownsSource = !context.getLockedSlot
   const source = await lockedSlotSourceFor(context)
@@ -234,7 +257,7 @@ export async function openConnectWallBodyCutLockedSlots(
       body,
       origins,
       SLOT_BOOLEAN_BATCH_SIZE,
-      (batch) => createOwnedSlotCutters(source, batch),
+      (batch) => createOwnedSlotCutters(source, batch, rotationDegrees),
       context,
     )
   } finally {
