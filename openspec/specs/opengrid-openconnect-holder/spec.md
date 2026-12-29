@@ -610,6 +610,11 @@ The holder panel MUST expose a localized front-opening toggle and MUST show the 
 - **THEN** localized width and bottom-margin controls MUST appear, and their valid values MUST reach generation and survive reload
 - **AND** disabling it MUST remove both controls from the panel
 
+#### Scenario: Never block generation on a hidden value
+
+- **WHEN** the opening is disabled while its hidden width or margin input is empty or out of range
+- **THEN** the panel MUST read that value as its default, so generation and export are not blocked by an error the user cannot see
+
 ### Requirement: OpenConnect settings are collapsed
 
 The panel MUST place the two alignment fields in the shared OpenConnect section, initially collapsed and expandable by pointer or keyboard.
