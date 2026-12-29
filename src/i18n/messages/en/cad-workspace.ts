@@ -54,6 +54,8 @@ export const messages = {
     "`snap-half` and `snap-quarter` are modified derivatives of the original Snap design. The OpenConnect head and underside interface notch are derived from mitufy's OpenConnect system under CC BY 4.0.",
   'cad.attribution.openConnectShelf.modified':
     'The generator uses the supplied locked-socket STEP as a subtractive template and builds the OpenGrid Full shelf, support structure, and print orientation natively.',
+  'cad.attribution.openConnectHolder.modified':
+    'The generator uses the supplied locked-socket STEP as a subtractive template and natively builds the one-piece holder body, its sized compartments and forward tilt, and the integrated vertical rear female interface parallel to the wall.',
   'cad.attribution.openConnectOrganizer.modified':
     'The generator uses the supplied locked-socket STEP as a subtractive template and natively builds the one-piece organizer body, user-facing cavity tilt, and integrated rear female interface parallel to the wall.',
   'cad.attribution.licenseLabel': 'Licenses',
@@ -254,6 +256,12 @@ export const messages = {
     'Text exceeds the usable card width. Shorten the text or increase label units.',
   'validation.labelCardScrewTooWide':
     'The real-scale screw side view and designation exceed the usable card width. Increase the card width or shorten the screw length.',
+  'validation.holderFrontCornerRadiusTooLarge':
+    'The front corner radius is too large for this wall thickness or body size. Reduce the radius or thicken the walls.',
+  'validation.holderSkinTooThin':
+    'The walls cannot keep 0.5 mm of material between the sockets and the compartments. Increase the wall thickness.',
+  'validation.holderExceedsWorkspace':
+    'The holder would exceed the 500 mm workspace. Reduce the compartment count or size.',
   'validation.labelSlotDoesNotFit':
     'The slot exceeds the flat front width or height. Reduce label units, enlarge the organizer, or disable the slot.',
   'validation.labelWallTooNarrow':

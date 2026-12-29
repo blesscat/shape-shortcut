@@ -6,6 +6,7 @@ import {
   openGridStackableCylinderThreeMfFileName,
   modelStlFileName,
   openGridLabelCardThreeMfFileName,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   type ModelId,
   type ModelParameterValues,
@@ -216,6 +217,64 @@ describe('CAD Worker export seam', () => {
     )
     expect(modelStlFileName(organizerModel)).toMatch(
       /^opengrid-openconnect-organizer-.*\.stl$/,
+    )
+    expect(lifecycle.unpin).toHaveBeenCalledTimes(2)
+  })
+
+  it('preserves the complete OpenConnect holder identity in STEP and STL exports', async () => {
+    const holderModel = {
+      modelId: 'opengrid-openconnect-holder' as const,
+      parameters: { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS },
+    }
+    const currentRevision = revision(
+      holderModel.modelId,
+      holderModel.parameters,
+    )
+    const lifecycle = {
+      pin: vi.fn(() => currentRevision),
+      unpin: vi.fn(),
+    }
+    const events: WorkerEvent[] = []
+    const emit: EventSink = (event) => events.push(event)
+    mocks.exportStepBytes.mockResolvedValue(new Uint8Array([1]).buffer)
+    mocks.exportStlBytes.mockResolvedValue(new Uint8Array([2]).buffer)
+    const stepName =
+      'opengrid-openconnect-holder-x1-y1-rectangle-w40-d25-h40-b1.2-t1.2-fr2.5-minimum-a0-ohcenter-ovtop.step'
+    const stlName = stepName.replace(/\.step$/, '.stl')
+
+    await exportStepCommand(
+      {
+        version: 2,
+        kind: 'export.step',
+        requestId: 'holder-step-request',
+        operationId: 'holder-step-operation',
+        modelRevision: currentRevision.modelRevision,
+        workerEpoch: 'epoch-1',
+        file: { name: modelFileName(holderModel), mime: 'model/step' },
+      },
+      { epoch: 'epoch-1', lifecycle, emit },
+    )
+    await exportStlCommand(
+      {
+        version: 2,
+        kind: 'export.stl',
+        requestId: 'holder-stl-request',
+        operationId: 'holder-stl-operation',
+        modelRevision: currentRevision.modelRevision,
+        workerEpoch: 'epoch-1',
+        file: { name: modelStlFileName(holderModel), mime: 'model/stl' },
+      },
+      { epoch: 'epoch-1', lifecycle, emit },
+    )
+
+    expect(modelFileName(holderModel)).toBe(stepName)
+    expect(modelStlFileName(holderModel)).toBe(stlName)
+    const readyEvents = events.filter((event) => event.kind === 'export.ready')
+    expect(readyEvents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ format: 'step', fileName: stepName }),
+        expect.objectContaining({ format: 'stl', fileName: stlName }),
+      ]),
     )
     expect(lifecycle.unpin).toHaveBeenCalledTimes(2)
   })

@@ -8,6 +8,7 @@ import {
   OPENGRID_STACKABLE_BOX_OPENING_PARAMETER_KEYS,
   OPENGRID_STACKABLE_CYLINDER_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_CYLINDER_OPENING_PARAMETER_KEYS,
+  OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
   type ModelId,
   type ModelParameterKey,
   type ScalarModelParameterKey,
@@ -138,6 +139,9 @@ export function parameterKeysForModel(
   if (modelId === 'opengrid-openconnect-tissue-box') return TISSUE_BOX_KEYS
   if (modelId === 'opengrid-openconnect-organizer') {
     return OPENGRID_OPENCONNECT_ORGANIZER_PARAMETER_KEYS
+  }
+  if (modelId === 'opengrid-openconnect-holder') {
+    return OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS
   }
   if (modelId === 'opengrid-label-card') {
     return [

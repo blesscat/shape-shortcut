@@ -49,6 +49,8 @@ export const messages = {
     '`snap-half` 與 `snap-quarter` 是根據原始 Snap 修改的衍生版本；OpenConnect head 與底部介面缺口則根據 mitufy 的 OpenConnect 系統整合，來源授權為 CC BY 4.0。',
   'cad.attribution.openConnectShelf.modified':
     '產生器以附帶的鎖定孔 STEP 作為減法模板，並建立原生 OpenGrid Full 層板、支撐與列印朝向。',
+  'cad.attribution.openConnectHolder.modified':
+    '產生器以附帶的鎖定孔 STEP 作為減法模板，並建立單件收納架本體、依尺寸設定的格子與前傾角，以及平行牆面的整合式垂直後方母座。',
   'cad.attribution.openConnectOrganizer.modified':
     '產生器以附帶的鎖定孔 STEP 作為減法模板，並建立單件收納本體、向使用者前傾的孔軸與平行牆面的整合式後方母座。',
   'cad.attribution.licenseLabel': '授權',
@@ -239,6 +241,12 @@ export const messages = {
     '標籤斜台需要至少 {minimum} mm 的內高。請增加高度或關閉標籤。',
   'validation.labelBlocksBottomHole':
     '此高度下標籤斜台會蓋住底部孔位。請增加高度、改選其他牆面或關閉標籤。',
+  'validation.holderFrontCornerRadiusTooLarge':
+    '前方圓角半徑超出目前壁厚或本體尺寸可容許的範圍，請縮小半徑或加厚外壁。',
+  'validation.holderSkinTooThin':
+    '目前壁厚無法在母座與格子之間保留 0.5 mm 材料，請加厚外壁。',
+  'validation.holderExceedsWorkspace':
+    '收納架會超出 500 mm 工作範圍，請減少格數或縮小格子。',
   'validation.labelSlotDoesNotFit':
     '卡槽超出正面可用寬度或高度，請減少標籤格數、增加本體尺寸或關閉卡槽。',
   'validation.labelCardWidthTierInvalid': '{field} 必須是 {values} 之一。',

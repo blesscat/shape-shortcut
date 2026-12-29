@@ -28,6 +28,7 @@ import { parseOpenGridDividerRawParameters } from './divider'
 import { parseGameBoxRawParameters } from './game-box'
 import { parseOpenGridLabelCardRawParameters } from './label-card'
 import { parseOpenGridOpenConnectOrganizerRawParameters } from './openconnect-organizer'
+import { parseOpenGridOpenConnectHolderRawParameters } from './openconnect-holder'
 import { parseOpenGridOrganizerBoxRawParameters } from './organizer-box'
 import { parsePillarRawParameters } from './pillar'
 import { parseOpenGridSnapRawParameters } from './snap'
@@ -116,6 +117,9 @@ export function parseRawParameters(
 
   if (modelId === 'opengrid-openconnect-organizer') {
     return parseOpenGridOpenConnectOrganizerRawParameters(raw)
+  }
+  if (modelId === 'opengrid-openconnect-holder') {
+    return parseOpenGridOpenConnectHolderRawParameters(raw)
   }
 
   if (modelId === 'opengrid-label-card') {

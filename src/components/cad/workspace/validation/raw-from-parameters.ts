@@ -11,6 +11,7 @@ import {
   OPENGRID_STACKABLE_CYLINDER_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_CYLINDER_OPENING_PARAMETER_KEYS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
   OPENGRID_LABEL_CARD_CONFIGURATION,
   OPENGRID_WALL_COVER_CONFIGURATION,
@@ -150,6 +151,15 @@ export function rawFromParameters(
       )
     }
     return raw
+  }
+
+  if ('compartmentShape' in parameters) {
+    return Object.fromEntries(
+      OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS.map((key) => [
+        key,
+        String(parameters[key]),
+      ]),
+    )
   }
 
   if ('holeCountX' in parameters && 'tiltAngle' in parameters) {

@@ -74,6 +74,20 @@ export const messages = {
   'parameter.organizerForwardTilt': 'Opening forward tilt',
   'parameter.organizerForwardTiltHelp':
     'Increasing the angle moves the cavity openings toward the user while the bottom remains closer to the wall.',
+  'parameter.holderCompartmentCount': 'Compartment count',
+  'parameter.holderCompartmentShape': 'Compartment shape',
+  'parameter.holderCompartmentWidth': 'Compartment width (X)',
+  'parameter.holderCompartmentDepth': 'Compartment depth (Y)',
+  'parameter.holderCompartmentDiameter': 'Compartment diameter',
+  'parameter.holderCompartmentHeight': 'Compartment height',
+  'parameter.holderWallThickness': 'Wall thickness',
+  'parameter.holderBottomThickness': 'Bottom thickness',
+  'parameter.holderFrontCornerRadius': 'Front corner radius',
+  'parameter.holderThicknessHelp':
+    'Wall thickness is used for the outer walls and between compartments. Set bottom thickness to 0 mm for open-bottom sleeves. The front corner radius rounds only the two corners facing you.',
+  'parameter.holderForwardTilt': 'Opening forward tilt',
+  'parameter.holderForwardTiltHelp':
+    'Increasing the angle moves the compartment openings toward you while the rear plate stays vertical on the wall.',
   'parameter.gridUnits': 'Label units',
   'parameter.screwMode': 'Card mode',
   'parameter.screwHead': 'Head type',

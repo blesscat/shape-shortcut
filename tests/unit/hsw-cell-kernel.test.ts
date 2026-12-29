@@ -130,6 +130,7 @@ describe('HSW kernel model registration', () => {
         'opengrid-openconnect-shelf',
         'opengrid-openconnect-tissue-box',
         'opengrid-openconnect-organizer',
+        'opengrid-openconnect-holder',
         'opengrid-snap',
         'opengrid-wall-cover',
         'opengrid-snap-remover',

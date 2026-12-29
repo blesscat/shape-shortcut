@@ -36,6 +36,10 @@ const openConnectOrganizerPath = localizedCadPathFor(
   locale,
   'opengrid-openconnect-organizer',
 )
+const openConnectHolderPath = localizedCadPathFor(
+  locale,
+  'opengrid-openconnect-holder',
+)
 ---
 
 <SiteLayout
@@ -186,6 +190,27 @@ const openConnectOrganizerPath = localizedCadPathFor(
             <a
               class="inline-flex min-h-11 items-center text-foreground underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-outline"
               href={openConnectOrganizerPath}>{t('docs.wall.organizer.cta')}</a
+            >
+          </Card>
+          <Card as="article" size="sm" class="grid gap-3 p-4">
+            <ModelPreviewPicture
+              class="aspect-[16/10] w-full rounded-img border border-border bg-muted object-cover"
+              src="/model-previews/opengrid-openconnect-holder-wall.webp"
+              darkSrc="/model-previews/opengrid-openconnect-holder-wall-dark.webp"
+              width="640"
+              height="400"
+              loading="lazy"
+              alt={t('docs.wall.holder.alt')}
+            />
+            <h3 class="m-0 text-xl font-semibold">
+              {t('docs.wall.holder.title')}
+            </h3>
+            <p class="m-0 leading-normal text-muted-foreground">
+              {t('docs.wall.holder.body')}
+            </p>
+            <a
+              class="inline-flex min-h-11 items-center text-foreground underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-outline"
+              href={openConnectHolderPath}>{t('docs.wall.holder.cta')}</a
             >
           </Card>
           <Card as="article" size="sm" class="grid gap-3 p-4">

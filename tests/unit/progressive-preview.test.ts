@@ -6,6 +6,11 @@ import {
   openGridDividerPlanBoundsFor,
   type OpenGridDividerParameters,
 } from '../../src/cad-contract/units/opengrid-divider'
+import {
+  openGridOpenConnectHolderLayoutFor,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+  type OpenGridOpenConnectHolderParameters,
+} from '../../src/cad-contract/units/opengrid-openconnect-holder'
 import { modelDefinitions } from '../../src/features/cad/model-catalog'
 import { describe, expect, it } from 'vitest'
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3, DoubleSide } from 'three'
@@ -350,6 +355,74 @@ describe('additional component shapes', () => {
         ),
       ).toBeCloseTo(l.bodyThickness)
     }
+  })
+
+  it.each(['rectangle', 'circle', 'ellipse'] as const)(
+    'opens every %s holder compartment down to its floor',
+    (compartmentShape) => {
+      const p: OpenGridOpenConnectHolderParameters = {
+        ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+        compartmentShape,
+        columnCount: 3,
+        rowCount: 2,
+      }
+      const l = openGridOpenConnectHolderLayoutFor(p)
+      const mesh = createSimplifiedMesh('opengrid-openconnect-holder', p)!
+      for (const [x, y] of l.compartmentCenters)
+        expect(Math.max(...verticalHits(mesh, x, y))).toBeCloseTo(
+          p.bottomThickness,
+        )
+      expect(
+        Math.max(
+          ...verticalHits(mesh, l.bodyWidth / 2 - 0.5, -l.bodyDepth / 2),
+        ),
+      ).toBeCloseTo(l.bodyThickness)
+    },
+  )
+
+  it('fills the holder compartment corners only for round shapes', () => {
+    const rectangle = { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
+    const [[x, y]] =
+      openGridOpenConnectHolderLayoutFor(rectangle).compartmentCenters
+    const corner = [x + 18, y + 11] as const
+    for (const [compartmentShape, top] of [
+      ['rectangle', rectangle.bottomThickness],
+      ['ellipse', 41.2],
+    ] as const) {
+      const mesh = createSimplifiedMesh('opengrid-openconnect-holder', {
+        ...rectangle,
+        compartmentShape,
+      })!
+      expect(Math.max(...verticalHits(mesh, ...corner))).toBeCloseTo(top)
+    }
+  })
+
+  it('leaves a bottomless holder open straight through', () => {
+    const p = {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      bottomThickness: 0,
+    }
+    const [[x, y]] = openGridOpenConnectHolderLayoutFor(p).compartmentCenters
+    const mesh = createSimplifiedMesh('opengrid-openconnect-holder', p)!
+    expect(verticalHits(mesh, x, y)).toEqual([])
+  })
+
+  it('widens the holder preview to the tile multiple and leans its plate with the tilt', () => {
+    const base = { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
+    const minimum = createSimplifiedMesh('opengrid-openconnect-holder', base)!
+    const tiled = createSimplifiedMesh('opengrid-openconnect-holder', {
+      ...base,
+      widthMode: 'tile-multiple',
+    })!
+    expect(minimum.bounds.max[0] - minimum.bounds.min[0]).toBeCloseTo(42.4)
+    expect(tiled.bounds.max[0] - tiled.bounds.min[0]).toBeCloseTo(56)
+
+    const tilted = createSimplifiedMesh('opengrid-openconnect-holder', {
+      ...base,
+      tiltAngle: 30,
+    })!
+    expect(minimum.bounds.max[1]).toBeCloseTo(3.2)
+    expect(tilted.bounds.max[1]).toBeGreaterThan(minimum.bounds.max[1] + 5)
   })
 
   it('centers asymmetric divider arms and retains empty quadrants', () => {

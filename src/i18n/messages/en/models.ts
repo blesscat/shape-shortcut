@@ -145,6 +145,14 @@ export const messages = {
     'Hangs straight onto the wall via its back sockets: hole count, spacing, hole shape and tilt are yours to set.',
   'models.model.opengrid-openconnect-organizer.alt':
     'OpenGrid OpenConnect forward-tilted wall organizer preview',
+  'models.model.opengrid-openconnect-holder.name':
+    'OpenGrid OpenConnect General Holder',
+  'models.model.opengrid-openconnect-holder.selection':
+    'OpenConnect General Holder',
+  'models.model.opengrid-openconnect-holder.description':
+    'An item-sized wall pocket: size each compartment to what it holds, set the tilt, and round the outer width to whole tiles if you like.',
+  'models.model.opengrid-openconnect-holder.alt':
+    'OpenGrid OpenConnect general wall holder preview',
   'models.model.opengrid-label-slot-test.name': 'OpenGrid Label Slot Test',
   'models.model.opengrid-label-slot-test.selection': 'Label Slot Test',
   'models.model.opengrid-label-slot-test.description':

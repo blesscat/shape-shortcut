@@ -145,6 +145,14 @@ export const messages = {
     '直接掛牆的收納格：孔數、孔距、孔形、前傾角都能調。',
   'models.model.opengrid-openconnect-organizer.alt':
     'OpenGrid OpenConnect 壁掛前傾收納方格預覽',
+  'models.model.opengrid-openconnect-holder.name':
+    'OpenGrid OpenConnect 通用收納架',
+  'models.model.opengrid-openconnect-holder.selection':
+    'OpenConnect 通用收納架（General Holder）',
+  'models.model.opengrid-openconnect-holder.description':
+    '依物品尺寸做的壁掛口袋：格子大小、前傾角都能調，外寬也可補齊整格。',
+  'models.model.opengrid-openconnect-holder.alt':
+    'OpenGrid OpenConnect 壁掛通用收納架預覽',
   'models.model.opengrid-label-slot-test.name':
     'OpenGrid Label Slot Test (標籤卡槽測試件)',
   'models.model.opengrid-label-slot-test.selection':

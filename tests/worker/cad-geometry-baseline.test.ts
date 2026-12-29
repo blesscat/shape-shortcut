@@ -19,6 +19,7 @@ import {
   DEFAULT_MODEL_PARAMETERS,
   GEOMETRY_BASELINE,
   GEOMETRY_BASELINE_MODEL_IDS,
+  GEOMETRY_BASELINE_VARIANTS,
   type GeometrySignature,
 } from './cad-geometry-baseline.fixture'
 
@@ -208,6 +209,25 @@ describe('CAD geometry baseline', () => {
         expectSameGeometry(signatureOf(result.shape), expected.buildWithParts)
       } finally {
         releaseBuildShapes(result)
+      }
+    },
+    120_000,
+  )
+
+  it.each(GEOMETRY_BASELINE_VARIANTS.map((variant) => [variant.name, variant]))(
+    'builds %s with the recorded geometry',
+    async (_name, variant) => {
+      const buildContext = context
+      if (!buildContext) throw new Error('BUILD_CONTEXT_MISSING')
+      const shape = await buildModelBRep(
+        variant.modelId,
+        variant.parameters,
+        buildContext,
+      )
+      try {
+        expectSameGeometry(signatureOf(shape), variant.build)
+      } finally {
+        shape.delete()
       }
     },
     120_000,
