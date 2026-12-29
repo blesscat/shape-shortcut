@@ -231,3 +231,74 @@ test('an over-large front radius is reported on the radius field', async ({
     page.getByRole('alert').filter({ hasText: '前方圓角半徑超出' }),
   ).toBeVisible()
 })
+
+test('the front opening toggle shows its controls, generates, persists and names the export', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(300_000)
+  skipHeadlessFirefoxWithoutWebGL(browserName)
+  await page.goto(HOLDER_PATH)
+  await waitForCadReady(page, 90_000)
+
+  const toggle = page.getByRole('checkbox', { name: '前方開口' })
+  const width = page.getByRole('textbox', { name: '開口寬度' })
+  const margin = page.getByRole('textbox', { name: '開口下方保留高度' })
+  await expect(toggle).not.toBeChecked()
+  await expect(width).toHaveCount(0)
+  await expect(margin).toHaveCount(0)
+
+  let revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await toggle.check()
+  await expect(width).toHaveValue('20')
+  await expect(margin).toHaveValue('10')
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toBe(
+    'opengrid-openconnect-holder-x1-y1-rectangle-w40-d25-h40-b1.2-t1.2-fr2.5-minimum-a0-ohcenter-ovtop-fow20-fob10.step',
+  )
+
+  // 42.4 mm body with a 2.5 mm front radius accepts at most 37.3 mm.
+  await width.fill('38')
+  await expect(width).toHaveAttribute('aria-invalid', 'true')
+  await expect(
+    page.getByRole('alert').filter({ hasText: '前方開口太寬' }),
+  ).toBeVisible()
+
+  revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await width.fill('24')
+  await expect(width).not.toHaveAttribute('aria-invalid', 'true')
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toContain('-ovtop-fow24-fob10.step')
+
+  const persisted = await page.evaluate((storageKey) => {
+    const raw = localStorage.getItem(storageKey)
+    return raw ? JSON.parse(raw) : null
+  }, COMPONENT_PARAMETER_STORAGE_KEY)
+  expect(
+    persisted?.values?.wall?.['opengrid-openconnect-holder'],
+  ).toMatchObject({
+    frontOpeningEnabled: true,
+    frontOpeningWidth: 24,
+    frontOpeningBottomMargin: 10,
+  })
+
+  await page.reload()
+  await waitForCadReady(page, 90_000)
+  await expect(toggle).toBeChecked()
+  await expect(width).toHaveValue('24')
+
+  revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await toggle.uncheck()
+  await expect(width).toHaveCount(0)
+  await expect(margin).toHaveCount(0)
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toBe(
+    'opengrid-openconnect-holder-x1-y1-rectangle-w40-d25-h40-b1.2-t1.2-fr2.5-minimum-a0-ohcenter-ovtop.step',
+  )
+})

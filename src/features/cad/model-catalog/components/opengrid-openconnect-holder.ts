@@ -125,6 +125,32 @@ const OPENGRID_OPENCONNECT_HOLDER_PARAMETER_SCHEMA: ReadonlyArray<ParameterField
       max: configuration.maxTiltAngle,
       step: configuration.tiltAngleStep,
     },
+    {
+      key: 'frontOpeningWidth',
+      label: 'parameter.holderFrontOpeningWidth',
+      axis: 'X',
+      unit: 'mm',
+      control: 'range-text',
+      defaultValue: defaults.frontOpeningWidth,
+      min: configuration.minFrontOpeningWidth,
+      max: configuration.maxFrontOpeningWidth,
+      step: 0.5,
+      sliderMin: configuration.minFrontOpeningWidth,
+      sliderMax: 150,
+    },
+    {
+      key: 'frontOpeningBottomMargin',
+      label: 'parameter.holderFrontOpeningBottomMargin',
+      axis: 'Z',
+      unit: 'mm',
+      control: 'range-text',
+      defaultValue: defaults.frontOpeningBottomMargin,
+      min: configuration.minFrontOpeningBottomMargin,
+      max: configuration.maxFrontOpeningBottomMargin,
+      step: 0.5,
+      sliderMin: configuration.minFrontOpeningBottomMargin,
+      sliderMax: 100,
+    },
   ]
 
 function validateDefinitionParameters(value: unknown) {

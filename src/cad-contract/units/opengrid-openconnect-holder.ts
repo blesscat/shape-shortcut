@@ -37,6 +37,9 @@ export type OpenGridOpenConnectHolderParameterKey =
   | 'frontCornerRadius'
   | 'widthMode'
   | 'tiltAngle'
+  | 'frontOpeningEnabled'
+  | 'frontOpeningWidth'
+  | 'frontOpeningBottomMargin'
 
 export type OpenGridOpenConnectHolderParameters = {
   compartmentShape: OpenGridOpenConnectHolderShape
@@ -51,6 +54,9 @@ export type OpenGridOpenConnectHolderParameters = {
   frontCornerRadius: number
   widthMode: OpenGridOpenConnectHolderWidthMode
   tiltAngle: number
+  frontOpeningEnabled: boolean
+  frontOpeningWidth: number
+  frontOpeningBottomMargin: number
   openConnectHorizontalAlignment: OpenConnectHorizontalAlignment
   openConnectVerticalAlignment: OpenConnectVerticalAlignment
 }
@@ -77,6 +83,16 @@ export type OpenGridOpenConnectHolderLayout = OpenConnectWallBodyInterface & {
   bodyWidth: number
   bodyDepth: number
   bodyThickness: number
+}
+
+/**
+ * The front-opening cut in the flat build frame, before cutter overlaps:
+ * centred on X, from the body front face into the front row along Y, and
+ * from the bottom margin up to the opening plane along Z.
+ */
+export type OpenGridOpenConnectHolderFrontOpening = {
+  min: OpenGridOpenConnectHolderPoint3D
+  max: OpenGridOpenConnectHolderPoint3D
 }
 
 export type OpenGridOpenConnectHolderValidationIssue = {
@@ -123,6 +139,14 @@ export const OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION = {
   minTiltAngle: 0,
   maxTiltAngle: 45,
   tiltAngleStep: 1,
+  minFrontOpeningWidth: 1,
+  maxFrontOpeningWidth: 300,
+  minFrontOpeningBottomMargin: 1,
+  maxFrontOpeningBottomMargin: 500,
+  /** The opening is at least this tall above its bottom margin. */
+  minFrontOpeningHeight: 1,
+  /** The cut reaches this fraction of the compartment depth into the front row. */
+  frontOpeningRowDepthFraction: 0.25,
 } as const
 
 export const OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS: OpenGridOpenConnectHolderParameters =
@@ -139,6 +163,9 @@ export const OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS: OpenGridOpenConnect
     frontCornerRadius: 2.5,
     widthMode: 'minimum',
     tiltAngle: 0,
+    frontOpeningEnabled: false,
+    frontOpeningWidth: 20,
+    frontOpeningBottomMargin: 10,
     ...OPENCONNECT_ALIGNMENT_DEFAULTS,
   }
 
@@ -155,6 +182,9 @@ export const OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS = [
   'frontCornerRadius',
   'widthMode',
   'tiltAngle',
+  'frontOpeningEnabled',
+  'frontOpeningWidth',
+  'frontOpeningBottomMargin',
   ...OPENCONNECT_ALIGNMENT_KEYS,
 ] as const satisfies readonly OpenGridOpenConnectHolderParameterKey[]
 
@@ -348,6 +378,62 @@ export function openGridOpenConnectHolderSlotSkinFor(
   return slotFloorY - nearestCompartmentY
 }
 
+/**
+ * The widest accepted front opening: each side keeps
+ * `max(frontCornerRadius + 0.05, wallThickness)` of front wall, so the cut
+ * clears the front fillets and never leaves a sliver of side wall.
+ */
+export function openGridOpenConnectHolderMaximumFrontOpeningWidthFor(
+  layout: Pick<OpenGridOpenConnectHolderLayout, 'outerWidth'>,
+  parameters: Pick<
+    OpenGridOpenConnectHolderParameters,
+    'frontCornerRadius' | 'wallThickness'
+  >,
+): number {
+  const filletClearance =
+    parameters.frontCornerRadius +
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.frontCornerStraightLength
+  const sideMargin = Math.max(filletClearance, parameters.wallThickness)
+  return layout.outerWidth - 2 * sideMargin
+}
+
+function frontOpeningForUnchecked(
+  parameters: OpenGridOpenConnectHolderParameters,
+  layout: OpenGridOpenConnectHolderLayout,
+): OpenGridOpenConnectHolderFrontOpening {
+  const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
+  const halfWidth = parameters.frontOpeningWidth / 2
+  const frontRowReach =
+    layout.compartmentEnvelope.y * configuration.frontOpeningRowDepthFraction
+  return {
+    min: [
+      -halfWidth,
+      -layout.bodyDepth,
+      parameters.bottomThickness + parameters.frontOpeningBottomMargin,
+    ],
+    max: [
+      halfWidth,
+      -layout.bodyDepth + parameters.wallThickness + frontRowReach,
+      layout.bodyThickness,
+    ],
+  }
+}
+
+/** The front-opening cut region, or null when the opening is disabled. */
+export function openGridOpenConnectHolderFrontOpeningFor(
+  parameters: OpenGridOpenConnectHolderParameters,
+): OpenGridOpenConnectHolderFrontOpening | null {
+  const validation = validateOpenGridOpenConnectHolderParameters(parameters)
+  if (!validation.valid) {
+    throw new Error('OPENGRID_OPENCONNECT_HOLDER_INVALID_INPUT')
+  }
+  if (!validation.value.frontOpeningEnabled) return null
+  return frontOpeningForUnchecked(
+    validation.value,
+    layoutForUnchecked(validation.value),
+  )
+}
+
 export function openGridOpenConnectHolderLayoutFor(
   parameters: OpenGridOpenConnectHolderParameters,
 ): OpenGridOpenConnectHolderLayout {
@@ -521,6 +607,26 @@ function fieldIssuesFor(
       issues.push(issue(field))
     }
   }
+  if (typeof value.frontOpeningEnabled !== 'boolean') {
+    issues.push(issue('frontOpeningEnabled'))
+  }
+  const frontOpeningRangeChecks = [
+    [
+      'frontOpeningWidth',
+      configuration.minFrontOpeningWidth,
+      configuration.maxFrontOpeningWidth,
+    ],
+    [
+      'frontOpeningBottomMargin',
+      configuration.minFrontOpeningBottomMargin,
+      configuration.maxFrontOpeningBottomMargin,
+    ],
+  ] as const
+  for (const [field, minimum, maximum] of frontOpeningRangeChecks) {
+    if (!isFiniteInRange(value[field], minimum, maximum)) {
+      issues.push(issue(field))
+    }
+  }
   if (
     !isWholeStepInRange(
       value.tiltAngle,
@@ -547,6 +653,37 @@ function keyIssuesFor(
   return issues
 }
 
+// The fit rules run only while the opening is enabled, so a hidden control
+// never reports a layout error.
+function frontOpeningIssuesFor(
+  parameters: OpenGridOpenConnectHolderParameters,
+  layout: OpenGridOpenConnectHolderLayout,
+): OpenGridOpenConnectHolderValidationIssue[] {
+  if (!parameters.frontOpeningEnabled) return []
+  const issues: OpenGridOpenConnectHolderValidationIssue[] = []
+  const maximumWidth = openGridOpenConnectHolderMaximumFrontOpeningWidthFor(
+    layout,
+    parameters,
+  )
+  if (parameters.frontOpeningWidth - VALIDATION_TOLERANCE > maximumWidth) {
+    issues.push(
+      issue('frontOpeningWidth', 'validation.holderFrontOpeningTooWide'),
+    )
+  }
+  const maximumBottomMargin =
+    parameters.compartmentHeight -
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minFrontOpeningHeight
+  if (
+    parameters.frontOpeningBottomMargin - VALIDATION_TOLERANCE >
+    maximumBottomMargin
+  ) {
+    issues.push(
+      issue('frontOpeningBottomMargin', 'validation.holderFrontOpeningTooLow'),
+    )
+  }
+  return issues
+}
+
 function layoutIssuesFor(
   parameters: OpenGridOpenConnectHolderParameters,
 ): OpenGridOpenConnectHolderValidationIssue[] {
@@ -568,19 +705,48 @@ function layoutIssuesFor(
   ) {
     issues.push(issue('wallThickness', 'validation.holderSkinTooThin'))
   }
-  return [...issues, ...workspaceIssuesFor(parameters)]
+  return [
+    ...issues,
+    ...frontOpeningIssuesFor(parameters, layout),
+    ...workspaceIssuesFor(parameters),
+  ]
+}
+
+const FRONT_OPENING_KEYS = [
+  'frontOpeningEnabled',
+  'frontOpeningWidth',
+  'frontOpeningBottomMargin',
+] as const satisfies readonly OpenGridOpenConnectHolderParameterKey[]
+
+/**
+ * A Phase 1 snapshot has none of the front-opening keys; it loads with the
+ * opening disabled at the default width and margin. A snapshot with only
+ * some of them keeps its missing keys, which validation then reports.
+ */
+function withLegacyFrontOpening(
+  value: Record<string, unknown>,
+): Record<string, unknown> {
+  if (FRONT_OPENING_KEYS.some((key) => Object.hasOwn(value, key))) return value
+  const defaults = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS
+  return {
+    ...value,
+    frontOpeningEnabled: defaults.frontOpeningEnabled,
+    frontOpeningWidth: defaults.frontOpeningWidth,
+    frontOpeningBottomMargin: defaults.frontOpeningBottomMargin,
+  }
 }
 
 export function validateOpenGridOpenConnectHolderParameters(
   value: unknown,
 ): OpenGridOpenConnectHolderValidation {
   if (!isRecord(value)) return { valid: false, issues: [issue('parameters')] }
-  const keyIssues = keyIssuesFor(value)
+  const snapshot = withLegacyFrontOpening(value)
+  const keyIssues = keyIssuesFor(snapshot)
   if (keyIssues.length > 0) return { valid: false, issues: keyIssues }
-  const fieldIssues = fieldIssuesFor(value)
+  const fieldIssues = fieldIssuesFor(snapshot)
   if (fieldIssues.length > 0) return { valid: false, issues: fieldIssues }
 
-  const parameters = { ...value } as OpenGridOpenConnectHolderParameters
+  const parameters = { ...snapshot } as OpenGridOpenConnectHolderParameters
   const layoutIssues = layoutIssuesFor(parameters)
   if (layoutIssues.length > 0) return { valid: false, issues: layoutIssues }
   return { valid: true, value: parameters }
@@ -601,6 +767,17 @@ function shapeTokenFor(
   return `${parameters.compartmentShape}-w${parameters.compartmentWidth}-d${parameters.compartmentDepth}`
 }
 
+// Width and margin change the geometry only while the opening is enabled.
+function frontOpeningTokensFor(
+  parameters: OpenGridOpenConnectHolderParameters,
+): string[] {
+  if (!parameters.frontOpeningEnabled) return []
+  return [
+    `fow${parameters.frontOpeningWidth}`,
+    `fob${parameters.frontOpeningBottomMargin}`,
+  ]
+}
+
 function fileStem(parameters: OpenGridOpenConnectHolderParameters): string {
   return [
     'opengrid-openconnect-holder',
@@ -615,6 +792,7 @@ function fileStem(parameters: OpenGridOpenConnectHolderParameters): string {
     `a${parameters.tiltAngle}`,
     `oh${parameters.openConnectHorizontalAlignment}`,
     `ov${parameters.openConnectVerticalAlignment}`,
+    ...frontOpeningTokensFor(parameters),
   ].join('-')
 }
 

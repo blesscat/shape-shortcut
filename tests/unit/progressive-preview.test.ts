@@ -428,6 +428,19 @@ describe('additional component shapes', () => {
     expect(tilted.bounds.max[1]).toBeGreaterThan(minimum.bounds.max[1] + 5)
   })
 
+  it('previews an opened holder like the closed one, omitting the opening', () => {
+    const base = { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
+    const closed = createSimplifiedMesh('opengrid-openconnect-holder', base)!
+    const opened = createSimplifiedMesh('opengrid-openconnect-holder', {
+      ...base,
+      frontOpeningEnabled: true,
+    })!
+    expect(opened.bounds).toEqual(closed.bounds)
+    expect(new Float32Array(opened.positions)).toEqual(
+      new Float32Array(closed.positions),
+    )
+  })
+
   it('centers asymmetric divider arms and retains empty quadrants', () => {
     const d = modelDefinitions.find((d) => d.id === 'opengrid-divider')!
     const p = {

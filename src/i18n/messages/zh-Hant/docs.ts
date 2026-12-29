@@ -103,7 +103,7 @@ export const messages = {
   'docs.wall.organizer.alt': 'OpenGrid OpenConnect 壁掛收納格預覽',
   'docs.wall.holder.title': 'OpenConnect 通用收納架',
   'docs.wall.holder.body':
-    '依物品尺寸做的壁掛口袋：格子大小、前傾角都能調，外寬也可補齊整格。列印時本體平整底面貼床、開口朝上。',
+    '依物品尺寸做的壁掛口袋：格子大小、前傾角都能調，外寬可補齊整格，也能加開前方開口。列印時本體平整底面貼床、開口朝上。',
   'docs.wall.holder.cta': '去玩通用收納架 →',
   'docs.wall.holder.alt': 'OpenGrid OpenConnect 壁掛通用收納架預覽',
   'docs.modelReference.title': '目前模型與系統',

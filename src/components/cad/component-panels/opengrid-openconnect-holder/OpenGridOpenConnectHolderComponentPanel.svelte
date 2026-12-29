@@ -7,8 +7,10 @@
   import HolderNumericField from './HolderNumericField.svelte'
   import {
     HOLDER_BODY_FIELD_KEYS,
+    HOLDER_FRONT_OPENING_FIELD_KEYS,
     HOLDER_SHAPE_OPTIONS,
     HOLDER_WIDTH_MODE_OPTIONS,
+    holderFrontOpeningEnabledForRawParameters,
     holderLayoutForRawParameters,
     holderShapeFieldKeysForRawParameters,
     holderShapeForRawParameters,
@@ -24,6 +26,9 @@
 
   let layout = $derived(holderLayoutForRawParameters(rawParameters))
   let widthMode = $derived(holderWidthModeForRawParameters(rawParameters))
+  let frontOpeningEnabled = $derived(
+    holderFrontOpeningEnabledForRawParameters(rawParameters),
+  )
   let widthModeDescriptionKey = $derived(
     HOLDER_WIDTH_MODE_OPTIONS.find((option) => option.value === widthMode)
       ?.descriptionKey ?? HOLDER_WIDTH_MODE_OPTIONS[0]!.descriptionKey,
@@ -32,6 +37,11 @@
   function handleShapeChange(event: Event): void {
     if (!(event.currentTarget instanceof HTMLSelectElement)) return
     onInputChange('compartmentShape', event.currentTarget.value)
+  }
+
+  function handleFrontOpeningChange(event: Event): void {
+    if (!(event.currentTarget instanceof HTMLInputElement)) return
+    onInputChange('frontOpeningEnabled', String(event.currentTarget.checked))
   }
 
   function handleWidthModeChange(event: Event): void {
@@ -160,6 +170,38 @@
     {onInputChange}
     fieldKey="tiltAngle"
   />
+
+  <fieldset
+    class="grid gap-3 rounded-lg border border-border-field p-3"
+    data-testid="opengrid-openconnect-holder-front-opening"
+  >
+    <label class="flex items-center gap-2">
+      <input
+        class="accent-primary"
+        type="checkbox"
+        aria-label={translate(locale, 'parameter.holderFrontOpeningEnabled')}
+        checked={frontOpeningEnabled}
+        onchange={handleFrontOpeningChange}
+      />
+      <span class="font-[650]">
+        {translate(locale, 'parameter.holderFrontOpeningEnabled')}
+      </span>
+    </label>
+    {#if frontOpeningEnabled}
+      <p class="m-0 text-sm leading-6 text-muted-foreground">
+        {translate(locale, 'parameter.holderFrontOpeningHelp')}
+      </p>
+      {#each HOLDER_FRONT_OPENING_FIELD_KEYS as fieldKey (fieldKey)}
+        <HolderNumericField
+          {locale}
+          {rawParameters}
+          {fieldErrors}
+          {onInputChange}
+          {fieldKey}
+        />
+      {/each}
+    {/if}
+  </fieldset>
 
   <OpenConnectSettings {locale} {rawParameters} {fieldErrors} {onInputChange}>
     <div

@@ -88,6 +88,11 @@ export const messages = {
   'parameter.holderForwardTilt': '開口前傾角',
   'parameter.holderForwardTiltHelp':
     '角度增加時，格子開口會朝使用者移動，背板仍垂直貼牆。',
+  'parameter.holderFrontOpeningEnabled': '前方開口',
+  'parameter.holderFrontOpeningWidth': '開口寬度',
+  'parameter.holderFrontOpeningBottomMargin': '開口下方保留高度',
+  'parameter.holderFrontOpeningHelp':
+    '從前牆頂緣向下切出一個置中的開口；多列時只切開最前排。開口兩側至少保留一個壁厚，並避開前方圓角。',
   'parameter.gridUnits': '標籤格數',
   'parameter.screwMode': '卡片模式',
   'parameter.screwHead': '頭型',

@@ -437,4 +437,25 @@ export const GEOMETRY_BASELINE_VARIANTS: readonly GeometryBaselineVariant[] = [
       solids: 1,
     },
   },
+  {
+    name: 'opengrid-openconnect-holder 3 x 2 front opening at a 20 degree tilt',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 3,
+      rowCount: 2,
+      compartmentWidth: 20,
+      compartmentDepth: 16,
+      compartmentHeight: 20,
+      tiltAngle: 20,
+      frontOpeningEnabled: true,
+      frontOpeningWidth: 30,
+      frontOpeningBottomMargin: 5,
+    },
+    build: {
+      volume: 20537.032746,
+      bounds: [-32.4, -35.6, 0, 32.4, 12.981933, 27.405858],
+      solids: 1,
+    },
+  },
 ]

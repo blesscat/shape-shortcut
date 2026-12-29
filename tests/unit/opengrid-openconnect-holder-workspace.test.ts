@@ -74,6 +74,9 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
       frontCornerRadius: '1.5',
       widthMode: 'tile-multiple',
       tiltAngle: '15',
+      frontOpeningEnabled: 'false',
+      frontOpeningWidth: '20',
+      frontOpeningBottomMargin: '10',
     })
     expect(parseHolder(raw)).toEqual({ valid: true, value })
     expect(
@@ -96,6 +99,55 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
       parseHolder({ ...rawFromParameters(holder()), [field]: value }),
     ).toMatchObject({ valid: false, field })
   })
+
+  it('round-trips an enabled front opening', () => {
+    const value = holder({
+      frontOpeningEnabled: true,
+      frontOpeningWidth: 24.5,
+      frontOpeningBottomMargin: 8,
+    })
+    const raw = rawFromParameters(value)
+    expect(raw).toMatchObject({
+      frontOpeningEnabled: 'true',
+      frontOpeningWidth: '24.5',
+      frontOpeningBottomMargin: '8',
+    })
+    expect(parseHolder(raw)).toEqual({ valid: true, value })
+  })
+
+  it('reads raw input without the opening keys as a disabled opening', () => {
+    const raw: Record<string, string> = rawFromParameters(holder())
+    delete raw.frontOpeningEnabled
+    delete raw.frontOpeningWidth
+    delete raw.frontOpeningBottomMargin
+    expect(parseHolder(raw)).toEqual({ valid: true, value: holder() })
+  })
+
+  it('writes the default, disabled opening for a Phase 1 snapshot', () => {
+    const phaseOne: Record<string, unknown> = { ...holder() }
+    delete phaseOne.frontOpeningEnabled
+    delete phaseOne.frontOpeningWidth
+    delete phaseOne.frontOpeningBottomMargin
+    expect(rawFromParameters(phaseOne as never)).toEqual(
+      rawFromParameters(holder()),
+    )
+  })
+
+  it.each([
+    ['frontOpeningEnabled', 'yes'],
+    ['frontOpeningWidth', ''],
+    ['frontOpeningWidth', '40'],
+    ['frontOpeningBottomMargin', '39.5'],
+  ])(
+    'rejects an enabled opening with %s = %j on its own field',
+    (field, value) => {
+      const raw = rawFromParameters(holder({ frontOpeningEnabled: true }))
+      expect(parseHolder({ ...raw, [field]: value })).toMatchObject({
+        valid: false,
+        field,
+      })
+    },
+  )
 
   it('rejects a radius the walls cannot hold on the radius field', () => {
     expect(
@@ -164,6 +216,33 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
     expect(storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)).toContain(
       'opengrid-openconnect-holder',
     )
+    restored.dispose()
+  })
+
+  it('restores a saved Phase 1 snapshot with the opening disabled', () => {
+    const storage = createMemoryStorage()
+    const saved = holder({ compartmentShape: 'circle', tiltAngle: 30 })
+    const store = createComponentParameterStore({
+      storage,
+      systemContext: 'wall',
+    })
+    expect(store.set('opengrid-openconnect-holder', saved)).toBe(true)
+    store.dispose()
+
+    // Strip the Phase 2 keys from the stored entry, as Phase 1 wrote it.
+    const stored = storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)!
+    const phaseOne = stored.replace(
+      /,"frontOpeningEnabled":false,"frontOpeningWidth":20,"frontOpeningBottomMargin":10/,
+      '',
+    )
+    expect(phaseOne).not.toContain('frontOpening')
+    storage.setItem(COMPONENT_PARAMETER_STORAGE_KEY, phaseOne)
+
+    const restored = createComponentParameterStore({
+      storage,
+      systemContext: 'wall',
+    })
+    expect(restored.get('opengrid-openconnect-holder')).toEqual(saved)
     restored.dispose()
   })
 })

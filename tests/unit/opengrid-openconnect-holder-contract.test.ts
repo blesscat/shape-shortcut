@@ -45,6 +45,9 @@ describe('OpenGrid OpenConnect holder contract', () => {
       frontCornerRadius: 2.5,
       widthMode: 'minimum',
       tiltAngle: 0,
+      frontOpeningEnabled: false,
+      frontOpeningWidth: 20,
+      frontOpeningBottomMargin: 10,
       openConnectHorizontalAlignment: 'center',
       openConnectVerticalAlignment: 'top',
     })

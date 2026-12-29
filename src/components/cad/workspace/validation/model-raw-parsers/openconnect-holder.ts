@@ -5,6 +5,7 @@ import {
   isOpenConnectVerticalAlignment,
 } from '../../../../../cad-contract/units/openconnect-alignment'
 import {
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
   OPENGRID_OPENCONNECT_HOLDER_SHAPES,
   OPENGRID_OPENCONNECT_HOLDER_WIDTH_MODES,
@@ -39,6 +40,16 @@ const DECIMAL_KEYS = [
   'frontCornerRadius',
   'tiltAngle',
 ] as const
+// Raw input saved before the front opening existed has none of these keys;
+// it reads as the default, disabled opening.
+const FRONT_OPENING_DECIMAL_KEYS = [
+  'frontOpeningWidth',
+  'frontOpeningBottomMargin',
+] as const
+const OPTIONAL_KEYS: readonly ModelParameterKey[] = [
+  'frontOpeningEnabled',
+  ...FRONT_OPENING_DECIMAL_KEYS,
+]
 
 function invalid(field: ModelParameterKey): ParseResult {
   return { valid: false, messageId: 'validation.invalid', field }
@@ -62,7 +73,7 @@ export function parseOpenGridOpenConnectHolderRawParameters(
   raw: RawParameters,
 ): ParseResult {
   const missingField = OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS.find(
-    (field) => raw[field] === undefined,
+    (field) => !OPTIONAL_KEYS.includes(field) && raw[field] === undefined,
   )
   if (missingField) return invalid(missingField)
 
@@ -76,6 +87,19 @@ export function parseOpenGridOpenConnectHolderRawParameters(
     const parsed = parseFiniteDecimalInput(raw[field] ?? '')
     if (parsed === null) return invalid(field)
     numbers[field] = parsed
+  }
+  const defaults = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS
+  for (const field of FRONT_OPENING_DECIMAL_KEYS) {
+    const parsed = parseFiniteDecimalInput(
+      raw[field] ?? String(defaults[field]),
+    )
+    if (parsed === null) return invalid(field)
+    numbers[field] = parsed
+  }
+  const frontOpeningRaw =
+    raw.frontOpeningEnabled ?? String(defaults.frontOpeningEnabled)
+  if (frontOpeningRaw !== 'true' && frontOpeningRaw !== 'false') {
+    return invalid('frontOpeningEnabled')
   }
 
   const {
@@ -97,6 +121,7 @@ export function parseOpenGridOpenConnectHolderRawParameters(
     ...numbers,
     compartmentShape,
     widthMode,
+    frontOpeningEnabled: frontOpeningRaw === 'true',
     openConnectHorizontalAlignment,
     openConnectVerticalAlignment,
   } as OpenGridOpenConnectHolderParameters

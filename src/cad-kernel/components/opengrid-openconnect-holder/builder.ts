@@ -11,10 +11,12 @@ import {
   type Solid,
 } from 'replicad'
 import {
+  openGridOpenConnectHolderFrontOpeningFor,
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderSlotOriginsFor,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   validateOpenGridOpenConnectHolderParameters,
+  type OpenGridOpenConnectHolderFrontOpening,
   type OpenGridOpenConnectHolderLayout,
   type OpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderPoint2D,
@@ -51,6 +53,8 @@ const POST_COMPARTMENT_BUILD_STEPS = 6
 // no zero-thickness skin is left behind.
 const COMPARTMENT_TOP_OVERLAP = 0.02
 const COMPARTMENT_BOTTOM_OVERLAP = 0.02
+// The front-opening cutter overruns the front face and the opening plane.
+const FRONT_OPENING_OVERLAP = 0.02
 const EDGE_COORDINATE_TOLERANCE = 0.02
 
 function edgePointTuple(point: {
@@ -208,6 +212,33 @@ export function createOpenGridOpenConnectHolderOwnedCompartmentCutters(
   }
 }
 
+function makeFrontOpeningCutter(
+  opening: OpenGridOpenConnectHolderFrontOpening,
+): Shape3D {
+  return makeBox(
+    [opening.min[0], opening.min[1] - FRONT_OPENING_OVERLAP, opening.min[2]],
+    [opening.max[0], opening.max[1], opening.max[2] + FRONT_OPENING_OVERLAP],
+  )
+}
+
+/**
+ * Cuts the optional front opening in the flat frame, before the tilt, so it
+ * stays a plain notch in the front wall at every angle.
+ */
+function cutFrontOpening(
+  current: Shape3D,
+  opening: OpenGridOpenConnectHolderFrontOpening,
+  context: OpenGridOpenConnectHolderBuildContext,
+): Promise<Shape3D> {
+  return openConnectWallBodyCutInBatches(
+    current,
+    [opening],
+    1,
+    (batch) => batch.map(makeFrontOpeningCutter),
+    context,
+  )
+}
+
 function makeRearPlate(layout: OpenGridOpenConnectHolderLayout): Shape3D {
   return makeBox(
     [-layout.rearInterfaceWidth / 2, 0, 0],
@@ -230,10 +261,13 @@ export async function buildOpenGridOpenConnectHolder(
   const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
   openConnectWallBodyAssertGenerationCurrent(context)
 
+  const frontOpening = openGridOpenConnectHolderFrontOpeningFor(normalized)
   const compartmentBatches = Math.ceil(
     layout.compartmentCenters.length / COMPARTMENT_BOOLEAN_BATCH_SIZE,
   )
-  const totalSteps = compartmentBatches + POST_COMPARTMENT_BUILD_STEPS
+  const frontOpeningSteps = frontOpening ? 1 : 0
+  const totalSteps =
+    compartmentBatches + frontOpeningSteps + POST_COMPARTMENT_BUILD_STEPS
   let completed = 0
   const advance = (steps: number): void => {
     completed += steps
@@ -262,6 +296,11 @@ export async function buildOpenGridOpenConnectHolder(
       context,
     )
     advance(compartmentBatches)
+
+    if (frontOpening) {
+      current = await cutFrontOpening(current, frontOpening, context)
+      advance(frontOpeningSteps)
+    }
 
     current = openConnectWallBodyPlaceInInstalledCoordinates(
       current,
