@@ -401,7 +401,7 @@ The catalog MUST block every download for `part=assembly` through `exportBlocked
 #### Scenario: Names follow geometry
 
 - **WHEN** names are generated
-- **THEN** backplate names MUST carry `cols`, `rows`, `wallThickness`, and `openConnectDirection`
+- **THEN** backplate names MUST carry `cols`, `rows`, `wallThickness`, `clearance` (the detent bump height is `c + 0.15`), and `openConnectDirection`
 - **AND** housing names MUST carry `cols`, `rows`, `depth`, `wallThickness`, `clearance`, `tiltAngle`, `topSurface`, and the entry side (`left` only for `openConnectDirection=left`, otherwise `right`)
 - **AND** bin names MUST carry `cols`, `rows`, `depth`, `wallThickness`, `clearance`, and `topSurface`
 
@@ -409,7 +409,7 @@ The catalog MUST block every download for `part=assembly` through `exportBlocked
 
 - **WHEN** two snapshots differ only in `assemblyPose`, or only in `tiltAngle` for the bin
 - **THEN** their file names for that part MUST be identical
-- **AND** when they differ in `clearance` the housing and bin names MUST differ
+- **AND** when they differ in `clearance` the backplate, housing, and bin names MUST differ
 
 ### Requirement: Quality gate on every generated part
 

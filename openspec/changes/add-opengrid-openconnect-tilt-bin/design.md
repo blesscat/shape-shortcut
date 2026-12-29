@@ -185,7 +185,7 @@ Arc height check: `zP + 10·sin θm = 7.5 + 6.43 = 13.93` vs ceiling `H − tt` 
 
 Coordinates `(u, z_h)` as in D1; `λ` is the distance from the bin's rear face and `ζ` the height above the bin bottom. The pivot pin P1 is the **front** pin, at `λ = a₁ = 14`. The stop pin P2 is the **rear** pin, at `λ = a₁ − d = 4`, so it sits `d = 10` behind the pivot. Both pins are at height `hp` above the bin bottom and `zP` above the housing bottom.
 
-Amendment record. As first written, D6 put P2 in front of P1: P1 at `λ = 4` and P2 at `λ = 14`. With the tilt map below, a nose-down tilt lowers a pin in front of the pivot. At full slide P2 would sit at `u = Dh + 6`, outside the housing, so no arc could stop it, and the tooth would catch P2 before P1 reached the pocket. The Hub approved Option A on 2026-12-29: swap the pins, and add a rear-top relief ramp to the bin so the longer pivot offset still clears the ceiling. The decision record is `.orca/handoffs/openconnect-tilt-bin/pr-a/blocker-tilt-stop.md`. The bin's two pin stations are still `λ = 4` and `14`; only their roles change.
+Amendment record. As first written, D6 put P2 in front of P1: P1 at `λ = 4` and P2 at `λ = 14`. With the tilt map below, a nose-down tilt lowers a pin in front of the pivot. At full slide P2 would sit at `u = Dh + 6`, outside the housing, so no arc could stop it, and the tooth would catch P2 before P1 reached the pocket. The Hub approved Option A on 2026-12-29: swap the pins, and add a rear-top relief ramp to the bin so the longer pivot offset still clears the ceiling. The decision and the sweep behind it are recorded in PR A (#227); this section is the full record in the repository. The bin's two pin stations are still `λ = 4` and `14`; only their roles change.
 
 - **Closed** (`s = 0`, `θ = 0`):
   - P1 is at `u = c + a₁ = 14.3` and P2 at `u = c + a₁ − d = 4.3`.
@@ -318,7 +318,7 @@ Catalog entry as `game-box` (`src/features/cad/model-catalog/components/game-box
 
 ### D13. DFM surprises (recorded, none silently resolved)
 
-- **S1 — the slot asset itself has horizontal roofs.** Three faces per slot (7.4 × 0.8, 9.0 × 0.7, a 0.2 × 0.7 cylinder sliver at `n_z = −0.798`) overhang even in the proven upright attitude. The backplate cannot be called zero-overhang; the spec names the exception. First print checklist item.
+- **S1 — the slot asset itself has horizontal roofs.** Three faces per slot (7.4 × 0.8, 9.0 × 0.7, a 0.2 × 0.7 cylinder sliver at `n_z = −0.798`) overhang even in the proven upright attitude. On the built backplate the gate registers only the two roofs per slot in every direction (the sliver does not appear there); the exception still admits a sliver within its bound, and the worker test pins two faces per slot. The backplate cannot be called zero-overhang; the spec names the exception. First print checklist item.
 - **S2 — a 45° rail flank sits exactly on the limit** (`n_z = −0.7071`), and the owner said "45°". The spec locks 50° from the plate normal (`−0.643`). Needs owner OK (Q1).
 - **S3 — left and right directions force a mirrored housing.** The rail's entry end must lie on the bed in the P2 print; for `left` this is the opposite end, so the housing groove, relief, and detent are mirrored for `left`. Adds a part variant and a file-name tag.
 - **S4 — lateral retention is not free.** A horizontal slide has no gravity retention and the through-slot leaves no tip surface; the cone detents are sub-1.5 mm features at the FDM resolution limit, unverified.
