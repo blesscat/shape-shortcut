@@ -1,3 +1,4 @@
+export * from './openconnect-wall-body'
 export * from './opengrid-openconnect-tissue-box'
 export {
   OPENGRID_CONFIGURATION,
