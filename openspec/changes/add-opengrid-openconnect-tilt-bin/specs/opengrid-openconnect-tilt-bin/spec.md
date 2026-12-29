@@ -49,7 +49,7 @@ After range validation the component MUST reject, with an error attributed to a 
 
 #### Scenario: Inequalities
 
-- **WHEN** `H = 28·rows`, top thickness `tt = t` for `flat` and `4.0` for `opengrid-lite`, `Hi = H − t − tt`, `Hb = Hi − 4c`, `hb = Hb − 4.5`, `a₁ = 4`, and `R(θ) = a₁ sin θ − hb (1 − cos θ)`
+- **WHEN** `H = 28·rows`, top thickness `tt = t` for `flat` and `4.0` for `opengrid-lite`, `Hi = H − t − tt`, `Hb = Hi − 4c`, `hb = Hb − 4.5`, pivot offset `a₁ = 14`, rear-top ramp drop `r = 2.5` over `L_r = 14`, and `R(θ) = max(a₁ sin θ − (hb − r)(1 − cos θ) − r, (a₁ − L_r) sin θ − hb (1 − cos θ))`
 - **THEN** the ceiling margin `2c − max R(θ)` over `θ ∈ [0, tiltAngle]` MUST be at least 0.10 mm
 - **AND** the wall behind the track `t − 1.2` MUST be at least 0.8 mm and the slide travel `S = depth − 4 − a₁` MUST be non-negative
 - **AND** the arc top `zP + 10·sin(tiltAngle)` with `zP = t + 2c + 4.5` MUST be at most `Hi + t − 2c`
@@ -60,7 +60,7 @@ After range validation the component MUST reject, with an error attributed to a 
 
 - **WHEN** the validator is run over `clearance ∈ {0.15 … 0.6}`, `wallThickness ∈ {2.0, 2.4, 3.0}`, `tiltAngle ∈ {30 … 45}`, both top surfaces, and `rows ∈ {2, 3}`
 - **THEN** every combination MUST be accepted
-- **AND** the minimum ceiling margin MUST be at least 0.10 mm (measured 0.118 mm) and the minimum gable-to-track separation at least 2.0 mm (measured 2.08 mm)
+- **AND** the minimum ceiling margin MUST be at least 0.10 mm (measured 0.30 mm, `max R(θ) = 0`) and the minimum gable-to-track separation at least 2.0 mm (measured 2.08 mm)
 
 #### Scenario: A failing inequality is attributed
 
@@ -81,7 +81,7 @@ After range validation the component MUST reject, with an error attributed to a 
 
 - **WHEN** the assembly is posed
 - **THEN** `closed` MUST be slide `s = 0` and tilt `θ = 0`
-- **AND** `slid` MUST be `s = S = depth − 4 − a₁` and `θ = 0`
+- **AND** `slid` MUST be `s = S = depth − 4 − a₁ = depth − 18` and `θ = 0`
 - **AND** `tilted` MUST be `s = S` and `θ = tiltAngle`, rotating about the pivot-pin axis with the bin's open top turning toward the user
 
 #### Scenario: Pose does not leak into single parts
@@ -268,13 +268,16 @@ Each housing side wall MUST carry a V-section guide track on its inner face cont
 
 - **WHEN** the housing is built
 - **THEN** the track MUST have a 1.0 mm flat bottom, 1.2 mm depth, and 50° flank half-angle from the depth axis, at height `zP = t + 2c + 4.5`
-- **AND** the pivot pocket MUST be at depth `u = D + c − 4` from the interior back face and the stop arc of radius 10 mm centred on it MUST sweep 0° to `tiltAngle`
+- **AND** the straight track MUST run from a rear end centred on the stop pin's closed axis at `u = c + 4` to the open front face
+- **AND** the pivot pocket MUST be at depth `u = D + c − 4` from the interior back face and the stop arc of radius 10 mm centred on it MUST rise from the point 10 mm behind the pocket, sweeping 0° to `tiltAngle` up and toward the front, and end in a cap at the stop pin's position at `tiltAngle`
 - **AND** the wall behind the track MUST be at least 0.8 mm (1.2 mm at the default)
 
 #### Scenario: Tooth and detent
 
 - **WHEN** the housing is built
-- **THEN** the lift-over tooth MUST be 0.45 mm high with 40° ramps near the front exit and the closed detent 0.2 mm high with 40° ramps near the closed end
+- **THEN** the lift-over tooth MUST be 0.45 mm high with 40° ramps on the lower flank, its rear foot 1.7 mm in front of the pivot pocket, between the pocket and the front exit
+- **AND** the closed detent MUST be 0.2 mm high with 40° ramps on the lower flank, its rear foot 1.7 mm in front of the stop pin's closed axis
+- **AND** the stop pin MUST NOT reach the tooth while the pivot pin travels to the pocket
 
 #### Scenario: Floor relief clears the tilted bin
 
@@ -288,8 +291,14 @@ The bin MUST be an open-top box with four cone-frustum guide pins on its outer s
 #### Scenario: Pins
 
 - **WHEN** the default bin is built
-- **THEN** four pins MUST exist at 4 mm (pivot) and 14 mm (stop) from the rear face and 4.5 mm above the bottom, one pair per side face
-- **AND** each pin MUST have base diameter 3.4 mm, height `1.2 − c`, half-angle 50° from its axis, underside `n_z = −0.643`, and an inboard thickening to 2.0 mm
+- **THEN** four pins MUST exist at 14 mm (pivot, the front pin) and 4 mm (stop, the rear pin) from the rear face and 4.5 mm above the bottom, one pair per side face
+- **AND** each pin MUST have base diameter 3.4 mm, height 1.2 mm from the bin face (centred, its tip stops `c` short of the track bottom), half-angle 50° from its axis, underside `n_z = −0.643`, and an inboard thickening to 2.0 mm
+
+#### Scenario: Rear-top relief ramp
+
+- **WHEN** the bin is built
+- **THEN** its top edge MUST drop 2.5 mm at the rear face and rise linearly to the full height `Hb` 14 mm from the rear face
+- **AND** every ramp face MUST face up in the print frame (`n_z > 0`)
 
 #### Scenario: Scoop is on the bin only
 
@@ -341,7 +350,7 @@ The quality gate MUST allow exactly two named exceptions and report their faces 
 
 ### Requirement: Slide and tilt without collision
 
-The bin MUST slide forward on its pivot pins by up to `S = depth − 4 − a₁` and then rotate nose-down about the pivot-pin axis, stopped by the stop pins at `tiltAngle`. All three poses MUST be collision free for the full depth range.
+The bin MUST slide forward on its pins by up to `S = depth − 4 − a₁` and then rotate nose-down about the pivot-pin axis, stopped by the stop pins, which sit behind the pivot pins and rise along the stop arc to its end at `tiltAngle`. All three poses MUST be collision free for the full depth range.
 
 #### Scenario: Zero overlap in all poses
 
@@ -353,7 +362,12 @@ The bin MUST slide forward on its pivot pins by up to `S = depth − 4 − a₁`
 
 - **WHEN** the rear-top corner rise `R(θ)` is evaluated for `depth ∈ {40, 60, 80, 100}`
 - **THEN** the maximum rise MUST be identical for all depths
-- **AND** at the defaults it MUST be 0.182 mm for `opengrid-lite` and 0.175 mm for `flat`, leaving 0.418 mm and 0.425 mm of the 0.6 mm gap
+- **AND** at the defaults it MUST be 0 mm for both top surfaces, leaving the full 0.6 mm gap
+
+#### Scenario: Stop pin engages the arc end
+
+- **WHEN** the bin is tilted to `tiltAngle`
+- **THEN** the stop pin axis MUST be at `(u, z_h) = (D + c − 4 − 10 cos θm, zP + 10 sin θm)`, the centre of the stop arc's end cap, inside the housing side wall
 
 #### Scenario: Floor stays clear
 
@@ -366,9 +380,9 @@ The workspace MUST disclose the tilted swing envelope from the drop and reach fo
 
 #### Scenario: Readout matches the formulas
 
-- **WHEN** `drop = (D − a₁)·sin θm + 4.5·cos θm − zP` and `reach = (D − a₁)·cos θm + hb·sin θm − 4` are evaluated for `tiltAngle=40`, `topSurface=opengrid-lite`, `depth ∈ {40, 60, 80, 100}`
-- **THEN** the drop MUST read 19.1, 31.9, 44.8, 57.7 mm and the reach 51.8, 67.1, 82.4, 97.8 mm to one decimal
-- **AND** for `flat` at `depth=60` the reach MUST read 68.1 mm
+- **WHEN** `drop = (D − a₁)·sin θm + 4.5·cos θm − zP` and `reach = (D − a₁)·cos θm + hb·sin θm − 4` are evaluated with `a₁ = 14` for `tiltAngle=40`, `topSurface=opengrid-lite`, `depth ∈ {40, 60, 80, 100}`
+- **THEN** the drop MUST read 12.7, 25.5, 38.4, 51.2 mm and the reach 44.1, 59.5, 74.8, 90.1 mm to one decimal
+- **AND** for `flat` at `depth=60` the reach MUST read 60.5 mm
 
 #### Scenario: Occupancy is unchanged
 

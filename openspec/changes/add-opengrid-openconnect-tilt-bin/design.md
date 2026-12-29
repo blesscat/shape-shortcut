@@ -43,10 +43,11 @@ Housing-depth coordinate `u`: distance outward (toward the user) from the housin
 | `e`                    | bin bottom height above floor top                    | `2c`                                                      |
 | `Dh`                   | interior depth                                       | `D + c` (rear gap `c`, bin front flush with housing)      |
 | `housingDepth`         | outer depth of housing                               | `t + Dh = t + c + D`                                      |
-| `a₁`, `hp`, `d`, `m_f` | pivot pin offset, pin height, stop-pin spacing, front material | 4, 4.5, 10, 4                                   |
-| `p`                    | track depth                                          | 1.2 (pin height from bin face `1.2 − c`)                  |
+| `a₁`, `hp`, `d`, `m_f` | pivot pin offset from the bin rear, pin height, stop-pin spacing behind the pivot, front material | 14, 4.5, 10, 4 |
+| `r`, `L_r`             | bin rear-top relief ramp: drop at the rear face, length | 2.5, 14 (`L_r = a₁`)                                  |
+| `p`                    | track depth                                          | 1.2 (pin projection from the bin face also 1.2; see D6)   |
 | `θm` (`tiltAngle`)     | tilt stop                                            | 30–45, default 40                                         |
-| `S`                    | slide travel                                         | `D − m_f − a₁ = D − 8`                                    |
+| `S`                    | slide travel                                         | `D − m_f − a₁ = D − 18`                                   |
 | `zP`                   | pin axis height above housing bottom                 | `t + e + hp = t + 2c + 4.5`                               |
 | `hb`                   | top-edge height above pin axis                       | `Hb − hp`                                                 |
 | `n`, `h`, `α`          | rail neck, height, flank angle from plate normal      | 6.0, 2.0, 50°                                             |
@@ -170,11 +171,11 @@ Depths that waste least: `D = 55` (strip 1.7) and `D = 85` (strip 3.7); this is 
 
 **Interior height (derived).** `Hi = H − t − tt`, `Hb = Hi − 4c`:
 
-| `rows` | `topSurface`    | `Hi`  | `Hb` (c = 0.3) | `hb = Hb − 4.5` | max rear-top rise | ceiling clearance (of `2c = 0.6`) |
-| ------ | --------------- | ----- | -------------- | --------------- | ----------------- | --------------------------------- |
-| 2      | `flat`          | 51.2  | 50.0           | 45.5            | 0.175             | 0.425                             |
-| 2      | `opengrid-lite` | 49.6  | 48.4           | 43.9            | 0.182             | 0.418                             |
-| 3      | `opengrid-lite` | 77.6  | 76.4           | 71.9            | 0.111             | 0.489                             |
+| `rows` | `topSurface`    | `Hi`  | `Hb` (c = 0.3) | `hb = Hb − 4.5` | max top-edge rise (with the D6 ramp) | ceiling clearance (of `2c = 0.6`) |
+| ------ | --------------- | ----- | -------------- | --------------- | ------------------------------------ | --------------------------------- |
+| 2      | `flat`          | 51.2  | 50.0           | 45.5            | 0                                    | 0.6                               |
+| 2      | `opengrid-lite` | 49.6  | 48.4           | 43.9            | 0                                    | 0.6                               |
+| 3      | `opengrid-lite` | 77.6  | 76.4           | 71.9            | 0                                    | 0.6                               |
 
 Arc height check: `zP + 10·sin θm = 7.5 + 6.43 = 13.93` vs ceiling `H − tt` = 53.6 (flat) / 52.0 (Lite): 39.7 / 38.1 mm of headroom.
 
@@ -182,28 +183,81 @@ Arc height check: `zP + 10·sin θm = 7.5 + 6.43 = 13.93` vs ceiling `H − tt` 
 
 ### D6. Kinematics: closed, slid, tilted
 
-Coordinates `(u, z_h)` as in D1. Pivot pin P1 at `λ = a₁` from the bin rear, stop pin P2 at `a₁ + d`, both at height `hp` above the bin bottom, `zP` above the housing bottom.
+Coordinates `(u, z_h)` as in D1; `λ` is the distance from the bin's rear face and `ζ` the height above the bin bottom. The pivot pin P1 is the **front** pin, at `λ = a₁ = 14`. The stop pin P2 is the **rear** pin, at `λ = a₁ − d = 4`, so it sits `d = 10` behind the pivot. Both pins are at height `hp` above the bin bottom and `zP` above the housing bottom.
 
-- **Closed** (`s = 0`, `θ = 0`): P1 at `u = c + a₁ = 4.3`, P2 at `u = 14.3`; bin front flush with the housing front (`u = Dh`); bin bottom at `e = 2c` above the floor; closed detent bump 0.2 mm high, 40° ramps, near the closed end (the bin lifts 0.2 mm over it; `0.2 ≤ 2c − 0.05` for `c ≥ 0.125`).
-- **Slid** (`s = S = D − m_f − a₁`, `θ = 0`): P1 reaches the pivot pocket at `u = Dh − m_f`; the bin rear face is `m_f + a₁ = 8` mm inside the opening, so the bin is always held by its pins.
-- **Tilted** (`s = S`, `θ = θm`): the bin rotates nose-down about the P1 axis; a bin-frame point `(λ, ζ)` maps to `u = u_P + (λ − a₁)cos θ + (ζ − hp)sin θ`, `z_h = zP − (λ − a₁)sin θ + (ζ − hp)cos θ`, `u_P = Dh − m_f`. P2 follows the stop arc of radius `d` centred on P1: it rises `d·sin θ` and advances `d(1 − cos θ)`; at 40° that is 6.43 and 2.34 mm. The stop is self-loading (the load moment pushes P2 into the arc end).
+Amendment record. As first written, D6 put P2 in front of P1: P1 at `λ = 4` and P2 at `λ = 14`. With the tilt map below, a nose-down tilt lowers a pin in front of the pivot. At full slide P2 would sit at `u = Dh + 6`, outside the housing, so no arc could stop it, and the tooth would catch P2 before P1 reached the pocket. The Hub approved Option A on 2026-12-29: swap the pins, and add a rear-top relief ramp to the bin so the longer pivot offset still clears the ceiling. The decision record is `.orca/handoffs/openconnect-tilt-bin/pr-a/blocker-tilt-stop.md`. The bin's two pin stations are still `λ = 4` and `14`; only their roles change.
 
-Slide travel at defaults: `S = 32, 52, 72, 92` for `D = 40, 60, 80, 100`.
+- **Closed** (`s = 0`, `θ = 0`):
+  - P1 is at `u = c + a₁ = 14.3` and P2 at `u = c + a₁ − d = 4.3`.
+  - The bin front is flush with the housing front (`u = Dh`), and the bin bottom is `e = 2c` above the floor.
+  - Each track has a closed detent on its lower flank: a 0.2 mm bump with 40° ramps. Its rear foot is 1.7 mm (the pin base radius) in front of P2's closed axis. Only P2 crosses it, so opening lifts the bin 0.2 mm once. `0.2 ≤ 2c − 0.05` holds for `c ≥ 0.125`.
+- **Slid** (`s = S = D − m_f − a₁ = D − 18`, `θ = 0`):
+  - P1 reaches the pivot pocket at `u_P = Dh − m_f`. The pocket is the straight-track station directly behind the lift-over tooth.
+  - P2 is at `u_P − d`, the root of the stop arc.
+  - The bin rear face is `m_f + a₁ = 18` mm inside the opening, so the bin is always held by both pins.
+- **Tilted** (`s = S`, `θ = θm`): the bin rotates nose-down about the P1 axis.
+  - A bin-frame point `(λ, ζ)` maps to `u = u_P + (λ − a₁)cos θ + (ζ − hp)sin θ` and `z_h = zP − (λ − a₁)sin θ + (ζ − hp)cos θ`, with `u_P = Dh − m_f`.
+  - P2 (`λ − a₁ = −d`) moves to `(u_P − d cos θ, zP + d sin θ)`. It rises `d·sin θ` and advances `d(1 − cos θ)` along the stop arc of radius `d` centred on P1; at 40° that is 6.43 and 2.34 mm.
+  - The stop is self-loading: the bin and its load sit in front of P1, and their moment pushes P2 up and forward into the arc end.
 
-**Ceiling clearance is depth independent (proof).** Rear-top corner rise `R(θ) = a₁ sin θ − hb (1 − cos θ)` contains no `D`, and the corner has left the housing by `θ ≈ 8°` (`hb sin θ − a₁ cos θ ≥ m_f`) where `R` is already negative. Swept over `c ∈ {0.15 … 0.6}`, `t ∈ {2.0, 2.4, 3.0}`, `θm ∈ {30 … 45}`, both tops, and `rows ∈ {2, 3}`, the minimum ceiling clearance is **0.118 mm** at `c = 0.15` (Lite, `t = 3.0`), above the 0.10 mm margin used in the spec.
+Slide travel: `S = 22, 42, 62, 82` for `D = 40, 60, 80, 100`.
 
-**Floor.** The bottom face line crosses the floor plane about 0.92 mm behind the pivot at `θ = 40°`; the floor relief ends 2 mm behind the pivot (`u = Dh − m_f − 2`), so the tilted bin never meets the floor.
+**Track layout (derived).** Each side wall carries one V-track system, with the section of D7.
+- The straight track runs from a rear cap centred on P2's closed axis (`u = c + a₁ − d`) through the pivot pocket and the tooth to the open front face.
+- The rear cap's wall-face edge is at least 2.22 mm in front of the interior back face, so the track never reaches the back wall.
+- The stop arc branches upward from the straight track at `u_P − d`. It is the track section revolved about the P1 axis from 0° to `θm`, and it ends in a cap centred on P2's position at `θm`.
+- The lift-over tooth sits on the lower flank, 0.45 mm high, with 40° ramps and a 0.6 mm flat top. Its rear foot is at `u_P + 1.7`, so the tooth ends at `u_P + 3.37`, at least 0.63 mm behind the front face.
+- While sliding, P1 is always `d` ahead of P2. P1 reaches the pocket when P2 is still `d = 10` mm short of the tooth, so P2 never meets the tooth in normal use.
+- P1 passes the arc root on the way out. The front-heavy moment presses P1 onto the lower flank, so nothing steers it into the arc.
+
+**Removal sequence (amended for the swap; print-tuned, unverified).** Normal opening stops at the tilt stop: P1 cannot pass the tooth while the bin hangs on it. Intentional removal from full extension at `θ = 0`:
+1. Lift the bin front by about 3° (a nose-up rotation about P2) so that P1 rises over the tooth.
+2. Pull forward. P1 passes the tooth and leaves through the open track end at the front face, and the hand now carries the bin's front.
+3. When P2 reaches the tooth, lift the bin by the tooth height and pull it out. At that point only the rear 8 mm of the bin is under the ceiling, and the relief ramp keeps it at least 1.07 mm lower there.
+
+Closing is the reverse: P2 enters first, then both pins ride the tooth's front ramp. An accidental drop-out still needs a lift and a forward pull at the same time.
+
+**Ceiling clearance is depth independent (proof, with the ramp).**
+- The bin's top edge is lowered at the rear by an up-facing ramp: `ζ_top(λ) = Hb − r(1 − λ/L_r)` for `λ ≤ L_r`, and `Hb` in front of that, with `r = 2.5` and `L_r = a₁ = 14`.
+- A top-edge point's clearance at tilt `θ` is `2c + hb − (ζ_top(λ) − hp)cos θ + (λ − a₁)sin θ`. This is linear in `λ` along each edge segment, so its minimum lies at a vertex:
+  - At the ramp end `λ = L_r = a₁`, it is `2c + hb(1 − cos θ) ≥ 2c`.
+  - Every point in front of the pivot only descends.
+  - At the rear-top corner `λ = 0`, it is `2c + hb − (hb − r)cos θ − a₁ sin θ ≥ 2c + hb − √((hb − r)² + a₁²)`. This is at least `2c` whenever `hb ≥ (r² + a₁²)/(2r) = 40.45`.
+- The smallest `hb` in range is 42.1 (`rows = 2`, Lite, `t = 3.0`, `c = 0.6`), so the maximum top-edge rise is `R_max = 0` and the ceiling margin is the full `2c ≥ 0.30` mm. Neither result contains `D`.
+- The general rise used by the contract is the maximum, over these vertices, of `Δλ sin θ − h(1 − cos θ) − δ`. Here `(Δλ, h, δ) = (a₁, hb − r, r)` for the corner and `(a₁ − L_r, hb, 0)` for the ramp end.
+- Without the ramp, the corner of an `a₁ = 14` bin would rise 2.18 mm, more than the `2c` gap.
+- Swept with an independent 2D script (clipping the posed bin profile to the part still under the ceiling) over `D` 40–100 step 5, `c` 0.15–0.6 step 0.05, `t` 2.0–3.0 step 0.1, `θm` 30–45 step 1, both tops, and `rows` 2–3 (91 520 combinations): the minimum ceiling clearance is **0.300 mm** (`c = 0.15`), and no top-edge point ever rises above its closed height.
+- The alternative `a₁ = 12`, `d = 8`, with a 2 mm / 10 mm ramp, gives 0.254 mm. Its only advantage is a larger gable-to-track separation (3.49 against 2.08 mm), and both pass, so the Hub's preferred `a₁ = 14` stands.
+
+**Floor.** The pivot station and pin height are unchanged by the swap, so the floor analysis is unchanged:
+- The bottom face crosses the floor plane at most 1.56 mm behind the pivot (`c = 0.15`, `θ = 45°`), and 0.92 mm at the defaults.
+- The floor relief ends 2 mm behind the pivot (`u = Dh − m_f − 2`) and is cut through the floor across the interior width.
+- Swept: the bin bottom stays at least `2c` above the remaining floor over the whole tilt, and 0.436 mm at `θm = 45°`, `c = 0.15`.
+
+**Pin projection (corrected pre-existing value).**
+- The first draft gave the pins a height of `1.2 − c` from the bin face. Because the bin face sits `c` inside the wall face, a centred pin entered the track only `1.2 − 2c`: 0.90, 0.60, 0.30 and 0 mm at `c` = 0.15, 0.3, 0.45 and 0.6. At `c = 0.6` it did not engage at all. Found in PR A and corrected by a supervisor technical call, which the Hub confirmed.
+- The pin now projects 1.2 mm from the bin face. A centred pin enters the track `1.2 − c` (1.05–0.60 mm), and its tip stops `c` short of the track bottom.
+- Worst lateral shift (the bin pressed against one side wall, shift `c`):
+  - The near-side pin enters the full 1.2 mm. Its tip touches the track bottom with zero overlap, and its flank gap shrinks to 0.23 mm along the side view (0.148 mm normal to the flank).
+  - The far-side pin enters `1.2 − 2c`: 0.90, 0.60, 0.30 and 0 mm at `c` = 0.15, 0.3, 0.45 and 0.6.
+  - The two penetrations always sum to `2.4 − 2c ≥ 1.2` mm, so at least one side is always fully engaged. The near side alone still meets the stop-arc end. At `c = 0.6` the far side just reaches the wall face; this is a print item (task 3.2).
+  - A bounded alternative, scaling the track depth with `c` under `t − p ≥ 0.8`, gains nothing at `t = 2.0`, so it is not adopted.
+
+**Clearance in the nominal poses.** The poses centre every pin in its track.
+- The pin-to-flank gap is `0.23 + c·tan 50°` (0.41–0.95 mm), so the physical tilt stop engages up to `gap/d` later, at most 5.4° past `θm` at `c = 0.6`.
+- Swept to that physical stop angle, the ceiling and floor results above are unchanged.
+- The physical rest of the bin (on the floor or on the pins) and the tooth feel are print items (S4, task 3.2).
 
 **Keep-out disclosure (derived and measured).** Drop below the housing's outer bottom: `drop(θ) = (D − a₁)·sin θ + hp·cos θ − zP`. Reach in front of the housing front face: `reach(θ) = (D − a₁)·cos θ + hb·sin θ − m_f`. At `θ = 40°`, `t = 2.4`, `c = 0.3`:
 
 | `D` | drop | reach (`flat`) | reach (`opengrid-lite`) |
 | --- | ---- | -------------- | ----------------------- |
-| 40  | 19.1 | 52.8           | 51.8                    |
-| 60  | 31.9 | 68.1           | 67.1                    |
-| 80  | 44.8 | 83.5           | 82.4                    |
-| 100 | 57.7 | 98.8           | 97.8                    |
+| 40  | 12.7 | 45.2           | 44.1                    |
+| 60  | 25.5 | 60.5           | 59.5                    |
+| 80  | 38.4 | 75.8           | 74.8                    |
+| 100 | 51.2 | 91.1           | 90.1                    |
 
-The tilted bin hangs up to 58 mm below the housing and reaches up to 99 mm forward. The panel shows both numbers from the formulas; playground occupancy keeps the closed footprint and no warning blocks placement.
+The tilted bin hangs up to 52 mm below the housing and reaches up to 92 mm forward (`a₁ = 14`; the first draft's `a₁ = 4` gave 58 and 99 mm). The panel shows both numbers from the formulas; playground occupancy keeps the closed footprint and no warning blocks placement.
 
 ### D7. DFM tables per part
 
@@ -225,8 +279,8 @@ Housing (back face down):
 | Gable roof (−0.643), no flat ridge        | pass   |
 | Side-wall V-tracks, flank 50° from depth axis | `|n_z| ≤ 0.643` by the D2 lemma, pass |
 | Arc and pivot pocket                      | same lemma, pass |
-| Tooth and detent ramps (40° to the track axis) | `|n_z| ≤ sin 40° = 0.643`, pass |
-| Floor front relief                        | open at the sheet's free end, pass |
+| Tooth and detent ramps (40° to the track axis, on the lower flank) | rear ramps `n_z = −0.475`, front ramps positive, pass |
+| Floor front relief (through the floor, `u ≥ Dh − m_f − 2`) | open at the sheet's free end, cut face `n_z = +1`, pass |
 | Dimple roof (−0.643)                      | pass   |
 | Lite top, `opengrid-lite` only            | bridges ≤ 18.1 mm, **named exception `lite-cell` (S5)** |
 | Finger notch in the top wall              | none; the housing top wall is intact |
@@ -236,6 +290,7 @@ Bin (bottom down):
 | Feature                               | Result |
 | ------------------------------------- | ------ |
 | Walls, floor, scoop (cut from the free top edge, normals point up) | pass |
+| Rear-top relief ramp (2.5 mm over 14 mm, faces up, `n_z = +0.984`) | pass |
 | Pin frustums, half-angle 50° from the axis, underside −0.643 | pass |
 | Pin thickening to 2.0 mm, vertical    | pass   |
 
@@ -247,7 +302,7 @@ A new `quality.ts` in `src/cad-kernel/components/opengrid-openconnect-tilt-bin/`
 
 ### D9. Assembly poses and overlap tests
 
-`assembly` is the three builds plus rigid transforms into one compound (no boolean between parts), as `buildAssembly` (`src/cad-kernel/components/game-box/builder.ts:342-390`). The bin pose uses `openConnectWallBodyApplyOwnedTransforms` (`shared/openconnect-wall-body.ts:52-69`). The test matrix: `part=assembly`, `assemblyPose ∈ {closed, slid, tilted}`, `depth ∈ {40, 60, 80, 100}`, `cols × rows ∈ {2×2, 4×3}`, `clearance ∈ {0.15, 0.3, 0.6}`, `topSurface ∈ {flat, opengrid-lite}`, `openConnectDirection ∈ {down, left}` (left proves the mirrored housing); intermediate states `s ∈ {0, S/2, S}` at `θ = 0` and `θ ∈ {0, θm/2, θm}` at `s = S`; every pair of the three solids `< 0.001 mm³`; closed pose front flush within 0.01 mm; tilted ceiling clearance `≥ 2c − R_max − 0.05` measured as zero volume against a slab just below the ceiling.
+`assembly` is the three builds plus rigid transforms into one compound (no boolean between parts), as `buildAssembly` (`src/cad-kernel/components/game-box/builder.ts:342-390`). The bin pose uses `openConnectWallBodyApplyOwnedTransforms` (`shared/openconnect-wall-body.ts:52-69`). The test matrix: `part=assembly`, `assemblyPose ∈ {closed, slid, tilted}`, `depth ∈ {40, 60, 80, 100}`, `cols × rows ∈ {2×2, 4×3}`, `clearance ∈ {0.15, 0.3, 0.6}`, `topSurface ∈ {flat, opengrid-lite}`, `openConnectDirection ∈ {down, left}` (left proves the mirrored housing); intermediate states `s ∈ {0, S/2, S}` at `θ = 0` and `θ ∈ {0, θm/2, θm}` at `s = S`; every pair of the three solids `< 0.001 mm³`; closed pose front flush within 0.01 mm; tilted ceiling clearance `≥ 2c − R_max − 0.05 = 2c − 0.05` (`R_max = 0`, D6) measured as zero volume against a slab just below the ceiling.
 
 ### D10. Progressive preview plan
 
@@ -268,11 +323,12 @@ Catalog entry as `game-box` (`src/features/cad/model-catalog/components/game-box
 - **S3 — left and right directions force a mirrored housing.** The rail's entry end must lie on the bed in the P2 print; for `left` this is the opposite end, so the housing groove, relief, and detent are mirrored for `left`. Adds a part variant and a file-name tag.
 - **S4 — lateral retention is not free.** A horizontal slide has no gravity retention and the through-slot leaves no tip surface; the cone detents are sub-1.5 mm features at the FDM resolution limit, unverified.
 - **S5 — Lite cells are bridges.** Up to 18.1 mm (13.8, 18.1, 15.2 mm faces measured). Not zero-bridge; named exception.
-- **S6 — research inequalities do not hold over the owner's ranges.** `a₁ = 4` with the research's 0.2 mm ceiling margin fails below `c ≈ 0.19`; the spec uses a 0.10 mm margin (measured minimum 0.118). `t − p − c ≥ 0.9` fails at the 2.4 default for `c > 0.3` and at `t = 2.0`; replaced by `t − p ≥ 0.8`.
+- **S6 — research inequalities do not hold over the owner's ranges.** `a₁ = 4` with the research's 0.2 mm ceiling margin fails below `c ≈ 0.19`; the spec keeps a 0.10 mm margin, which the amended D6 (`a₁ = 14` with the rear-top ramp) exceeds everywhere (measured minimum 0.300). `t − p − c ≥ 0.9` fails at the 2.4 default for `c > 0.3` and at `t = 2.0`; replaced by `t − p ≥ 0.8`.
 - **S7 — `WallDisplayPlan` cannot rotate about the plate normal**, so the backplate wall display needs a small type extension (D11).
 - **S8 — the plate stands on a 3.2 mm edge** (up to 112 mm long); stability, warp, and first-layer squish are print-test items.
 - **S9 — Lite edge cells have a ledge.** The perimeter wall (`t`) is wider than the board's edge rail (1.5 mm), leaving a `t − 1.5` mm ledge (0.9 mm at the default) under edge cells.
-- **S10 — the keep-out is large:** up to 58 mm drop and 99 mm reach at `D = 100`, `θm = 40°`.
+- **S10 — the keep-out is large:** up to 51.2 mm drop and 91.1 mm reach at `D = 100`, `θm = 40°`.
+- **S11 — the first D6 draft put the stop pin in front of the pivot.** Found in PR A; the Hub approved Option A (swap the pins, `a₁ = 14`, P2 at `λ = 4`, 2.5 mm / 14 mm rear-top ramp). Slide travel drops by 10 mm and the keep-out shrinks; the bin loses the rear-top wedge volume.
 
 ## Risks / Trade-offs
 
