@@ -1,0 +1,27 @@
+# Cloud Run --no-build upload ignore file.
+# Keep only dist/, server.mjs, Procfile, and package.json (for Node runtime metadata).
+.git/
+.github/
+.vscode/
+.codex/
+.astro/
+.wrangler/
+.env*
+node_modules/
+src/
+tests/
+docs/
+openspec/
+scripts/
+vendor/
+public/
+playwright-report/
+test-results/
+coverage/
+*.local
+*.map
+*.d.ts
+*.tsbuildinfo
+.pnpm-store/
+.cache/
+.turbo/
