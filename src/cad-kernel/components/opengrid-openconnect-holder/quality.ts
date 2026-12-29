@@ -7,11 +7,13 @@ import {
 } from 'replicad'
 import {
   boundsForOpenGridOpenConnectHolder,
+  openGridOpenConnectHolderFrontOpeningFor,
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderSlotOriginsFor,
   openGridOpenConnectHolderSlotSkinFor,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   type ModelBounds,
+  type OpenGridOpenConnectHolderFrontOpening,
   type OpenGridOpenConnectHolderLayout,
   type OpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderPoint2D,
@@ -33,6 +35,26 @@ type FaceRecord = {
 
 type ProbeVolume = { actual: number; expected: number }
 
+/** What the gate compares a candidate against, derived once per check. */
+type HolderGateGeometry = {
+  parameters: OpenGridOpenConnectHolderParameters
+  layout: OpenGridOpenConnectHolderLayout
+  /** The front-opening cut, or null when the opening is disabled. */
+  opening: OpenGridOpenConnectHolderFrontOpening | null
+}
+
+/** Probe results for an enabled front opening, in the print frame. */
+export type OpenGridOpenConnectHolderFrontOpeningChecks = {
+  /** The front wall is open across the cut width above the bottom margin. */
+  cut: boolean
+  /** The front wall is solid across the cut width below the opening. */
+  bottomMargin: boolean
+  /** The front wall is solid just outside each edge of the cut. */
+  sideMargins: boolean
+  /** The wall behind the front row is solid across the cut width. */
+  rearRowsClosed: boolean
+}
+
 export type OpenGridOpenConnectHolderQualityReport = {
   passed: boolean
   failures: string[]
@@ -51,6 +73,8 @@ export type OpenGridOpenConnectHolderQualityReport = {
   outerWidth: number
   outerWidthIsTileMultiple: boolean
   printUndersideAtZero: boolean
+  /** Front-opening probe results, or null when the opening is disabled. */
+  frontOpening: OpenGridOpenConnectHolderFrontOpeningChecks | null
   /**
    * Measured outward normal of the plate's wall-facing face in the print
    * frame, or null when no such face is found. Compartments stand along +Z
@@ -73,6 +97,13 @@ const PROBE_HALF_SIZE = 0.2
 const SKIN_PROBE_HALF_SIZE = 0.12
 const SKIN_PROBE_INSET = 0.05
 const QUALITY_BATCH_SIZE = 16
+const FRONT_OPENING_PROBE_INSET = 0.05
+// Side-margin probes sit inside the 0.05 mm fillet clearance of each edge.
+const FRONT_OPENING_SIDE_PROBE_START = 0.01
+const FRONT_OPENING_SIDE_PROBE_END = 0.04
+// Tighter than geometry tolerance: a cut edge 0.01 mm short of a pocket side
+// leaves a full-height sliver of front face behind.
+const FRONT_OPENING_COVER_TOLERANCE = 1e-6
 // The wall face is cut by receptacles but still spans the plate width.
 const WALL_FACE_MIN_WIDTH_RATIO = 0.9
 // In print the wall face leans back by at most the maximum tilt, so its
@@ -227,6 +258,13 @@ function volumeInOwnedProbes(shape: Shape3D, probes: Shape3D[]): ProbeVolume {
   }
 }
 
+function isFilled(probe: ProbeVolume): boolean {
+  return (
+    probe.expected > 0 &&
+    probe.expected - probe.actual <= PROBE_VOLUME_TOLERANCE
+  )
+}
+
 function isMostlyFilled(probe: ProbeVolume): boolean {
   return probe.expected > 0 && probe.actual >= probe.expected * 0.9
 }
@@ -235,27 +273,70 @@ function isEmpty(probe: ProbeVolume): boolean {
   return probe.actual <= PROBE_VOLUME_TOLERANCE
 }
 
+function isFrontRowCenter(
+  center: OpenGridOpenConnectHolderPoint2D,
+  { parameters, layout }: HolderGateGeometry,
+): boolean {
+  const frontRowY =
+    -layout.bodyDepth +
+    parameters.wallThickness +
+    layout.compartmentEnvelope.y / 2
+  return closeEnough(center[1], frontRowY)
+}
+
+function envelopeFrontYFor(
+  center: OpenGridOpenConnectHolderPoint2D,
+  layout: OpenGridOpenConnectHolderLayout,
+): number {
+  return center[1] - layout.compartmentEnvelope.y / 2
+}
+
+/**
+ * Whether a face lies within a compartment's envelope. Its front edge may
+ * reach forward to `frontLimitY`, but the face must still reach into the
+ * envelope, which keeps faces of the front wall itself out.
+ */
 function recordFitsEnvelope(
   record: FaceRecord,
   center: OpenGridOpenConnectHolderPoint2D,
   layout: OpenGridOpenConnectHolderLayout,
+  frontLimitY: number,
 ): boolean {
   const halfX = layout.compartmentEnvelope.x / 2 + GEOMETRY_TOLERANCE
   const halfY = layout.compartmentEnvelope.y / 2 + GEOMETRY_TOLERANCE
+  const envelopeFrontY = envelopeFrontYFor(center, layout) - GEOMETRY_TOLERANCE
+  const reachesEnvelope = record.max[1] >= envelopeFrontY
   return (
     record.min[0] >= center[0] - halfX &&
     record.max[0] <= center[0] + halfX &&
-    record.min[1] >= center[1] - halfY &&
-    record.max[1] <= center[1] + halfY
+    record.min[1] >= frontLimitY - GEOMETRY_TOLERANCE &&
+    record.max[1] <= center[1] + halfY &&
+    reachesEnvelope
   )
+}
+
+/**
+ * How far forward a side face of this compartment may reach. A cut edge in
+ * the plane of a pocket side leaves one merged face that runs on through the
+ * front wall, so an opened front-row compartment's sides may reach the body
+ * front face. Every other compartment keeps its envelope.
+ */
+function sideFaceFrontLimitYFor(
+  center: OpenGridOpenConnectHolderPoint2D,
+  geometry: HolderGateGeometry,
+): number {
+  const envelopeFrontY = envelopeFrontYFor(center, geometry.layout)
+  if (!geometry.opening) return envelopeFrontY
+  if (!isFrontRowCenter(center, geometry)) return envelopeFrontY
+  return -geometry.layout.bodyDepth
 }
 
 function isCompartmentSide(
   record: FaceRecord,
-  parameters: OpenGridOpenConnectHolderParameters,
-  layout: OpenGridOpenConnectHolderLayout,
+  geometry: HolderGateGeometry,
   center: OpenGridOpenConnectHolderPoint2D,
 ): boolean {
+  const { parameters, layout } = geometry
   const expectation = SIDE_FACE_EXPECTATIONS[parameters.compartmentShape]
   if (record.surfaceType !== expectation.surfaceType) return false
   if (record.normal && Math.abs(record.normal[2]) > 0.01) return false
@@ -264,7 +345,8 @@ function isCompartmentSide(
       parameters.compartmentHeight - GEOMETRY_TOLERANCE &&
     record.min[2] >= parameters.bottomThickness - GEOMETRY_TOLERANCE &&
     record.max[2] >= layout.bodyThickness - GEOMETRY_TOLERANCE
-  return spansHeight && recordFitsEnvelope(record, center, layout)
+  const frontLimitY = sideFaceFrontLimitYFor(center, geometry)
+  return spansHeight && recordFitsEnvelope(record, center, layout, frontLimitY)
 }
 
 function isCompartmentFloor(
@@ -281,7 +363,12 @@ function isCompartmentFloor(
     record.max[0] >= center[0] &&
     record.min[1] <= center[1] &&
     record.max[1] >= center[1] &&
-    recordFitsEnvelope(record, center, layout)
+    recordFitsEnvelope(
+      record,
+      center,
+      layout,
+      envelopeFrontYFor(center, layout),
+    )
   )
 }
 
@@ -319,15 +406,39 @@ function floorProbeFor(
   )
 }
 
+/**
+ * Full-height side faces a compartment keeps. A front-row rectangle whose
+ * whole X extent lies inside the front opening loses its front face above
+ * the bottom margin; a curved side stays one face, held together by the band
+ * below the cut. Every other compartment keeps the Phase 1 count.
+ */
+function expectedSideCountFor(
+  center: OpenGridOpenConnectHolderPoint2D,
+  geometry: HolderGateGeometry,
+): number {
+  const { parameters, layout, opening } = geometry
+  const phaseOneCount =
+    SIDE_FACE_EXPECTATIONS[parameters.compartmentShape].count
+  if (!opening || parameters.compartmentShape !== 'rectangle') {
+    return phaseOneCount
+  }
+  if (!isFrontRowCenter(center, geometry)) return phaseOneCount
+  const halfX = layout.compartmentEnvelope.x / 2
+  const coversCompartment =
+    opening.min[0] <= center[0] - halfX + FRONT_OPENING_COVER_TOLERANCE &&
+    opening.max[0] >= center[0] + halfX - FRONT_OPENING_COVER_TOLERANCE
+  if (!coversCompartment) return phaseOneCount
+  return phaseOneCount - 1
+}
+
 async function inspectCompartments(
   shape: Shape3D,
-  parameters: OpenGridOpenConnectHolderParameters,
-  layout: OpenGridOpenConnectHolderLayout,
+  geometry: HolderGateGeometry,
   records: readonly FaceRecord[],
   failures: string[],
   context: OpenGridOpenConnectHolderQualityContext,
 ) {
-  const expectedSides = SIDE_FACE_EXPECTATIONS[parameters.compartmentShape]
+  const { parameters, layout } = geometry
   const expectsFloor = parameters.bottomThickness > 0
   const sideCounts: number[] = []
   let floorCount = 0
@@ -340,14 +451,14 @@ async function inspectCompartments(
     batch.forEach((center, offset) => {
       const index = start + offset
       const sides = records.filter((record) =>
-        isCompartmentSide(record, parameters, layout, center),
+        isCompartmentSide(record, geometry, center),
       ).length
       const floors = records.filter((record) =>
         isCompartmentFloor(record, parameters, layout, center),
       ).length
       sideCounts.push(sides)
       floorCount += floors
-      const sidesValid = sides === expectedSides.count
+      const sidesValid = sides === expectedSideCountFor(center, geometry)
       const floorsValid = floors === (expectsFloor ? 1 : 0)
       if (!sidesValid) failures.push(`compartment-side-count-${index}`)
       if (!floorsValid) failures.push(`compartment-floor-count-${index}`)
@@ -388,6 +499,85 @@ async function inspectCompartments(
     compartmentSideCounts: sideCounts,
     compartmentFloorCount: floorCount,
   }
+}
+
+type ProbeBox = {
+  min: OpenGridOpenConnectHolderPoint3D
+  max: OpenGridOpenConnectHolderPoint3D
+}
+
+function probeBox(
+  x: [number, number],
+  y: [number, number],
+  z: [number, number],
+): ProbeBox {
+  return { min: [x[0], y[0], z[0]], max: [x[1], y[1], z[1]] }
+}
+
+function probeVolumeFor(
+  shape: Shape3D,
+  boxes: readonly ProbeBox[],
+): ProbeVolume {
+  return volumeInOwnedProbes(
+    shape,
+    createOwnedShapes(boxes, (box) => makeBox(box.min, box.max)),
+  )
+}
+
+/**
+ * Probes the front wall across and beside an enabled opening, and the wall
+ * behind the front row across the cut width. The print frame equals the flat
+ * build frame for the body.
+ */
+function inspectFrontOpening(
+  shape: Shape3D,
+  { parameters, layout }: HolderGateGeometry,
+  opening: OpenGridOpenConnectHolderFrontOpening,
+  failures: string[],
+): OpenGridOpenConnectHolderFrontOpeningChecks {
+  const inset = FRONT_OPENING_PROBE_INSET
+  const wall = parameters.wallThickness
+  const cutX: [number, number] = [
+    opening.min[0] + inset,
+    opening.max[0] - inset,
+  ]
+  const frontWallY: [number, number] = [
+    -layout.bodyDepth + inset,
+    -layout.bodyDepth + wall - inset,
+  ]
+  const frontRowRearY = -layout.bodyDepth + wall + layout.compartmentEnvelope.y
+  const behindFrontRowY: [number, number] = [
+    frontRowRearY + inset,
+    frontRowRearY + wall - inset,
+  ]
+  const openZ: [number, number] = [
+    opening.min[2] + inset,
+    opening.max[2] - inset,
+  ]
+  const marginZ: [number, number] = [inset, opening.min[2] - inset]
+  const sideStart = opening.max[0] + FRONT_OPENING_SIDE_PROBE_START
+  const sideEnd = opening.max[0] + FRONT_OPENING_SIDE_PROBE_END
+
+  const checks: OpenGridOpenConnectHolderFrontOpeningChecks = {
+    cut: isEmpty(probeVolumeFor(shape, [probeBox(cutX, frontWallY, openZ)])),
+    bottomMargin: isFilled(
+      probeVolumeFor(shape, [probeBox(cutX, frontWallY, marginZ)]),
+    ),
+    sideMargins: isFilled(
+      probeVolumeFor(shape, [
+        probeBox([sideStart, sideEnd], frontWallY, openZ),
+        probeBox([-sideEnd, -sideStart], frontWallY, openZ),
+      ]),
+    ),
+    rearRowsClosed: isFilled(
+      probeVolumeFor(shape, [probeBox(cutX, behindFrontRowY, openZ)]),
+    ),
+  }
+  if (!checks.cut) failures.push('front-opening-cut')
+  if (!checks.bottomMargin) failures.push('front-opening-bottom-margin')
+  if (!checks.sideMargins) failures.push('front-opening-side-margin')
+  if (!checks.rearRowsClosed) failures.push('front-opening-rear-rows-closed')
+  return checks
 }
 
 function printFrameShapeFor(
@@ -545,6 +735,7 @@ function invalidBRepReport(
     outerWidth: bounds.max[0] - bounds.min[0],
     outerWidthIsTileMultiple: false,
     printUndersideAtZero: false,
+    frontOpening: null,
     wallFaceNormal: null,
   }
 }
@@ -563,6 +754,11 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
   await yieldAtQualityBoundary(context)
 
   const layout = openGridOpenConnectHolderLayoutFor(parameters)
+  const geometry: HolderGateGeometry = {
+    parameters,
+    layout,
+    opening: openGridOpenConnectHolderFrontOpeningFor(parameters),
+  }
   const failures: string[] = []
   const expectedBounds = boundsForOpenGridOpenConnectHolder(parameters)
   if (!boundsMatch(actualBounds, expectedBounds)) failures.push('shape-bounds')
@@ -580,14 +776,24 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
   const records = await faceRecordsFor(shape, context)
   const compartments = await inspectCompartments(
     shape,
-    parameters,
-    layout,
+    geometry,
     records,
     failures,
     context,
   )
   if (compartments.compartmentCount !== layout.compartmentCenters.length) {
     failures.push('compartment-count')
+  }
+
+  let frontOpening: OpenGridOpenConnectHolderFrontOpeningChecks | null = null
+  if (geometry.opening) {
+    frontOpening = inspectFrontOpening(
+      shape,
+      geometry,
+      geometry.opening,
+      failures,
+    )
+    await yieldAtQualityBoundary(context)
   }
 
   const wallFaceNormal = wallFaceNormalFor(records, layout)
@@ -645,6 +851,7 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
     outerWidth,
     outerWidthIsTileMultiple,
     printUndersideAtZero,
+    frontOpening,
     wallFaceNormal,
   }
 }

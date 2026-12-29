@@ -72,6 +72,8 @@ describe('OpenGrid OpenConnect holder catalog identity', () => {
       'bottomThickness',
       'frontCornerRadius',
       'tiltAngle',
+      'frontOpeningWidth',
+      'frontOpeningBottomMargin',
     ])
     const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
     expect(field('columnCount')).toMatchObject({
@@ -86,6 +88,16 @@ describe('OpenGrid OpenConnect holder catalog identity', () => {
     })
     expect(field('wallThickness')).toMatchObject({
       min: configuration.minWallThickness,
+    })
+    expect(field('frontOpeningWidth')).toMatchObject({
+      unit: 'mm',
+      min: configuration.minFrontOpeningWidth,
+      max: configuration.maxFrontOpeningWidth,
+    })
+    expect(field('frontOpeningBottomMargin')).toMatchObject({
+      unit: 'mm',
+      min: configuration.minFrontOpeningBottomMargin,
+      max: configuration.maxFrontOpeningBottomMargin,
     })
     expect(field('tiltAngle')).toMatchObject({
       unit: 'degree',

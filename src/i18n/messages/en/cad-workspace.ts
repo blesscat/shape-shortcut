@@ -260,6 +260,10 @@ export const messages = {
     'The front corner radius is too large for this wall thickness or body size. Reduce the radius or thicken the walls.',
   'validation.holderSkinTooThin':
     'The walls cannot keep 0.5 mm of material between the sockets and the compartments. Increase the wall thickness.',
+  'validation.holderFrontOpeningTooWide':
+    'The front opening is too wide: each side must keep at least the wall thickness and stay clear of the front corner radius. Narrow the opening or widen the holder.',
+  'validation.holderFrontOpeningTooLow':
+    'The wall below the opening leaves less than 1 mm of opening. Lower the margin or raise the compartments.',
   'validation.holderExceedsWorkspace':
     'The holder would exceed the 500 mm workspace. Reduce the compartment count or size.',
   'validation.labelSlotDoesNotFit':

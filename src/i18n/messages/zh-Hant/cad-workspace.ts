@@ -245,6 +245,10 @@ export const messages = {
     '前方圓角半徑超出目前壁厚或本體尺寸可容許的範圍，請縮小半徑或加厚外壁。',
   'validation.holderSkinTooThin':
     '目前壁厚無法在母座與格子之間保留 0.5 mm 材料，請加厚外壁。',
+  'validation.holderFrontOpeningTooWide':
+    '前方開口太寬：兩側至少要保留一個壁厚，並避開前方圓角。請縮小開口或加寬收納架。',
+  'validation.holderFrontOpeningTooLow':
+    '開口下方保留高度太高，開口不足 1 mm。請降低保留高度或加高格子。',
   'validation.holderExceedsWorkspace':
     '收納架會超出 500 mm 工作範圍，請減少格數或縮小格子。',
   'validation.labelSlotDoesNotFit':

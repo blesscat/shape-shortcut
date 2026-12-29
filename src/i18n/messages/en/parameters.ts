@@ -88,6 +88,11 @@ export const messages = {
   'parameter.holderForwardTilt': 'Opening forward tilt',
   'parameter.holderForwardTiltHelp':
     'Increasing the angle moves the compartment openings toward you while the rear plate stays vertical on the wall.',
+  'parameter.holderFrontOpeningEnabled': 'Front opening',
+  'parameter.holderFrontOpeningWidth': 'Opening width',
+  'parameter.holderFrontOpeningBottomMargin': 'Wall below the opening',
+  'parameter.holderFrontOpeningHelp':
+    'Cuts one centred notch down from the rim of the front wall. With several rows, only the front row is opened. Each side keeps at least the wall thickness and stays clear of the front corner radius.',
   'parameter.gridUnits': 'Label units',
   'parameter.screwMode': 'Card mode',
   'parameter.screwHead': 'Head type',

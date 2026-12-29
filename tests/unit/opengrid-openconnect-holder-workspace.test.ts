@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OPENCONNECT_ALIGNMENT_DEFAULTS } from '../../src/cad-contract/units/openconnect-alignment'
 import {
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   validateModelParameters,
   type OpenGridOpenConnectHolderParameters,
@@ -14,7 +15,12 @@ import {
   createComponentParameterStore,
 } from '../../src/features/cad/parameters'
 import { initialCadState } from '../../src/features/cad/state'
-import { holderLayoutForRawParameters } from '../../src/components/cad/component-panels/opengrid-openconnect-holder/holder-parameters'
+import {
+  HOLDER_FRONT_OPENING_FIELD_KEYS,
+  holderFieldFor,
+  holderFrontOpeningEnabledForRawParameters,
+  holderLayoutForRawParameters,
+} from '../../src/components/cad/component-panels/opengrid-openconnect-holder/holder-parameters'
 
 type MemoryStorage = {
   getItem: (key: string) => string | null
@@ -74,6 +80,9 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
       frontCornerRadius: '1.5',
       widthMode: 'tile-multiple',
       tiltAngle: '15',
+      frontOpeningEnabled: 'false',
+      frontOpeningWidth: '20',
+      frontOpeningBottomMargin: '10',
     })
     expect(parseHolder(raw)).toEqual({ valid: true, value })
     expect(
@@ -96,6 +105,99 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
       parseHolder({ ...rawFromParameters(holder()), [field]: value }),
     ).toMatchObject({ valid: false, field })
   })
+
+  it('round-trips an enabled front opening', () => {
+    const value = holder({
+      frontOpeningEnabled: true,
+      frontOpeningWidth: 24.5,
+      frontOpeningBottomMargin: 8,
+    })
+    const raw = rawFromParameters(value)
+    expect(raw).toMatchObject({
+      frontOpeningEnabled: 'true',
+      frontOpeningWidth: '24.5',
+      frontOpeningBottomMargin: '8',
+    })
+    expect(parseHolder(raw)).toEqual({ valid: true, value })
+  })
+
+  it('reads raw input without the opening keys as a disabled opening', () => {
+    const raw: Record<string, string> = rawFromParameters(holder())
+    delete raw.frontOpeningEnabled
+    delete raw.frontOpeningWidth
+    delete raw.frontOpeningBottomMargin
+    expect(parseHolder(raw)).toEqual({ valid: true, value: holder() })
+  })
+
+  it('writes the default, disabled opening for a Phase 1 snapshot', () => {
+    const phaseOne: Record<string, unknown> = { ...holder() }
+    delete phaseOne.frontOpeningEnabled
+    delete phaseOne.frontOpeningWidth
+    delete phaseOne.frontOpeningBottomMargin
+    expect(rawFromParameters(phaseOne as never)).toEqual(
+      rawFromParameters(holder()),
+    )
+  })
+
+  it.each([
+    ['frontOpeningEnabled', 'yes'],
+    ['frontOpeningWidth', ''],
+    // Wider than the 37.3 mm the default body accepts.
+    ['frontOpeningWidth', '40'],
+    // A margin as tall as the compartment leaves no opening.
+    [
+      'frontOpeningBottomMargin',
+      String(OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS.compartmentHeight),
+    ],
+  ])(
+    'rejects an enabled opening with %s = %j on its own field',
+    (field, value) => {
+      const raw = rawFromParameters(holder({ frontOpeningEnabled: true }))
+      expect(parseHolder({ ...raw, [field]: value })).toMatchObject({
+        valid: false,
+        field,
+      })
+    },
+  )
+
+  it('reads each absent opening value as its default', () => {
+    const raw: Record<string, string> = rawFromParameters(
+      holder({ frontOpeningEnabled: true, frontOpeningBottomMargin: 8 }),
+    )
+    delete raw.frontOpeningWidth
+    expect(parseHolder(raw)).toEqual({
+      valid: true,
+      value: holder({ frontOpeningEnabled: true, frontOpeningBottomMargin: 8 }),
+    })
+  })
+
+  it.each([
+    ['frontOpeningWidth', ''],
+    ['frontOpeningWidth', 'abc'],
+    [
+      'frontOpeningWidth',
+      String(
+        OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxFrontOpeningWidth + 1,
+      ),
+    ],
+    ['frontOpeningBottomMargin', ''],
+  ] as const)(
+    'never blocks generation on the hidden %s = %j of a disabled opening',
+    (field, value) => {
+      const saved = holder({
+        frontOpeningWidth: 24,
+        frontOpeningBottomMargin: 8,
+      })
+      // The unusable hidden value falls back to its default; the other
+      // opening value is kept.
+      const expected = holder({
+        ...saved,
+        [field]: OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[field],
+      })
+      const raw = { ...rawFromParameters(saved), [field]: value }
+      expect(parseHolder(raw)).toEqual({ valid: true, value: expected })
+    },
+  )
 
   it('rejects a radius the walls cannot hold on the radius field', () => {
     expect(
@@ -166,4 +268,53 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
     )
     restored.dispose()
   })
+
+  it('restores a saved Phase 1 snapshot with the opening disabled', () => {
+    const storage = createMemoryStorage()
+    const saved = holder({ compartmentShape: 'circle', tiltAngle: 30 })
+    const store = createComponentParameterStore({
+      storage,
+      systemContext: 'wall',
+    })
+    expect(store.set('opengrid-openconnect-holder', saved)).toBe(true)
+    store.dispose()
+
+    // Strip the Phase 2 keys from the stored entry, as Phase 1 wrote it.
+    const stored = JSON.parse(storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)!)
+    const entry = stored.values.wall['opengrid-openconnect-holder']
+    delete entry.frontOpeningEnabled
+    delete entry.frontOpeningWidth
+    delete entry.frontOpeningBottomMargin
+    storage.setItem(COMPONENT_PARAMETER_STORAGE_KEY, JSON.stringify(stored))
+
+    const restored = createComponentParameterStore({
+      storage,
+      systemContext: 'wall',
+    })
+    expect(restored.get('opengrid-openconnect-holder')).toEqual(saved)
+    restored.dispose()
+  })
+})
+
+describe('OpenGrid OpenConnect holder front-opening panel helpers', () => {
+  it('backs each opening control with a millimetre catalog field', () => {
+    for (const key of HOLDER_FRONT_OPENING_FIELD_KEYS) {
+      expect(holderFieldFor(key)).toMatchObject({ key, unit: 'mm' })
+    }
+  })
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    [undefined, false],
+    ['yes', false],
+  ] as const)(
+    'reads frontOpeningEnabled = %j as an enabled opening: %s',
+    (value, enabled) => {
+      const raw: Record<string, string> = rawFromParameters(holder())
+      if (value === undefined) delete raw.frontOpeningEnabled
+      else raw.frontOpeningEnabled = value
+      expect(holderFrontOpeningEnabledForRawParameters(raw)).toBe(enabled)
+    },
+  )
 })

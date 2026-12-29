@@ -24,6 +24,8 @@ export type HolderNumericKey =
   | 'bottomThickness'
   | 'frontCornerRadius'
   | 'tiltAngle'
+  | 'frontOpeningWidth'
+  | 'frontOpeningBottomMargin'
 
 export const HOLDER_SHAPE_OPTIONS: ReadonlyArray<{
   value: OpenGridOpenConnectHolderShape
@@ -57,6 +59,18 @@ export const HOLDER_BODY_FIELD_KEYS = [
   'bottomThickness',
   'frontCornerRadius',
 ] as const satisfies readonly HolderNumericKey[]
+
+/** Shown only while the front opening is enabled. */
+export const HOLDER_FRONT_OPENING_FIELD_KEYS = [
+  'frontOpeningWidth',
+  'frontOpeningBottomMargin',
+] as const satisfies readonly HolderNumericKey[]
+
+export function holderFrontOpeningEnabledForRawParameters(
+  rawParameters: RawParameters,
+): boolean {
+  return rawParameters.frontOpeningEnabled === 'true'
+}
 
 export function holderFieldFor(
   key: HolderNumericKey,

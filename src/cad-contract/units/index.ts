@@ -88,8 +88,10 @@ export {
   isOpenGridOpenConnectHolderParameters,
   openGridOpenConnectHolderCompartmentEnvelopeFor,
   openGridOpenConnectHolderFileName,
+  openGridOpenConnectHolderFrontOpeningFor,
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderMaximumFrontCornerRadiusFor,
+  openGridOpenConnectHolderMaximumFrontOpeningWidthFor,
   openGridOpenConnectHolderOuterWidthFor,
   openGridOpenConnectHolderSlotOriginsFor,
   openGridOpenConnectHolderSlotSkinFor,
@@ -363,6 +365,7 @@ export type {
   OpenGridOpenConnectOrganizerValidationIssue,
 } from './opengrid-openconnect-organizer'
 export type {
+  OpenGridOpenConnectHolderFrontOpening,
   OpenGridOpenConnectHolderLayout,
   OpenGridOpenConnectHolderParameterKey,
   OpenGridOpenConnectHolderParameters,
