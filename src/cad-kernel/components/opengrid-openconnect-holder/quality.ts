@@ -7,6 +7,11 @@ import {
   measureVolume,
   type Shape3D,
 } from 'replicad'
+import type {
+  BRepAlgoAPI_Common,
+  Message_ProgressRange,
+  TopoDS_Shape,
+} from 'replicad-opencascadejs'
 import {
   boundsForOpenGridOpenConnectHolder,
   openGridOpenConnectHolderFrontOpeningFor,
@@ -99,6 +104,8 @@ const PROBE_HALF_SIZE = 0.2
 const SKIN_PROBE_HALF_SIZE = 0.12
 const SKIN_PROBE_INSET = 0.05
 const QUALITY_BATCH_SIZE = 16
+// The simplify tolerance replicad's own `Shape.intersect` uses.
+const INTERSECTION_SIMPLIFY_TOLERANCE = 1e-3
 const FRONT_OPENING_PROBE_INSET = 0.05
 // Side-margin probes sit inside the 0.05 mm fillet clearance of each edge.
 const FRONT_OPENING_SIDE_PROBE_START = 0.01
@@ -245,29 +252,35 @@ function compoundForProbes(probes: Shape3D[], firstProbe: Shape3D): Shape3D {
   return makeCompound(probes).asShape3D()
 }
 
-// replicad's `intersect` leaves its boolean builder, which holds the whole
-// holder's boolean data, for the garbage collector; on large layouts those
-// builders filled the WASM heap, so each probe boolean frees its own.
+// replicad's `Shape.intersect` leaves its boolean builder, which holds the
+// whole holder's boolean data, for the garbage collector; on large layouts
+// those builders filled the WASM heap. This mirrors that method but frees the
+// builder, its progress range and the raw result handle itself.
 function intersectWithOwnedBuilder(shape: Shape3D, tool: Shape3D): Shape3D {
   const oc = getOC()
-  const progress = new oc.Message_ProgressRange_1()
-  const operation = new oc.BRepAlgoAPI_Common_3(
-    shape.wrapped,
-    tool.wrapped,
-    progress,
-  )
+  let progress: Message_ProgressRange | null = null
+  let operation: BRepAlgoAPI_Common | null = null
+  let rawResult: TopoDS_Shape | null = null
   try {
+    progress = new oc.Message_ProgressRange_1()
+    operation = new oc.BRepAlgoAPI_Common_3(
+      shape.wrapped,
+      tool.wrapped,
+      progress,
+    )
     operation.Build(progress)
-    operation.SimplifyResult(true, true, 1e-3)
-    const result = cast(operation.Shape())
+    operation.SimplifyResult(true, true, INTERSECTION_SIMPLIFY_TOLERANCE)
+    rawResult = operation.Shape()
+    const result = cast(rawResult)
     if (!isShape3D(result)) {
       deleteShape(result)
       throw new Error('OPENGRID_OPENCONNECT_HOLDER_PROBE_NOT_3D')
     }
     return result
   } finally {
-    operation.delete()
-    progress.delete()
+    deleteShape(rawResult)
+    deleteShape(operation)
+    deleteShape(progress)
   }
 }
 
