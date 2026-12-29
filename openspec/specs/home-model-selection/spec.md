@@ -346,8 +346,8 @@ then the collapsed 工具與配件 zone. Within the 基礎 zone the order MUST b
 zone MUST render `opengrid-stackable-box`, `opengrid-stackable-cylinder`,
 `opengrid-organizer-box`, `opengrid-open-shelf` in this order. The Wall 容器
 zone MUST render `opengrid-openconnect-shelf`,
-`opengrid-openconnect-organizer`, `opengrid-openconnect-tissue-box` in this
-order. The Desk 工具與配件 zone MUST render `opengrid-snap-remover`,
+`opengrid-openconnect-organizer`, `opengrid-openconnect-holder`,
+`opengrid-openconnect-tissue-box` in this order. The Desk 工具與配件 zone MUST render `opengrid-snap-remover`,
 `opengrid-pillar`, `opengrid-divider`, `opengrid-label-card`,
 `opengrid-label-ledge-test` in this order.
 The Wall 工具與配件 zone MUST render `opengrid-wall-cover`,
@@ -386,7 +386,7 @@ existing model-specific route.
 - **THEN** 容器區 MUST 位於基礎區之前，工具與配件區 MUST 位於基礎區之後
 - **AND** 基礎區 MUST 依序顯示 `Board (底版)`、`Snap (咔咔)`
 - **AND** 容器區 MUST 依序顯示 OpenConnect Shelf、OpenConnect Organizer、
-  OpenConnect 面紙盒
+  OpenConnect 通用收納架（General Holder）、OpenConnect 面紙盒
 - **AND** 工具與配件區展開後 MUST 依序顯示 Wall Cover、Label Card、
   Label Slot Test
 
@@ -401,7 +401,8 @@ Desk panel MUST contain `opengrid`, `opengrid-snap`, `opengrid-pillar`,
 `opengrid-label-card`, and `opengrid-label-ledge-test`. The Wall panel MUST contain `opengrid`,
 `opengrid-snap`, `opengrid-wall-cover`, `opengrid-label-card`,
 `opengrid-openconnect-shelf`, `opengrid-openconnect-organizer`,
-`opengrid-openconnect-tissue-box`, and `opengrid-label-slot-test`. The
+`opengrid-openconnect-holder`, `opengrid-openconnect-tissue-box`, and
+`opengrid-label-slot-test`. The
 `其他模型` panel MUST contain `hsw-cell`. When scripting is available, exactly
 one panel MUST be visible at a time with Desk preselected, and the active
 option MUST be exposed via `aria-pressed`. Without scripting, all three
@@ -415,7 +416,7 @@ route.
 - **THEN** 分段切換 MUST 提供 `Desk`、`Wall`、`其他` 三個選項且預設選
   `Desk`
 - **AND** Desk 面板 MUST 顯示上列十一個 Desk 入口
-- **AND** 切換到 Wall 後 MUST 顯示上列八個 Wall 入口
+- **AND** 切換到 Wall 後 MUST 顯示上列九個 Wall 入口
 - **AND** 切換到其他後 MUST 顯示 `hsw-cell`
 
 #### Scenario: No-script fallback keeps every entry reachable

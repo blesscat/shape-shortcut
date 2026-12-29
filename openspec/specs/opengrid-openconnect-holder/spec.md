@@ -1,4 +1,10 @@
-## ADDED Requirements
+# opengrid-openconnect-holder Specification
+
+## Purpose
+
+Defines the OpenGrid OpenConnect General Holder (`opengrid-openconnect-holder`): a Wall-only, one-piece parametric holder whose rectangular, circular or elliptical compartments are sized to the stored item, with an optional floor, an explicit front corner radius, a minimum or 28 mm tile-multiple outer width, a whole-degree forward tilt, and OpenConnect locked receptacles cut into a vertical rear plate. It covers the parameter contract, geometry, quality gate, exports, preview, panel and attribution.
+
+## Requirements
 
 ### Requirement: Stable Wall-only holder identity
 
@@ -92,11 +98,17 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 
 ### Requirement: Front corner radius is validated against the body
 
-`frontCornerRadius` MUST be a finite value from 0 through 25 mm that does not exceed `min(wallThickness * (2 + sqrt(2)), bodyDepth - 0.05 mm)`.
+`frontCornerRadius` MUST be a finite value from 0 through 25 mm that does not exceed `min(wallThickness * (2 + sqrt(2)), bodyDepth - 0.05 mm, outerWidth / 2 - 0.05 mm)`, so the two front fillets never overlap.
 
 #### Scenario: Reject an out-of-range front corner radius
 
 - **WHEN** `frontCornerRadius` is negative or exceeds that bound
+- **THEN** validation MUST report a field-specific `frontCornerRadius` error
+- **AND** no generation, persistence, or export MUST be accepted
+
+#### Scenario: Reject front fillets that would overlap on a narrow body
+
+- **WHEN** `wallThickness=5`, `compartmentWidth=1`, `compartmentDepth=50`, and `frontCornerRadius=17` on the 28 mm minimum outer width
 - **THEN** validation MUST report a field-specific `frontCornerRadius` error
 - **AND** no generation, persistence, or export MUST be accepted
 
