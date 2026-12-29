@@ -116,12 +116,24 @@ async function yieldAtBoundary(
   assertGenerationCurrent(context)
 }
 
+// Exact bounds from the geometry. `shape.boundingBox` grows by the mesh
+// deflection once the shape is triangulated, which would move a curved
+// part's base below Z = 0 by more than the print-base tolerance.
 function boundsOf(shape: Shape3D): ModelBounds {
-  const box = shape.boundingBox
+  const oc = getOC()
+  const box = new oc.Bnd_Box_1()
   try {
-    return {
-      min: [...box.bounds[0]] as Point3D,
-      max: [...box.bounds[1]] as Point3D,
+    oc.BRepBndLib.AddOptimal(shape.wrapped, box, false, false)
+    const min = box.CornerMin()
+    const max = box.CornerMax()
+    try {
+      return {
+        min: [min.X(), min.Y(), min.Z()],
+        max: [max.X(), max.Y(), max.Z()],
+      }
+    } finally {
+      min.delete()
+      max.delete()
     }
   } finally {
     box.delete()
@@ -604,6 +616,23 @@ function inspectHousingFeatures(
     )
     if (!isSolidProbe(shape, remainder))
       failures.push(`track-back-wall-${side}`)
+    // The track itself is open about the pin axis, 0.6 mm into the wall.
+    const groove = printProbe(
+      [
+        [
+          side * (layout.Wi / 2 + 0.55),
+          middleY - PROBE_HALF,
+          layout.pinAxisHeight - PROBE_HALF,
+        ],
+        [
+          side * (layout.Wi / 2 + 0.65),
+          middleY + PROBE_HALF,
+          layout.pinAxisHeight + PROBE_HALF,
+        ],
+      ],
+      toPrint,
+    )
+    if (!isEmptyProbe(shape, groove)) failures.push(`track-groove-${side}`)
   }
 
   if (parameters.topSurface !== 'opengrid-lite') return 0

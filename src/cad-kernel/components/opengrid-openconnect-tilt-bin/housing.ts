@@ -19,6 +19,7 @@ import {
 import { deleteShape } from '../../lifetime/dispose'
 import { coneFrustum, prismAlongX, type TiltBinPoint2D } from './primitives'
 import type { TiltBinBuildContext } from './context'
+import { tiltBinFloorReliefCutter, tiltBinTrackCuttersFor } from './tracks'
 
 const configuration = OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION
 const CUTTER_MARGIN = 0.1
@@ -192,7 +193,8 @@ async function liteTopFor(
  * The housing in the installed frame: a five-sided shell open at the front,
  * a through-slot dovetail groove per rail with a gable relief in the
  * entry-side wall and a blind end at the stop-side wall's inner face, two
- * detent dimples, and either a flat top or a back-aligned OpenGrid Lite board.
+ * detent dimples, a V-track system in each side wall, the floor relief, and
+ * either a flat top or a back-aligned OpenGrid Lite board.
  */
 export async function buildTiltBinInstalledHousing(
   parameters: OpenGridOpenConnectTiltBinParameters,
@@ -216,6 +218,8 @@ export async function buildTiltBinInstalledHousing(
     const cutters = [
       () => grooveCuttersFor(layout),
       () => dimpleCuttersFor(layout),
+      () => tiltBinTrackCuttersFor(layout, parameters.tiltAngle),
+      () => [tiltBinFloorReliefCutter(layout)],
     ]
     const cut = await openConnectWallBodyCutInBatches(
       current,

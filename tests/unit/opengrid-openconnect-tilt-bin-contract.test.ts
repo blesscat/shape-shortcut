@@ -11,6 +11,7 @@ import {
   openGridOpenConnectTiltBinFileName,
   openGridOpenConnectTiltBinInstalledBinPointFor,
   openGridOpenConnectTiltBinLayoutFor,
+  openGridOpenConnectTiltBinMaximumCornerRise,
   openGridOpenConnectTiltBinPoseFor,
   openGridOpenConnectTiltBinSlotOriginsFor,
   openGridOpenConnectTiltBinSlotRotationDegreesFor,
@@ -157,17 +158,19 @@ describe('OpenGrid OpenConnect tilt bin parameters', () => {
 
     expect(rejected).toEqual([])
     expect(minimumCeilingMargin).toBeGreaterThanOrEqual(0.1)
-    expect(minimumCeilingMargin).toBeCloseTo(0.118, 3)
+    expect(minimumCeilingMargin).toBeCloseTo(0.3, 9)
     expect(minimumGableSeparation).toBeGreaterThanOrEqual(2.0)
     expect(minimumGableSeparation).toBeCloseTo(2.08, 2)
   })
 
   it('attributes a ceiling margin below 0.10 mm to the clearance field', () => {
+    // Without the rear relief ramp the rear-top corner of a 14 mm pivot
+    // offset rises about 2.2 mm, far more than the 2c gap.
     const tightCeiling = {
       ...OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION,
-      pins: {
-        ...OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.pins,
-        pivotOffset: 8,
+      bin: {
+        ...OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.bin,
+        rearRelief: { drop: 0, length: 14 },
       },
     }
     const issues = openGridOpenConnectTiltBinDerivedIssues(
@@ -198,7 +201,7 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
     expect(layout.Wi).toBeCloseTo(51.2, 9)
     expect(layout.Wb).toBeCloseTo(50.6, 9)
     expect(layout.binBottomGap).toBeCloseTo(0.6, 9)
-    expect(layout.slideTravel).toBe(52)
+    expect(layout.slideTravel).toBe(42)
     expect(layout.pinAxisHeight).toBeCloseTo(7.5, 9)
   })
 
@@ -290,8 +293,8 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
 
   it('keeps the ceiling rise identical across depths', () => {
     for (const [topSurface, rise] of [
-      ['opengrid-lite', 0.182],
-      ['flat', 0.175],
+      ['opengrid-lite', 0],
+      ['flat', 0],
     ] as const) {
       const rises = [40, 60, 80, 100].map(
         (depth) =>
@@ -299,8 +302,49 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
             .ceiling.maximumRise,
       )
       expect(new Set(rises.map((value) => value.toFixed(9))).size).toBe(1)
-      expect(rises[0]).toBeCloseTo(rise, 3)
+      expect(rises[0]).toBeCloseTo(rise, 9)
     }
+  })
+
+  it('lets the rear relief ramp hold the tilting top edge below its closed height', () => {
+    const { pins, bin } = OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION
+    for (const heightAbovePivot of [40.45, 42.1, 71.9]) {
+      expect(
+        openGridOpenConnectTiltBinMaximumCornerRise(
+          pins.pivotOffset,
+          heightAbovePivot,
+          45,
+          bin.rearRelief,
+        ),
+      ).toBeCloseTo(0, 6)
+    }
+    expect(
+      openGridOpenConnectTiltBinMaximumCornerRise(pins.pivotOffset, 43.9, 40),
+    ).toBeCloseTo(Math.hypot(14, 43.9) - 43.9, 9)
+  })
+
+  it('places the pivot pin in front of the stop pin and the track stations along it', () => {
+    const layout = openGridOpenConnectTiltBinLayoutFor(parameters())
+
+    expect(layout.pin.offsets).toEqual([4, 14])
+    expect(layout.pivotOffset).toBe(14)
+    expect(layout.stations.rearCap).toBeCloseTo(4.3, 9)
+    expect(layout.stations.closedDetentStart).toBeCloseTo(6.0, 9)
+    expect(layout.stations.pocket).toBeCloseTo(56.3, 9)
+    expect(layout.stations.toothStart).toBeCloseTo(58.0, 9)
+    expect(layout.stations.toothEnd).toBeLessThan(layout.Dh)
+    expect(layout.stations.floorReliefStart).toBeCloseTo(54.3, 9)
+    expect(layout.stations.arcEnd.u).toBeCloseTo(
+      56.3 - 10 * Math.cos((40 * Math.PI) / 180),
+      9,
+    )
+    expect(layout.stations.arcEnd.z).toBeCloseTo(
+      7.5 + 10 * Math.sin((40 * Math.PI) / 180),
+      9,
+    )
+    // When the pivot reaches the pocket the stop pin is a full spacing short of the tooth.
+    const stopAtFullSlide = layout.stations.rearCap + layout.slideTravel
+    expect(layout.stations.toothStart - stopAtFullSlide).toBeCloseTo(11.7, 9)
   })
 
   it('reports the disclosed swing keep-out', () => {
@@ -310,22 +354,22 @@ describe('OpenGrid OpenConnect tilt bin derived layout', () => {
     )
 
     expect(lite.map((value) => value.drop.toFixed(1))).toEqual([
-      '19.1',
-      '31.9',
-      '44.8',
-      '57.7',
+      '12.7',
+      '25.5',
+      '38.4',
+      '51.2',
     ])
     expect(lite.map((value) => value.reach.toFixed(1))).toEqual([
-      '51.8',
-      '67.1',
-      '82.4',
-      '97.8',
+      '44.1',
+      '59.5',
+      '74.8',
+      '90.1',
     ])
     expect(
       openGridOpenConnectTiltBinLayoutFor(
         parameters({ topSurface: 'flat' }),
       ).keepOut.reach.toFixed(1),
-    ).toBe('68.1')
+    ).toBe('60.5')
   })
 
   it.each([
@@ -362,11 +406,11 @@ describe('OpenGrid OpenConnect tilt bin poses and bounds', () => {
       tiltDegrees: 0,
     })
     expect(openGridOpenConnectTiltBinPoseFor(value, 'slid')).toEqual({
-      slide: 52,
+      slide: 42,
       tiltDegrees: 0,
     })
     expect(openGridOpenConnectTiltBinPoseFor(value, 'tilted')).toEqual({
-      slide: 52,
+      slide: 42,
       tiltDegrees: 40,
     })
   })

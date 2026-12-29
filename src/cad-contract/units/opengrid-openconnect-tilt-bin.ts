@@ -116,21 +116,31 @@ export const OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION = {
     entryInset: 8,
     edgeRowInset: 14,
   },
+  // The pivot is the front pin; the stop pin sits `stopSpacing` behind it.
   pins: {
-    pivotOffset: 4,
+    pivotOffset: 14,
     stopSpacing: 10,
     axisHeight: 4.5,
     baseDiameter: 3.4,
     halfAngleDegrees: 50,
+    // Projection from the bin face; a centred pin enters the track 1.2 − c.
+    height: 1.2,
     thickenedWall: 2.0,
   },
   track: { flatBottom: 1.0, depth: 1.2, flankAngleDegrees: 50 },
   frontMaterial: 4,
   liftOverToothHeight: 0.45,
+  liftOverToothFlat: 0.6,
   closedDetentHeight: 0.2,
+  closedDetentFlat: 0.6,
   rampAngleDegrees: 40,
   floorReliefBehindPivot: 2,
-  bin: { wallThickness: 1.2, floorThickness: 1.2, scoopRadius: 9 },
+  bin: {
+    wallThickness: 1.2,
+    floorThickness: 1.2,
+    scoopRadius: 9,
+    rearRelief: { drop: 2.5, length: 14 },
+  },
   minimumCeilingMargin: 0.1,
   minimumTrackBackWall: 0.8,
   minimumRailTipDepth: 0.1,
@@ -209,17 +219,46 @@ export function openGridOpenConnectTiltBinEntrySideFor(
   return direction === 'left' ? 'left' : 'right'
 }
 
-/** Rear-top corner rise `R(θ) = a₁ sin θ − hb (1 − cos θ)`, maximised on [0, θm]. */
+// Rise above its closed height, less its own drop below the full bin height,
+// of a top-edge point `behind` the pivot and `above` it, maximised on [0, θm].
+function maximumPointRise(
+  behind: number,
+  above: number,
+  lowered: number,
+  limit: number,
+): number {
+  const rise = (angle: number) =>
+    behind * Math.sin(angle) - above * (1 - Math.cos(angle)) - lowered
+  const peak = Math.atan2(Math.max(0, behind), above)
+  return rise(Math.min(peak, limit))
+}
+
+/**
+ * Largest top-edge rise of the tilting bin into its `2c` ceiling gap. The top
+ * edge is lowered by the rear relief ramp, so it is piecewise linear and its
+ * rise peaks at a vertex: the rear-top corner or the ramp end. Points in front
+ * of the pivot only descend.
+ */
 export function openGridOpenConnectTiltBinMaximumCornerRise(
   pivotOffset: number,
   heightAbovePivot: number,
   tiltAngleDegrees: number,
+  rearRelief: { drop: number; length: number } = { drop: 0, length: 0 },
 ): number {
-  const rise = (angle: number) =>
-    pivotOffset * Math.sin(angle) - heightAbovePivot * (1 - Math.cos(angle))
-  const peak = Math.atan2(pivotOffset, heightAbovePivot)
   const limit = radians(tiltAngleDegrees)
-  return Math.max(0, rise(Math.min(peak, limit)))
+  const corner = maximumPointRise(
+    pivotOffset,
+    heightAbovePivot - rearRelief.drop,
+    rearRelief.drop,
+    limit,
+  )
+  const rampEnd = maximumPointRise(
+    pivotOffset - rearRelief.length,
+    heightAbovePivot,
+    0,
+    limit,
+  )
+  return Math.max(0, corner, rampEnd)
 }
 
 export type OpenGridOpenConnectTiltBinLayout = {
@@ -277,7 +316,19 @@ export type OpenGridOpenConnectTiltBinLayout = {
   pin: {
     height: number
     tipRadius: number
+    /** Distances from the bin rear face: the stop pin, then the pivot pin. */
     offsets: number[]
+    stopOffset: number
+  }
+  /** Stations along the side-wall track, as `u` from the interior back face. */
+  stations: {
+    rearCap: number
+    closedDetentStart: number
+    pocket: number
+    toothStart: number
+    toothEnd: number
+    floorReliefStart: number
+    arcEnd: { u: number; z: number }
   }
   lite: {
     cellRows: number
@@ -321,6 +372,7 @@ export function openGridOpenConnectTiltBinLayoutForUnchecked(
   const housingDepth = t + c + D
   const pins = configuration.pins
   const pivotOffset = pins.pivotOffset
+  const stopOffset = pivotOffset - pins.stopSpacing
   const slideTravel = D - configuration.frontMaterial - pivotOffset
   const pinAxisHeight = t + binBottomGap + pins.axisHeight
   const heightAbovePivot = Hb - pins.axisHeight
@@ -366,8 +418,15 @@ export function openGridOpenConnectTiltBinLayoutForUnchecked(
     pivotOffset,
     heightAbovePivot,
     parameters.tiltAngle,
+    configuration.bin.rearRelief,
   )
   const tilt = radians(parameters.tiltAngle)
+  const pocket = Dh - configuration.frontMaterial
+  const pinBaseRadius = pins.baseDiameter / 2
+  const rampRun = (height: number) =>
+    height / Math.tan(radians(configuration.rampAngleDegrees))
+  const toothStart = pocket + pinBaseRadius
+  const closedDetentStart = c + stopOffset + pinBaseRadius
 
   return {
     W,
@@ -424,11 +483,27 @@ export function openGridOpenConnectTiltBinLayoutForUnchecked(
       highestPoint: highestTrackPoint,
     },
     pin: {
-      height: track.depth - c,
+      height: pins.height,
       tipRadius:
         pins.baseDiameter / 2 -
-        (track.depth - c) * Math.tan(radians(pins.halfAngleDegrees)),
-      offsets: [pivotOffset, pivotOffset + pins.stopSpacing],
+        pins.height * Math.tan(radians(pins.halfAngleDegrees)),
+      offsets: [stopOffset, pivotOffset],
+      stopOffset,
+    },
+    stations: {
+      rearCap: c + stopOffset,
+      closedDetentStart,
+      pocket,
+      toothStart,
+      toothEnd:
+        toothStart +
+        2 * rampRun(configuration.liftOverToothHeight) +
+        configuration.liftOverToothFlat,
+      floorReliefStart: pocket - configuration.floorReliefBehindPivot,
+      arcEnd: {
+        u: pocket - pins.stopSpacing * Math.cos(tilt),
+        z: pinAxisHeight + pins.stopSpacing * Math.sin(tilt),
+      },
     },
     lite: {
       cellRows: parameters.topSurface === 'opengrid-lite' ? cellRows : 0,

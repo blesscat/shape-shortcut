@@ -11,7 +11,7 @@ import {
 } from '../shared/openconnect-wall-body'
 import type { BooleanOperationReporter } from '../../boolean-progress'
 import { deleteShape } from '../../lifetime/dispose'
-import { coneFrustum } from './primitives'
+import { coneFrustum, prismAlongX } from './primitives'
 
 const configuration = OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION
 const CUTTER_MARGIN = 0.1
@@ -20,6 +20,25 @@ const THICKENING_MARGIN = 0.5
 
 function radians(degrees: number): number {
   return (degrees * Math.PI) / 180
+}
+
+// The rear-top relief ramp: a wedge over the rear `length` of the top edge,
+// `drop` deep at the rear face, so the tilting bin never rises into the
+// ceiling gap. Its cut faces point up, so they print without support.
+function rearReliefFor(layout: OpenGridOpenConnectTiltBinLayout): Shape3D {
+  const { drop, length } = configuration.bin.rearRelief
+  const halfWidth = layout.Wb / 2 + layout.pin.height + CUTTER_MARGIN
+  const top = layout.Hb + CUTTER_MARGIN
+  return prismAlongX(
+    [
+      [CUTTER_MARGIN, layout.Hb - drop - (CUTTER_MARGIN * drop) / length],
+      [-length, layout.Hb],
+      [-length, top],
+      [CUTTER_MARGIN, top],
+    ],
+    -halfWidth,
+    halfWidth,
+  )
 }
 
 function openBoxFor(layout: OpenGridOpenConnectTiltBinLayout): Shape3D {
@@ -39,15 +58,20 @@ function openBoxFor(layout: OpenGridOpenConnectTiltBinLayout): Shape3D {
     [0, -layout.D - CUTTER_MARGIN, layout.Hb],
     [0, 1, 0],
   )
+  const relief = rearReliefFor(layout)
   let box: Shape3D | null = null
+  let scooped: Shape3D | null = null
   try {
     box = outer.cut(inner)
-    return box.cut(scoop)
+    scooped = box.cut(scoop)
+    return scooped.cut(relief)
   } finally {
+    deleteShape(scooped)
     deleteShape(box)
     deleteShape(outer)
     deleteShape(inner)
     deleteShape(scoop)
+    deleteShape(relief)
   }
 }
 

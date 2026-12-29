@@ -359,12 +359,12 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
   },
   'opengrid-openconnect-tilt-bin': {
     build: {
-      volume: 55047.609373,
+      volume: 53760.551589,
       bounds: [-28, -63, 0, 28, 3.2, 56],
       solids: 3,
     },
     buildWithParts: {
-      volume: 55047.609373,
+      volume: 53760.551589,
       bounds: [-28, -63, 0, 28, 3.2, 56],
       solids: 3,
     },
@@ -443,7 +443,7 @@ export const GEOMETRY_BASELINE_PART_ENTRIES: readonly GeometryBaselinePartEntry[
         part: 'housing',
       },
       build: {
-        volume: 32313.140414,
+        volume: 31205.686466,
         bounds: [-28, 0, 0, 28, 56, 62.7],
         solids: 1,
       },
@@ -456,8 +456,8 @@ export const GEOMETRY_BASELINE_PART_ENTRIES: readonly GeometryBaselinePartEntry[
         part: 'bin',
       },
       build: {
-        volume: 15841.254748,
-        bounds: [-26.2, -60, 0, 26.2, 0, 48.4],
+        volume: 15661.650911,
+        bounds: [-26.5, -60, 0, 26.5, 0, 48.4],
         solids: 1,
       },
     },
