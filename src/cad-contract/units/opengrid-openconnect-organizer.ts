@@ -8,10 +8,19 @@ import {
   OPENCONNECT_ALIGNMENT_DEFAULTS,
   openConnectAlignmentIssues,
   normalizedOpenConnectAlignment,
-  openConnectGridOffsets,
   type OpenConnectAlignmentKey,
   type OpenConnectAlignmentParameters,
 } from './openconnect-alignment'
+import {
+  openConnectWallBodyBoundsForPoints,
+  openConnectWallBodyCentersForAxis,
+  openConnectWallBodyInstalledPointFor,
+  openConnectWallBodyInstalledPointsFor,
+  openConnectWallBodyInterfaceFor,
+  openConnectWallBodyPrintInterfaceCornersFor,
+  openConnectWallBodySlotOriginsFor,
+  openConnectWallBodyTiltAxisFor,
+} from './openconnect-wall-body'
 import { OPENGRID_GRID_CONFIGURATION } from './opengrid-grid'
 
 export type OpenGridOpenConnectOrganizerShape =
@@ -358,16 +367,6 @@ export function openGridOpenConnectOrganizerCavityEnvelopeFor(input: {
   }
 }
 
-function centersForAxis(count: number, pitch: number): number[] {
-  const first = -((count - 1) * pitch) / 2
-  return Array.from({ length: count }, (_, index) => first + index * pitch)
-}
-
-function completedGridCountFor(span: number): number {
-  const configuration = OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION
-  return Math.max(1, Math.floor(span / configuration.gridPitch))
-}
-
 function layoutForUnchecked(
   parameters: OpenGridOpenConnectOrganizerParameters,
 ): OpenGridOpenConnectOrganizerLayout {
@@ -380,8 +379,14 @@ function layoutForUnchecked(
   })
   const pitchX = cavityEnvelope.x + parameters.holeSpacingX
   const pitchY = cavityEnvelope.y + parameters.holeSpacingY
-  const centersX = centersForAxis(parameters.holeCountX, pitchX)
-  const centersY = centersForAxis(parameters.holeCountY, pitchY)
+  const centersX = openConnectWallBodyCentersForAxis(
+    parameters.holeCountX,
+    pitchX,
+  )
+  const centersY = openConnectWallBodyCentersForAxis(
+    parameters.holeCountY,
+    pitchY,
+  )
   const cavityCenters: OpenGridOpenConnectOrganizerPoint2D[] = []
   for (const x of centersX) {
     for (const y of centersY) cavityCenters.push([x, y])
@@ -406,11 +411,11 @@ function layoutForUnchecked(
     maximumSafeFrontCornerRadius,
     maximumFrontCornerRadiusForBody,
   )
-  const rearInterfaceWidth = bodyWidth
-  const rearInterfaceHeight = Math.max(configuration.gridPitch, bodyThickness)
-  const connectorColumns = completedGridCountFor(rearInterfaceWidth)
-  const connectorRows = completedGridCountFor(rearInterfaceHeight)
-  const radians = (parameters.tiltAngle * Math.PI) / 180
+  const wallBodyInterface = openConnectWallBodyInterfaceFor(
+    { bodyWidth, bodyDepth, bodyThickness },
+    parameters.tiltAngle,
+    configuration,
+  )
 
   return {
     cavityEnvelope,
@@ -421,11 +426,7 @@ function layoutForUnchecked(
     bodyDepth,
     bodyThickness,
     frontCornerRadius,
-    connectorColumns,
-    connectorRows,
-    rearInterfaceWidth,
-    rearInterfaceHeight,
-    installedBodyPivotZ: -configuration.rearThickness * Math.tan(radians),
+    ...wallBodyInterface,
   }
 }
 
@@ -442,140 +443,43 @@ export function openGridOpenConnectOrganizerLayoutFor(
 export function openGridOpenConnectOrganizerTiltAxisFor(
   tiltAngle: number,
 ): OpenGridOpenConnectOrganizerPoint3D {
-  const radians = (tiltAngle * Math.PI) / 180
-  return [0, -Math.sin(radians), Math.cos(radians)]
+  return openConnectWallBodyTiltAxisFor(tiltAngle)
 }
 
 export function openGridOpenConnectOrganizerSlotOriginsFor(
   parameters: OpenGridOpenConnectOrganizerParameters,
 ): OpenGridOpenConnectOrganizerPoint3D[] {
-  const layout = openGridOpenConnectOrganizerLayoutFor(parameters)
-  const configuration = OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION
-  const offset = openConnectGridOffsets(
-    layout.rearInterfaceWidth,
-    layout.rearInterfaceHeight,
-    layout.connectorColumns,
-    layout.connectorRows,
-    configuration.gridPitch,
+  return openConnectWallBodySlotOriginsFor(
+    openGridOpenConnectOrganizerLayoutFor(parameters),
+    OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION,
     parameters,
   )
-  return Array.from({ length: layout.connectorRows }, (_, row) =>
-    Array.from(
-      { length: layout.connectorColumns },
-      (_, column) =>
-        [
-          offset.x + (column + 0.5) * configuration.gridPitch,
-          configuration.rearThickness,
-          offset.z +
-            (layout.connectorRows - row - 0.5) * configuration.gridPitch,
-        ] as OpenGridOpenConnectOrganizerPoint3D,
-    ),
-  ).flat()
-}
-
-function printInterfaceCornersFor(
-  parameters: OpenGridOpenConnectOrganizerParameters,
-  layout: OpenGridOpenConnectOrganizerLayout,
-): OpenGridOpenConnectOrganizerPoint3D[] {
-  const configuration = OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION
-  const radians = (parameters.tiltAngle * Math.PI) / 180
-  const cosine = Math.cos(radians)
-  const sine = Math.sin(radians)
-  const pivotZ = layout.installedBodyPivotZ
-  const corners: OpenGridOpenConnectOrganizerPoint3D[] = []
-  for (const x of [
-    -layout.rearInterfaceWidth / 2,
-    layout.rearInterfaceWidth / 2,
-  ]) {
-    for (const y of [0, configuration.rearThickness]) {
-      for (const z of [0, layout.rearInterfaceHeight]) {
-        const relativeZ = z - pivotZ
-        corners.push([
-          x,
-          y * cosine + relativeZ * sine,
-          -y * sine + relativeZ * cosine,
-        ])
-      }
-    }
-  }
-  return corners
-}
-
-function boundsForPoints(
-  points: readonly OpenGridOpenConnectOrganizerPoint3D[],
-) {
-  return {
-    min: [
-      Math.min(...points.map(([x]) => x)),
-      Math.min(...points.map(([, y]) => y)),
-      Math.min(...points.map(([, , z]) => z)),
-    ] as OpenGridOpenConnectOrganizerPoint3D,
-    max: [
-      Math.max(...points.map(([x]) => x)),
-      Math.max(...points.map(([, y]) => y)),
-      Math.max(...points.map(([, , z]) => z)),
-    ] as OpenGridOpenConnectOrganizerPoint3D,
-  }
 }
 
 function installedBoundsForUnchecked(
   parameters: OpenGridOpenConnectOrganizerParameters,
 ) {
-  const configuration = OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION
   const layout = layoutForUnchecked(parameters)
-  const radians = (parameters.tiltAngle * Math.PI) / 180
-  const cosine = Math.cos(radians)
-  const sine = Math.sin(radians)
-  const points: OpenGridOpenConnectOrganizerPoint3D[] = []
-
-  for (const x of [-layout.bodyWidth / 2, layout.bodyWidth / 2]) {
-    for (const y of [-layout.bodyDepth, 0]) {
-      for (const z of [0, layout.bodyThickness]) {
-        points.push([
-          x,
-          y * cosine - z * sine,
-          y * sine + z * cosine + layout.installedBodyPivotZ,
-        ])
-      }
-    }
-  }
-
-  for (const x of [
-    -layout.rearInterfaceWidth / 2,
-    layout.rearInterfaceWidth / 2,
-  ]) {
-    for (const y of [0, configuration.rearThickness]) {
-      for (const z of [0, layout.rearInterfaceHeight]) points.push([x, y, z])
-    }
-  }
-
-  const upperY = -layout.bodyThickness * sine
-  const upperZ = layout.installedBodyPivotZ + layout.bodyThickness * cosine
-  const transitionProfile: OpenGridOpenConnectOrganizerPoint2D[] = [
-    [0, layout.installedBodyPivotZ],
-    [configuration.rearThickness, 0],
-    [
-      configuration.rearThickness,
-      Math.max(upperZ, configuration.fusionOverlap),
-    ],
-    [upperY - configuration.fusionOverlap, upperZ],
-  ]
-  for (const x of [-layout.bodyWidth / 2, layout.bodyWidth / 2]) {
-    for (const [y, z] of transitionProfile) points.push([x, y, z])
-  }
+  const points = openConnectWallBodyInstalledPointsFor(
+    layout,
+    parameters.tiltAngle,
+    OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION,
+  )
 
   if (parameters.labelSlotEnabled) {
     const slot = openGridLabelSlotLayoutFor(layout, parameters.labelGridUnits)
-    for (const [x, y, z] of openGridLabelSlotPointsFor(slot)) {
-      points.push([
-        x,
-        y * cosine - z * sine,
-        y * sine + z * cosine + layout.installedBodyPivotZ,
-      ])
+    for (const point of openGridLabelSlotPointsFor(slot)) {
+      points.push(
+        openConnectWallBodyInstalledPointFor(
+          point,
+          parameters.tiltAngle,
+          layout.installedBodyPivotZ,
+        ),
+      )
     }
   }
 
-  return boundsForPoints(points)
+  return openConnectWallBodyBoundsForPoints(points)
 }
 
 export function installedBoundsForOpenGridOpenConnectOrganizer(
@@ -600,7 +504,11 @@ function boundsForUnchecked(
   }
   const points = [
     ...bodyCorners,
-    ...printInterfaceCornersFor(parameters, layout),
+    ...openConnectWallBodyPrintInterfaceCornersFor(
+      layout,
+      parameters.tiltAngle,
+      OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION,
+    ),
   ]
   if (parameters.labelSlotEnabled) {
     points.push(
@@ -609,7 +517,7 @@ function boundsForUnchecked(
       ),
     )
   }
-  return boundsForPoints(points)
+  return openConnectWallBodyBoundsForPoints(points)
 }
 
 export function boundsForOpenGridOpenConnectOrganizer(

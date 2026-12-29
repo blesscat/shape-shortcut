@@ -2,9 +2,7 @@ import { openGridLabelSlotLayoutFor } from '../../../cad-contract/units/opengrid
 import { buildOrganizerLabelSlot } from './label-slot'
 import {
   drawEllipse,
-  getOC,
   makeBox,
-  makeCompound,
   makeCylinder,
   Sketcher,
   sketchRectangle,
@@ -14,7 +12,6 @@ import {
   type Shape3D,
   type Sketch,
 } from 'replicad'
-import type { TopAbs_ShapeEnum } from 'replicad-opencascadejs'
 import {
   openGridOpenConnectOrganizerLayoutFor,
   openGridOpenConnectOrganizerPolygonPointsFor,
@@ -27,53 +24,36 @@ import {
 import { topRimPartsFor } from '../shared/top-rim-partition'
 import type { NativeModelPart } from '../../lifetime'
 import {
-  measureBooleanInScope,
-  type BooleanOperationReporter,
-} from '../../boolean-progress'
-import {
-  loadOpenGridOpenConnectShelfLockedSlot,
-  placeOpenGridOpenConnectShelfLockedSlot,
-} from '../opengrid-openconnect-shelf/slot'
+  openConnectWallBodyApplyOwnedTransforms,
+  openConnectWallBodyAsSingleSolid,
+  openConnectWallBodyAssertGenerationCurrent,
+  openConnectWallBodyCutLockedSlots,
+  openConnectWallBodyCutInBatches,
+  openConnectWallBodyFuseOwnedShapes,
+  openConnectWallBodyMakeTransition,
+  type OpenConnectWallBodyBuildContext,
+  openConnectWallBodyOrientForPrint,
+  openConnectWallBodyPlaceInInstalledCoordinates,
+  openConnectWallBodyYieldAtSafeBoundary,
+} from '../shared/openconnect-wall-body'
 import { deleteShape } from '../../lifetime/dispose'
 
 type Point2D = [number, number]
 
-export type OpenGridOpenConnectOrganizerBuildContext = {
-  getLockedSlot?: () => Promise<Shape3D>
-  yieldToEventLoop?: () => Promise<void>
-  isGenerationCurrent?: () => boolean
-  reportProgress?: (progress: {
-    stage: 'building'
-    completed?: number
-    total?: number
-    unit?: 'steps'
-  }) => void
-  booleanOperations?: BooleanOperationReporter
-}
+export type OpenGridOpenConnectOrganizerBuildContext =
+  OpenConnectWallBodyBuildContext & {
+    reportProgress?: (progress: {
+      stage: 'building'
+      completed?: number
+      total?: number
+      unit?: 'steps'
+    }) => void
+  }
 
 const CAVITY_BOOLEAN_BATCH_SIZE = 16
-const SLOT_BOOLEAN_BATCH_SIZE = 16
 const CAVITY_TOP_OVERLAP = 0.02
 const CAVITY_BOTTOM_OVERLAP = 0.02
 const EDGE_COORDINATE_TOLERANCE = 0.02
-const FUSION_OVERLAP =
-  OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION.fusionOverlap
-
-function assertGenerationCurrent(
-  context: OpenGridOpenConnectOrganizerBuildContext,
-): void {
-  if (context.isGenerationCurrent && !context.isGenerationCurrent()) {
-    throw new Error('STALE_GENERATION')
-  }
-}
-
-async function yieldAtSafeBoundary(
-  context: OpenGridOpenConnectOrganizerBuildContext,
-): Promise<void> {
-  assertGenerationCurrent(context)
-  await context.yieldToEventLoop?.()
-  assertGenerationCurrent(context)
-}
 
 function reportProgress(
   context: OpenGridOpenConnectOrganizerBuildContext,
@@ -86,11 +66,6 @@ function reportProgress(
     total,
     unit: 'steps',
   })
-}
-
-function replaceOwnedShape(current: Shape3D, replacement: Shape3D): Shape3D {
-  if (replacement !== current) deleteShape(current)
-  return replacement
 }
 
 function edgePointTuple(point: {
@@ -151,21 +126,8 @@ function makeRoundedOrganizerBody(
   }
 }
 
-export function applyOpenGridOpenConnectOrganizerOwnedTransforms(
-  shape: Shape3D,
-  transforms: readonly ((current: Shape3D) => Shape3D)[],
-): Shape3D {
-  let current = shape
-  try {
-    for (const transform of transforms) {
-      current = replaceOwnedShape(current, transform(current))
-    }
-    return current
-  } catch (error) {
-    deleteShape(current)
-    throw error
-  }
-}
+export const applyOpenGridOpenConnectOrganizerOwnedTransforms =
+  openConnectWallBodyApplyOwnedTransforms
 
 function polygonCavityCutter(
   parameters: OpenGridOpenConnectOrganizerParameters,
@@ -339,192 +301,18 @@ async function cutCavities(
   const printCenters = layout.cavityCenters.map(
     ([x, y]) => [x, y - layout.bodyDepth / 2] as Point2D,
   )
-  let current = body
-  try {
-    for (
-      let start = 0;
-      start < printCenters.length;
-      start += CAVITY_BOOLEAN_BATCH_SIZE
-    ) {
-      assertGenerationCurrent(context)
-      const cutters = createOpenGridOpenConnectOrganizerOwnedCavityCutters(
-        parameters,
-        printCenters.slice(start, start + CAVITY_BOOLEAN_BATCH_SIZE),
-      )
-      let compound: Shape3D | null = null
-      try {
-        compound =
-          cutters.length === 1 ? cutters[0]! : makeCompound(cutters).asShape3D()
-        const cut = measureBooleanInScope(
-          context.booleanOperations?.createScope(cutters.length),
-          'cut',
-          () => current.cut(compound!),
-        )
-        current = replaceOwnedShape(current, cut)
-      } finally {
-        if (compound && compound !== cutters[0]) deleteShape(compound)
-        cutters.forEach(deleteShape)
-      }
-      await yieldAtSafeBoundary(context)
-    }
-    return current
-  } catch (error) {
-    deleteShape(current)
-    throw error
-  }
+  return openConnectWallBodyCutInBatches(
+    body,
+    printCenters,
+    CAVITY_BOOLEAN_BATCH_SIZE,
+    (batch) =>
+      createOpenGridOpenConnectOrganizerOwnedCavityCutters(parameters, batch),
+    context,
+  )
 }
 
-function makeTransition(
-  parameters: OpenGridOpenConnectOrganizerParameters,
-): Shape3D {
-  const layout = openGridOpenConnectOrganizerLayoutFor(parameters)
-  const radians = (parameters.tiltAngle * Math.PI) / 180
-  const upperY = -layout.bodyThickness * Math.sin(radians)
-  const upperZ =
-    layout.installedBodyPivotZ + layout.bodyThickness * Math.cos(radians)
-  const lowerZ = layout.installedBodyPivotZ
-  let plateTopZ = Math.max(upperZ, FUSION_OVERLAP)
-  if (parameters.tiltAngle > 0) {
-    plateTopZ = layout.rearInterfaceHeight
-  }
-  const rearThickness =
-    OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION.rearThickness
-  const sketcher = new Sketcher('YZ', [-layout.bodyWidth / 2, 0, 0])
-  let sketch: ReturnType<Sketcher['close']> | null = null
-  try {
-    sketcher.movePointerTo([0, lowerZ])
-    sketcher.lineTo([rearThickness, 0])
-    sketcher.lineTo([0, plateTopZ])
-    sketcher.lineTo([upperY - FUSION_OVERLAP, upperZ])
-    sketch = sketcher.close()
-    return sketch.extrude(layout.bodyWidth, {
-      extrusionDirection: [1, 0, 0],
-    })
-  } finally {
-    deleteShape(sketch)
-    sketcher.delete()
-  }
-}
-
-export function fuseOpenGridOpenConnectOrganizerOwnedShapes(
-  first: Shape3D,
-  second: Shape3D,
-  reporter: BooleanOperationReporter | undefined,
-  fuse: (first: Shape3D, second: Shape3D) => Shape3D = (first, second) =>
-    first.fuse(second),
-): Shape3D {
-  let result: Shape3D | null = null
-  try {
-    result = measureBooleanInScope(reporter?.createScope(1), 'fuse', () =>
-      fuse(first, second),
-    )
-    if (result !== first) deleteShape(first)
-    if (result !== second) deleteShape(second)
-    return result
-  } catch (error) {
-    if (result && result !== first && result !== second) deleteShape(result)
-    if (second !== first) deleteShape(second)
-    throw error
-  }
-}
-
-function placeBodyInInstalledCoordinates(
-  body: Shape3D,
-  parameters: OpenGridOpenConnectOrganizerParameters,
-): Shape3D {
-  const layout = openGridOpenConnectOrganizerLayoutFor(parameters)
-  return applyOpenGridOpenConnectOrganizerOwnedTransforms(body, [
-    (current) => current.rotate(parameters.tiltAngle, [0, 0, 0], [1, 0, 0]),
-    (current) => current.translate(0, 0, layout.installedBodyPivotZ),
-  ])
-}
-
-async function cutLockedSlots(
-  body: Shape3D,
-  parameters: OpenGridOpenConnectOrganizerParameters,
-  context: OpenGridOpenConnectOrganizerBuildContext,
-): Promise<Shape3D> {
-  const ownsSource = !context.getLockedSlot
-  const source = context.getLockedSlot
-    ? await context.getLockedSlot()
-    : await loadOpenGridOpenConnectShelfLockedSlot()
-  const origins = openGridOpenConnectOrganizerSlotOriginsFor(parameters)
-  let current = body
-  try {
-    for (
-      let start = 0;
-      start < origins.length;
-      start += SLOT_BOOLEAN_BATCH_SIZE
-    ) {
-      assertGenerationCurrent(context)
-      const cutters: Shape3D[] = []
-      let compound: Shape3D | null = null
-      try {
-        for (const origin of origins.slice(
-          start,
-          start + SLOT_BOOLEAN_BATCH_SIZE,
-        )) {
-          cutters.push(placeOpenGridOpenConnectShelfLockedSlot(source, origin))
-        }
-        compound =
-          cutters.length === 1 ? cutters[0]! : makeCompound(cutters).asShape3D()
-        const cut = measureBooleanInScope(
-          context.booleanOperations?.createScope(cutters.length),
-          'cut',
-          () => current.cut(compound!),
-        )
-        current = replaceOwnedShape(current, cut)
-      } finally {
-        if (compound && compound !== cutters[0]) deleteShape(compound)
-        cutters.forEach(deleteShape)
-      }
-      await yieldAtSafeBoundary(context)
-    }
-    return current
-  } catch (error) {
-    deleteShape(current)
-    throw error
-  } finally {
-    if (ownsSource) deleteShape(source)
-  }
-}
-
-function orientForPrint(
-  shape: Shape3D,
-  parameters: OpenGridOpenConnectOrganizerParameters,
-): Shape3D {
-  const layout = openGridOpenConnectOrganizerLayoutFor(parameters)
-  return applyOpenGridOpenConnectOrganizerOwnedTransforms(shape, [
-    (current) => current.translate(0, 0, -layout.installedBodyPivotZ),
-    (current) => current.rotate(-parameters.tiltAngle, [0, 0, 0], [1, 0, 0]),
-  ])
-}
-
-function asSingleSolid(shape: Shape3D): Solid {
-  const oc = getOC()
-  const solidType = oc.TopAbs_ShapeEnum
-    .TopAbs_SOLID as unknown as TopAbs_ShapeEnum
-  const shapeType = oc.TopAbs_ShapeEnum
-    .TopAbs_SHAPE as unknown as TopAbs_ShapeEnum
-  const explorer = new oc.TopExp_Explorer_2(shape.wrapped, solidType, shapeType)
-  const solids: Solid[] = []
-  try {
-    while (explorer.More()) {
-      solids.push(new Solid(oc.TopoDS.Solid_1(explorer.Current())))
-      explorer.Next()
-    }
-  } catch (error) {
-    solids.forEach(deleteShape)
-    throw error
-  } finally {
-    explorer.delete()
-  }
-  if (solids.length !== 1) {
-    solids.forEach(deleteShape)
-    throw new Error('OPENGRID_OPENCONNECT_ORGANIZER_NOT_SINGLE_SOLID')
-  }
-  return solids[0]!
-}
+export const fuseOpenGridOpenConnectOrganizerOwnedShapes =
+  openConnectWallBodyFuseOwnedShapes
 
 export async function buildOpenGridOpenConnectOrganizer(
   parameters: OpenGridOpenConnectOrganizerParameters,
@@ -534,7 +322,7 @@ export async function buildOpenGridOpenConnectOrganizer(
   if (!validation.valid) throw new Error('INVALID_INPUT')
   const normalized = validation.value
   const layout = openGridOpenConnectOrganizerLayoutFor(normalized)
-  assertGenerationCurrent(context)
+  openConnectWallBodyAssertGenerationCurrent(context)
 
   const cavityBatches = Math.ceil(
     layout.cavityCenters.length / CAVITY_BOOLEAN_BATCH_SIZE,
@@ -547,10 +335,14 @@ export async function buildOpenGridOpenConnectOrganizer(
     completed += cavityBatches
     reportProgress(context, completed, totalSteps)
 
-    current = placeBodyInInstalledCoordinates(current, normalized)
+    current = openConnectWallBodyPlaceInInstalledCoordinates(
+      current,
+      layout,
+      normalized,
+    )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
     const configuration = OPENGRID_OPENCONNECT_ORGANIZER_CONFIGURATION
     const rearInterface = makeBox(
@@ -568,23 +360,27 @@ export async function buildOpenGridOpenConnectOrganizer(
     )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
     current = fuseOpenGridOpenConnectOrganizerOwnedShapes(
       current,
-      makeTransition(normalized),
+      openConnectWallBodyMakeTransition(layout, normalized, configuration),
       context.booleanOperations,
     )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
-    current = await cutLockedSlots(current, normalized, context)
+    current = await openConnectWallBodyCutLockedSlots(
+      current,
+      openGridOpenConnectOrganizerSlotOriginsFor(normalized),
+      context,
+    )
     completed += 1
     reportProgress(context, completed, totalSteps)
-    await yieldAtSafeBoundary(context)
+    await openConnectWallBodyYieldAtSafeBoundary(context)
 
-    current = orientForPrint(current, normalized)
+    current = openConnectWallBodyOrientForPrint(current, layout, normalized)
     if (normalized.labelSlotEnabled) {
       current = fuseOpenGridOpenConnectOrganizerOwnedShapes(
         current,
@@ -596,9 +392,12 @@ export async function buildOpenGridOpenConnectOrganizer(
     }
     completed += 1
     reportProgress(context, completed, totalSteps)
-    assertGenerationCurrent(context)
+    openConnectWallBodyAssertGenerationCurrent(context)
 
-    const result = asSingleSolid(current)
+    const result = openConnectWallBodyAsSingleSolid(
+      current,
+      'OPENGRID_OPENCONNECT_ORGANIZER_NOT_SINGLE_SOLID',
+    )
     deleteShape(current)
     current = null
     completed += 1
@@ -635,7 +434,7 @@ export async function buildOpenGridOpenConnectOrganizerWithParts(
     }
   }
 
-  assertGenerationCurrent(context)
+  openConnectWallBodyAssertGenerationCurrent(context)
   // The final solid is in the flat print frame, so the band is measured down
   // from the opening plane (the cavity deck), not from the shape maximum:
   // the rear-interface flange can stand higher than the opening plane.
