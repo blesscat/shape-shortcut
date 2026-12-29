@@ -6,6 +6,7 @@ import {
   OPENGRID_LABEL_CARD_CONFIGURATION,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_SHELF_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
   OPENGRID_OPEN_SHELF_DEFAULT_PARAMETERS,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
   OPENGRID_SNAP_CONFIGURATION,
@@ -64,6 +65,7 @@ export const GEOMETRY_BASELINE_MODEL_IDS: readonly ModelId[] = [
   'opengrid-openconnect-shelf',
   'opengrid-openconnect-tissue-box',
   'opengrid-openconnect-organizer',
+  'opengrid-openconnect-tilt-bin',
   'opengrid-label-card',
   'opengrid-label-slot-test',
   'opengrid-label-ledge-test',
@@ -101,6 +103,9 @@ export const DEFAULT_MODEL_PARAMETERS: Record<ModelId, ModelParameterValues> = {
   'opengrid-openconnect-tissue-box': { ...TISSUE_BOX_DEFAULTS },
   'opengrid-openconnect-organizer': {
     ...OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
+  },
+  'opengrid-openconnect-tilt-bin': {
+    ...OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
   },
   'opengrid-label-card': {
     ...OPENGRID_LABEL_CARD_CONFIGURATION.defaultParameters,
@@ -352,6 +357,18 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
       solids: 1,
     },
   },
+  'opengrid-openconnect-tilt-bin': {
+    build: {
+      volume: 55047.609373,
+      bounds: [-28, -63, 0, 28, 3.2, 56],
+      solids: 3,
+    },
+    buildWithParts: {
+      volume: 55047.609373,
+      bounds: [-28, -63, 0, 28, 3.2, 56],
+      solids: 3,
+    },
+  },
   'opengrid-label-card': {
     build: {
       volume: 295.446321,
@@ -389,3 +406,59 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
     },
   },
 }
+
+/** A recorded single-part build of a model whose default is not that part. */
+export type GeometryBaselinePartEntry = {
+  label: string
+  modelId: ModelId
+  parameters: ModelParameterValues
+  build: GeometrySignature
+}
+
+/**
+ * The tilt bin's default is the preview-only assembly, so its three printable
+ * parts are recorded here, each at the default parameters with only `part`
+ * changed.
+ */
+export const GEOMETRY_BASELINE_PART_ENTRIES: readonly GeometryBaselinePartEntry[] =
+  [
+    {
+      label: 'opengrid-openconnect-tilt-bin backplate',
+      modelId: 'opengrid-openconnect-tilt-bin',
+      parameters: {
+        ...OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
+        part: 'backplate',
+      },
+      build: {
+        volume: 6893.214211,
+        bounds: [-28, -2, 0, 28, 3.2, 56],
+        solids: 1,
+      },
+    },
+    {
+      label: 'opengrid-openconnect-tilt-bin housing',
+      modelId: 'opengrid-openconnect-tilt-bin',
+      parameters: {
+        ...OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
+        part: 'housing',
+      },
+      build: {
+        volume: 32313.140414,
+        bounds: [-28, 0, 0, 28, 56, 62.7],
+        solids: 1,
+      },
+    },
+    {
+      label: 'opengrid-openconnect-tilt-bin bin',
+      modelId: 'opengrid-openconnect-tilt-bin',
+      parameters: {
+        ...OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
+        part: 'bin',
+      },
+      build: {
+        volume: 15841.254748,
+        bounds: [-26.2, -60, 0, 26.2, 0, 48.4],
+        solids: 1,
+      },
+    },
+  ]
