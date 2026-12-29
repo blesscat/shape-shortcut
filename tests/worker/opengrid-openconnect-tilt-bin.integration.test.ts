@@ -740,7 +740,11 @@ describe('tilt bin assembly', () => {
           const housing = parts.housing.intersect(housingRegion)
           try {
             const distance = measureDistanceBetween(plate, housing)
-            expect(distance).toBeGreaterThanOrEqual(value.clearance - 0.05)
+            // The layout's designed flank clearance is c.
+            expect(layout.groove.flankNormalClearance).toBe(value.clearance)
+            expect(distance).toBeGreaterThanOrEqual(
+              layout.groove.flankNormalClearance - 0.05,
+            )
           } finally {
             deleteShape(plate)
             deleteShape(housing)
