@@ -14,6 +14,7 @@ import {
   createComponentParameterStore,
 } from '../../src/features/cad/parameters'
 import { initialCadState } from '../../src/features/cad/state'
+import { holderLayoutForRawParameters } from '../../src/components/cad/component-panels/opengrid-openconnect-holder/holder-parameters'
 
 type MemoryStorage = {
   getItem: (key: string) => string | null
@@ -109,6 +110,26 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
   it('rejects an organizer raw snapshot instead of reading it as a holder', () => {
     const organizer = initialCadState('opengrid-openconnect-organizer').input
     expect(parseHolder(rawFromParameters(organizer as never)).valid).toBe(false)
+  })
+
+  it('summarizes the interface only for input that would generate', () => {
+    const raw = rawFromParameters(holder({ widthMode: 'tile-multiple' }))
+    expect(holderLayoutForRawParameters(raw)).toMatchObject({
+      outerWidth: 56,
+      connectorColumns: 2,
+    })
+    for (const [field, value] of [
+      ['bottomThickness', ''],
+      ['tiltAngle', '  '],
+      ['compartmentShape', 'hexagon'],
+      ['widthMode', 'rounded'],
+      ['openConnectHorizontalAlignment', 'middle'],
+      ['frontCornerRadius', '30'],
+    ] as const) {
+      expect(holderLayoutForRawParameters({ ...raw, [field]: value })).toBe(
+        null,
+      )
+    }
   })
 
   it('starts from a fresh copy of the canonical defaults', () => {

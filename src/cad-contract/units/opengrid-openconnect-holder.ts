@@ -306,9 +306,10 @@ function layoutForUnchecked(
 }
 
 /**
- * The largest front corner radius the body accepts: the spec bound
- * `min(wall * (2 + sqrt 2), bodyDepth - 0.05)`, and the two front corners
- * must also leave a straight front edge between them.
+ * The largest front corner radius the body accepts:
+ * `min(25, wall * (2 + sqrt 2), bodyDepth - 0.05, outerWidth / 2 - 0.05)`.
+ * The last two terms leave a straight edge along each side and between the
+ * two front corners, so the fillets never overlap.
  */
 export function openGridOpenConnectHolderMaximumFrontCornerRadiusFor(
   layout: Pick<OpenGridOpenConnectHolderLayout, 'bodyDepth' | 'outerWidth'>,

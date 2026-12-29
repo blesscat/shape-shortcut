@@ -73,16 +73,23 @@ describe('OpenGrid OpenConnect holder catalog identity', () => {
       'frontCornerRadius',
       'tiltAngle',
     ])
-    expect(field('columnCount')).toMatchObject({ min: 1, max: 20, step: 1 })
-    expect(field('bottomThickness')).toMatchObject({ min: 0, unit: 'mm' })
+    const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
+    expect(field('columnCount')).toMatchObject({
+      min: configuration.minCount,
+      max: configuration.maxCount,
+    })
+    expect(field('bottomThickness')).toMatchObject({
+      min: configuration.minBottomThickness,
+      unit: 'mm',
+    })
     expect(field('wallThickness')).toMatchObject({
-      min: OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minWallThickness,
+      min: configuration.minWallThickness,
     })
     expect(field('tiltAngle')).toMatchObject({
       unit: 'degree',
-      min: 0,
-      max: 45,
-      step: 1,
+      min: configuration.minTiltAngle,
+      max: configuration.maxTiltAngle,
+      step: configuration.tiltAngleStep,
     })
   })
 

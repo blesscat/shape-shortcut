@@ -8,6 +8,7 @@ import {
 } from '../../src/cad-contract/units/opengrid-divider'
 import {
   openGridOpenConnectHolderLayoutFor,
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   type OpenGridOpenConnectHolderParameters,
 } from '../../src/cad-contract/units/opengrid-openconnect-holder'
@@ -421,7 +422,9 @@ describe('additional component shapes', () => {
       ...base,
       tiltAngle: 30,
     })!
-    expect(minimum.bounds.max[1]).toBeCloseTo(3.2)
+    expect(minimum.bounds.max[1]).toBeCloseTo(
+      OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.rearThickness,
+    )
     expect(tilted.bounds.max[1]).toBeGreaterThan(minimum.bounds.max[1] + 5)
   })
 

@@ -7,6 +7,7 @@ import { makeBox, measureVolume, setOC, type Shape3D } from 'replicad'
 import {
   boundsForOpenGridOpenConnectHolder,
   openGridOpenConnectHolderLayoutFor,
+  openGridOpenConnectHolderMaximumFrontCornerRadiusFor,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   type OpenGridOpenConnectHolderParameters,
@@ -128,7 +129,9 @@ describe('OpenGrid OpenConnect holder CAD kernel integration', () => {
         interfacePlaneParallelToWall: true,
         printUndersideAtZero: true,
       })
-      expect(quality.minimumSlotSkin).toBeGreaterThanOrEqual(0.5)
+      expect(quality.minimumSlotSkin).toBeGreaterThanOrEqual(
+        OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minimumInterfaceSeparation,
+      )
       const bounds = boundsOf(shape)
       // 40 mm pocket + 2 x 1.2 mm walls; 25 mm pocket + 2 x 1.2 mm walls.
       expect(bounds.max[0] - bounds.min[0]).toBeCloseTo(42.4, 2)
@@ -232,25 +235,80 @@ describe('OpenGrid OpenConnect holder CAD kernel integration', () => {
       expect(quality.interfacePlaneParallelToWall).toBe(true)
       expect(quality.printUndersideAtZero).toBe(true)
       const radians = (tiltAngle * Math.PI) / 180
-      expect(quality.installedCompartmentAxis[0]).toBeCloseTo(0, 9)
-      expect(quality.installedCompartmentAxis[1]).toBeCloseTo(
-        -Math.sin(radians),
-        9,
+      // Compartments stand along +Z in print, so the measured wall-face
+      // normal gives the installed lean: an opening is farther from the wall
+      // than its floor by h sin(a) and above it by h cos(a).
+      const normal = quality.wallFaceNormal!
+      expect(normal).not.toBeNull()
+      expect(normal[0]).toBeCloseTo(0, 3)
+      const awayFromWall = -value.compartmentHeight * normal[2]
+      const alongWall = value.compartmentHeight * normal[1]
+      expect(awayFromWall).toBeCloseTo(
+        value.compartmentHeight * Math.sin(radians),
+        2,
       )
-      expect(quality.installedCompartmentAxis[2]).toBeCloseTo(
-        Math.cos(radians),
-        9,
-      )
-      // The opening is farther from the wall by h sin(a) and above the
-      // floor by h cos(a).
-      expect(quality.openingToFloorDelta.y).toBeCloseTo(
-        -value.compartmentHeight * Math.sin(radians),
-        9,
-      )
-      expect(quality.openingToFloorDelta.z).toBeCloseTo(
+      expect(alongWall).toBeCloseTo(
         value.compartmentHeight * Math.cos(radians),
-        9,
+        2,
       )
+    })
+  })
+
+  it('finds the wall face facing the wall, not the user, at zero tilt', async () => {
+    await withBuilt(holder(), ({ quality }) => {
+      expect(quality.wallFaceNormal?.[1]).toBeCloseTo(1, 3)
+      expect(quality.interfacePlaneParallelToWall).toBe(true)
+    })
+  })
+
+  it.each([
+    ['a 1 x 1 rectangle', {}],
+    ['a 3 x 2 rectangle', { columnCount: 3, rowCount: 2 }],
+    [
+      'a tilted thin-wall 1 x 2 rectangle',
+      { wallThickness: 0.5, compartmentWidth: 30, rowCount: 2, tiltAngle: 30 },
+    ],
+    [
+      'a narrow 28 mm body',
+      { wallThickness: 5, compartmentWidth: 1, compartmentDepth: 50 },
+    ],
+  ] as const)(
+    'builds %s at the largest accepted front radius',
+    async (_name, overrides) => {
+      const base = holder({ ...overrides, frontCornerRadius: 0 })
+      const maximum = openGridOpenConnectHolderMaximumFrontCornerRadiusFor(
+        openGridOpenConnectHolderLayoutFor(base),
+        base.wallThickness,
+      )
+      await withBuilt(
+        { ...base, frontCornerRadius: maximum },
+        ({ quality }) => {
+          expect(quality.failures).toEqual([])
+          expect(quality.solidCount).toBe(1)
+        },
+      )
+    },
+  )
+
+  it('builds a narrow ellipse whose major axis runs along Y', async () => {
+    const value = holder({
+      compartmentShape: 'ellipse',
+      compartmentWidth: 20,
+      compartmentDepth: 35,
+      columnCount: 2,
+    })
+    await withBuilt(value, ({ quality }) => {
+      expect(quality.failures).toEqual([])
+      expect(quality.compartmentCount).toBe(2)
+    })
+  })
+
+  it('keeps a bottomless tilted holder open through the bottom', async () => {
+    const value = holder({ bottomThickness: 0, tiltAngle: 25 })
+    await withBuilt(value, ({ quality }) => {
+      expect(quality.failures).toEqual([])
+      expect(quality.compartmentFloorCount).toBe(0)
+      expect(quality.interfacePlaneParallelToWall).toBe(true)
     })
   })
 

@@ -1,9 +1,8 @@
 import {
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+  isOpenGridOpenConnectHolderParameters,
   openGridOpenConnectHolderLayoutFor,
-  validateOpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderLayout,
-  type OpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderShape,
   type OpenGridOpenConnectHolderWidthMode,
 } from '../../../../cad-contract/units'
@@ -12,6 +11,7 @@ import {
   type ParameterField as ParameterFieldDefinition,
 } from '../../../../features/cad/model-catalog'
 import type { RawParameters } from '../../workspace/types'
+import { parseOpenGridOpenConnectHolderRawParameters } from '../../workspace/validation/model-raw-parsers/openconnect-holder'
 
 export type HolderNumericKey =
   | 'columnCount'
@@ -108,30 +108,16 @@ export function holderShapeFieldKeysForRawParameters(
   return ['compartmentWidth', 'compartmentDepth']
 }
 
+/**
+ * The derived layout for the interface summary, or null while the raw input
+ * would not generate (an empty field, an unknown shape, or a layout the
+ * contract rejects), so the panel never shows a layout it will not build.
+ */
 export function holderLayoutForRawParameters(
   rawParameters: RawParameters,
 ): OpenGridOpenConnectHolderLayout | null {
-  const defaults = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS
-  const numberFor = (key: HolderNumericKey): number =>
-    Number(rawParameters[key] ?? String(defaults[key]))
-  const candidate = {
-    compartmentShape: holderShapeForRawParameters(rawParameters),
-    columnCount: numberFor('columnCount'),
-    rowCount: numberFor('rowCount'),
-    compartmentWidth: numberFor('compartmentWidth'),
-    compartmentDepth: numberFor('compartmentDepth'),
-    compartmentDiameter: numberFor('compartmentDiameter'),
-    compartmentHeight: numberFor('compartmentHeight'),
-    wallThickness: numberFor('wallThickness'),
-    bottomThickness: numberFor('bottomThickness'),
-    frontCornerRadius: numberFor('frontCornerRadius'),
-    widthMode: holderWidthModeForRawParameters(rawParameters),
-    tiltAngle: numberFor('tiltAngle'),
-    openConnectHorizontalAlignment: defaults.openConnectHorizontalAlignment,
-    openConnectVerticalAlignment: defaults.openConnectVerticalAlignment,
-  } satisfies OpenGridOpenConnectHolderParameters
-  const validation = validateOpenGridOpenConnectHolderParameters(candidate)
-  return validation.valid
-    ? openGridOpenConnectHolderLayoutFor(validation.value)
-    : null
+  const parsed = parseOpenGridOpenConnectHolderRawParameters(rawParameters)
+  if (!parsed.valid) return null
+  if (!isOpenGridOpenConnectHolderParameters(parsed.value)) return null
+  return openGridOpenConnectHolderLayoutFor(parsed.value)
 }

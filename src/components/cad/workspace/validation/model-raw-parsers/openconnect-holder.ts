@@ -106,12 +106,13 @@ export function parseOpenGridOpenConnectHolderRawParameters(
   )
   if (!validation.valid) {
     const issue = validation.issues[0]
-    return {
-      valid: false,
+    const invalidResult = {
+      valid: false as const,
       messageId: issue?.messageId ?? 'validation.invalid',
       field: modelParameterFieldFromDiagnostic(issue?.field),
-      ...(issue?.params ? { params: issue.params } : {}),
     }
+    if (!issue?.params) return invalidResult
+    return { ...invalidResult, params: issue.params }
   }
   return { valid: true, value: validation.value.parameters }
 }

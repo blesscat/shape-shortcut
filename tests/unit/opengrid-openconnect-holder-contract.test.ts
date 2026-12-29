@@ -9,6 +9,7 @@ import {
   openGridOpenConnectHolderSlotSkinFor,
   openGridOpenConnectHolderStlFileName,
   openGridOpenConnectHolderTiltAxisFor,
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   validateOpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderParameters,
@@ -181,7 +182,9 @@ describe('OpenGrid OpenConnect holder contract', () => {
             bottomThickness,
             tiltAngle,
           }),
-        ).toBeGreaterThanOrEqual(0.5)
+        ).toBeGreaterThanOrEqual(
+          OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minimumInterfaceSeparation,
+        )
       }
     }
   })
@@ -262,7 +265,8 @@ describe('OpenGrid OpenConnect holder contract', () => {
       connectorColumns: 3,
     })
     const xs = openGridOpenConnectHolderSlotOriginsFor(value).map(([x]) => x)
-    expect(xs).toEqual([-28, 0, 28])
+    const pitch = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.gridPitch
+    expect(xs).toEqual([-pitch, 0, pitch])
   })
 
   it('moves only the receptacle group with alignment and keeps the 28 mm pitch', () => {
@@ -304,7 +308,10 @@ describe('OpenGrid OpenConnect holder contract', () => {
     const value = holder({ tiltAngle: 30 })
     expect(boundsForOpenGridOpenConnectHolder(value).min[2]).toBe(0)
     const installed = installedBoundsForOpenGridOpenConnectHolder(value)
-    expect(installed.max[1]).toBeCloseTo(3.2, 9)
+    expect(installed.max[1]).toBeCloseTo(
+      OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.rearThickness,
+      9,
+    )
   })
 
   it('names the default STEP and STL exports', () => {

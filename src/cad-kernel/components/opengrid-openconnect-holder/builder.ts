@@ -44,6 +44,9 @@ export type OpenGridOpenConnectHolderBuildContext =
   }
 
 const COMPARTMENT_BOOLEAN_BATCH_SIZE = 16
+// Progress steps after the compartment batches: tilt, plate, transition,
+// locked slots, print orientation and the single-solid check.
+const POST_COMPARTMENT_BUILD_STEPS = 6
 // Cutters overrun the opening plane, and the underside when bottomless, so
 // no zero-thickness skin is left behind.
 const COMPARTMENT_TOP_OVERLAP = 0.02
@@ -119,6 +122,15 @@ function cutterSpanFor(
   }
 }
 
+// The ellipse's major axis runs along X unless the compartment is deeper.
+function ellipseMajorAxisFor(
+  width: number,
+  depth: number,
+): [number, number, number] {
+  if (width >= depth) return [1, 0, 0]
+  return [0, 1, 0]
+}
+
 // A single analytic ellipse edge, so the pocket has one side face.
 function ellipseCutter(
   width: number,
@@ -126,24 +138,27 @@ function ellipseCutter(
   center: OpenGridOpenConnectHolderPoint2D,
   span: CutterSpan,
 ): Shape3D {
-  const isWide = width >= depth
-  const edge = makeEllipse(
-    Math.max(width, depth) / 2,
-    Math.min(width, depth) / 2,
-    [center[0], center[1], span.startZ],
-    [0, 0, 1],
-    isWide ? [1, 0, 0] : [0, 1, 0],
-  )
-  const wire = assembleWire([edge])
-  const face = makeFace(wire)
-  const direction = new Vector([0, 0, span.height])
+  let edge: ReturnType<typeof makeEllipse> | null = null
+  let wire: ReturnType<typeof assembleWire> | null = null
+  let face: ReturnType<typeof makeFace> | null = null
+  let direction: Vector | null = null
   try {
+    edge = makeEllipse(
+      Math.max(width, depth) / 2,
+      Math.min(width, depth) / 2,
+      [center[0], center[1], span.startZ],
+      [0, 0, 1],
+      ellipseMajorAxisFor(width, depth),
+    )
+    wire = assembleWire([edge])
+    face = makeFace(wire)
+    direction = new Vector([0, 0, span.height])
     return basicFaceExtrusion(face, direction)
   } finally {
-    direction.delete()
-    deleteShape(face)
-    deleteShape(wire)
-    deleteShape(edge)
+    direction?.delete()
+    if (face) deleteShape(face)
+    if (wire) deleteShape(wire)
+    if (edge) deleteShape(edge)
   }
 }
 
@@ -218,7 +233,7 @@ export async function buildOpenGridOpenConnectHolder(
   const compartmentBatches = Math.ceil(
     layout.compartmentCenters.length / COMPARTMENT_BOOLEAN_BATCH_SIZE,
   )
-  const totalSteps = compartmentBatches + 6
+  const totalSteps = compartmentBatches + POST_COMPARTMENT_BUILD_STEPS
   let completed = 0
   const advance = (steps: number): void => {
     completed += steps

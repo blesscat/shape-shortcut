@@ -10,7 +10,6 @@ import {
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderSlotOriginsFor,
   openGridOpenConnectHolderSlotSkinFor,
-  openGridOpenConnectHolderTiltAxisFor,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   type ModelBounds,
   type OpenGridOpenConnectHolderLayout,
@@ -52,8 +51,12 @@ export type OpenGridOpenConnectHolderQualityReport = {
   outerWidth: number
   outerWidthIsTileMultiple: boolean
   printUndersideAtZero: boolean
-  installedCompartmentAxis: OpenGridOpenConnectHolderPoint3D
-  openingToFloorDelta: { y: number; z: number }
+  /**
+   * Measured outward normal of the plate's wall-facing face in the print
+   * frame, or null when no such face is found. Compartments stand along +Z
+   * in print, so `-dot(wallFaceNormal, +Z)` is the measured sine of the tilt.
+   */
+  wallFaceNormal: OpenGridOpenConnectHolderPoint3D | null
 }
 
 export type OpenGridOpenConnectHolderQualityContext = {
@@ -70,6 +73,8 @@ const PROBE_HALF_SIZE = 0.2
 const SKIN_PROBE_HALF_SIZE = 0.12
 const SKIN_PROBE_INSET = 0.05
 const QUALITY_BATCH_SIZE = 16
+// The wall face is cut by receptacles but still spans the plate width.
+const WALL_FACE_MIN_WIDTH_RATIO = 0.9
 
 const SIDE_FACE_EXPECTATIONS = {
   rectangle: { surfaceType: 'PLANE', count: 4 },
@@ -125,6 +130,13 @@ function boundsMatch(actual: ModelBounds, expected: ModelBounds): boolean {
   )
 }
 
+function normalTupleFor(
+  normal: { x: number; y: number; z: number } | null,
+): OpenGridOpenConnectHolderPoint3D | null {
+  if (!normal) return null
+  return [normal.x, normal.y, normal.z]
+}
+
 async function faceRecordsFor(
   shape: Shape3D,
   context: OpenGridOpenConnectHolderQualityContext,
@@ -149,7 +161,7 @@ async function faceRecordsFor(
           surfaceType,
           min: [...min],
           max: [...max],
-          normal: normal ? [normal.x, normal.y, normal.z] : null,
+          normal: normalTupleFor(normal),
         })
       } finally {
         normal?.delete()
@@ -183,6 +195,11 @@ function createOwnedShapes<Item>(
   }
 }
 
+function compoundForProbes(probes: Shape3D[], firstProbe: Shape3D): Shape3D {
+  if (probes.length === 1) return firstProbe
+  return makeCompound(probes).asShape3D()
+}
+
 // Volume of `shape` inside the probes; the probes are released.
 function volumeInOwnedProbes(shape: Shape3D, probes: Shape3D[]): ProbeVolume {
   const firstProbe = probes[0]
@@ -190,8 +207,7 @@ function volumeInOwnedProbes(shape: Shape3D, probes: Shape3D[]): ProbeVolume {
   let compound: Shape3D | null = null
   let intersection: Shape3D | null = null
   try {
-    compound =
-      probes.length === 1 ? firstProbe : makeCompound(probes).asShape3D()
+    compound = compoundForProbes(probes, firstProbe)
     const expected = measureVolume(compound)
     intersection = shape.intersect(compound)
     return { actual: measureVolume(intersection), expected }
@@ -453,29 +469,32 @@ async function inspectLockedSlots(
   return { residualVolumes, slotCount, separationSkinCount }
 }
 
-// The wall-facing plate face, tilted back by the tilt angle in print.
-function hasWallParallelInterface(
+// The plate's wall-facing face: the rear-most planar face that faces away
+// from the user and spans nearly the whole plate width.
+function wallFaceNormalFor(
   records: readonly FaceRecord[],
-  parameters: OpenGridOpenConnectHolderParameters,
   layout: OpenGridOpenConnectHolderLayout,
+): OpenGridOpenConnectHolderPoint3D | null {
+  let wallFace: FaceRecord | null = null
+  for (const record of records) {
+    if (!record.normal || record.normal[1] <= 0.5) continue
+    const span = record.max[0] - record.min[0]
+    if (span < layout.rearInterfaceWidth * WALL_FACE_MIN_WIDTH_RATIO) continue
+    if (!wallFace || record.max[1] > wallFace.max[1]) wallFace = record
+  }
+  return wallFace?.normal ?? null
+}
+
+// In print the wall-facing normal must lean back by exactly the tilt angle.
+function isWallParallelInterface(
+  normal: OpenGridOpenConnectHolderPoint3D | null,
+  tiltAngle: number,
 ): boolean {
-  const radians = (parameters.tiltAngle * Math.PI) / 180
-  const expected: OpenGridOpenConnectHolderPoint3D = [
-    0,
-    Math.cos(radians),
-    -Math.sin(radians),
-  ]
-  return records.some((record) => {
-    if (!record.normal) return false
-    const alignment =
-      record.normal[0] * expected[0] +
-      record.normal[1] * expected[1] +
-      record.normal[2] * expected[2]
-    return (
-      Math.abs(Math.abs(alignment) - 1) <= 0.01 &&
-      record.max[0] - record.min[0] >= layout.rearInterfaceWidth * 0.2
-    )
-  })
+  if (!normal) return false
+  const radians = (tiltAngle * Math.PI) / 180
+  const alignment =
+    normal[1] * Math.cos(radians) - normal[2] * Math.sin(radians)
+  return Math.abs(normal[0]) <= 0.01 && Math.abs(alignment - 1) <= 0.01
 }
 
 function isTileMultiple(width: number): boolean {
@@ -484,21 +503,10 @@ function isTileMultiple(width: number): boolean {
   return tiles >= 1 && closeEnough(width, tiles * pitch, BOUNDS_TOLERANCE)
 }
 
-function openingToFloorDeltaFor(
-  parameters: OpenGridOpenConnectHolderParameters,
-  axis: OpenGridOpenConnectHolderPoint3D,
-) {
-  return {
-    y: parameters.compartmentHeight * axis[1],
-    z: parameters.compartmentHeight * axis[2],
-  }
-}
-
 function invalidBRepReport(
   parameters: OpenGridOpenConnectHolderParameters,
   bounds: ModelBounds,
 ): OpenGridOpenConnectHolderQualityReport {
-  const axis = openGridOpenConnectHolderTiltAxisFor(parameters.tiltAngle)
   return {
     passed: false,
     failures: ['invalid-brep'],
@@ -517,8 +525,7 @@ function invalidBRepReport(
     outerWidth: bounds.max[0] - bounds.min[0],
     outerWidthIsTileMultiple: false,
     printUndersideAtZero: false,
-    installedCompartmentAxis: axis,
-    openingToFloorDelta: openingToFloorDeltaFor(parameters, axis),
+    wallFaceNormal: null,
   }
 }
 
@@ -563,10 +570,10 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
     failures.push('compartment-count')
   }
 
-  const interfacePlaneParallelToWall = hasWallParallelInterface(
-    records,
-    parameters,
-    layout,
+  const wallFaceNormal = wallFaceNormalFor(records, layout)
+  const interfacePlaneParallelToWall = isWallParallelInterface(
+    wallFaceNormal,
+    parameters.tiltAngle,
   )
   if (!interfacePlaneParallelToWall) failures.push('wall-parallel-interface')
 
@@ -602,7 +609,6 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
   )
   if (!printUndersideAtZero) failures.push('print-underside')
 
-  const axis = openGridOpenConnectHolderTiltAxisFor(parameters.tiltAngle)
   return {
     passed: failures.length === 0,
     failures,
@@ -619,8 +625,7 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
     outerWidth,
     outerWidthIsTileMultiple,
     printUndersideAtZero,
-    installedCompartmentAxis: axis,
-    openingToFloorDelta: openingToFloorDeltaFor(parameters, axis),
+    wallFaceNormal,
   }
 }
 
