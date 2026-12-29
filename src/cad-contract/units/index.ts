@@ -83,6 +83,26 @@ export {
   validateOpenGridOpenConnectOrganizerParameters,
 } from './opengrid-openconnect-organizer'
 export {
+  boundsForOpenGridOpenConnectHolder,
+  installedBoundsForOpenGridOpenConnectHolder,
+  isOpenGridOpenConnectHolderParameters,
+  openGridOpenConnectHolderCompartmentEnvelopeFor,
+  openGridOpenConnectHolderFileName,
+  openGridOpenConnectHolderLayoutFor,
+  openGridOpenConnectHolderMaximumFrontCornerRadiusFor,
+  openGridOpenConnectHolderOuterWidthFor,
+  openGridOpenConnectHolderSlotOriginsFor,
+  openGridOpenConnectHolderSlotSkinFor,
+  openGridOpenConnectHolderStlFileName,
+  openGridOpenConnectHolderTiltAxisFor,
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
+  OPENGRID_OPENCONNECT_HOLDER_SHAPES,
+  OPENGRID_OPENCONNECT_HOLDER_WIDTH_MODES,
+  validateOpenGridOpenConnectHolderParameters,
+} from './opengrid-openconnect-holder'
+export {
   boundsForOpenGridDivider,
   classifyOpenGridDividerShape,
   isOpenGridDividerParameters,
@@ -343,6 +363,17 @@ export type {
   OpenGridOpenConnectOrganizerValidationIssue,
 } from './opengrid-openconnect-organizer'
 export type {
+  OpenGridOpenConnectHolderLayout,
+  OpenGridOpenConnectHolderParameterKey,
+  OpenGridOpenConnectHolderParameters,
+  OpenGridOpenConnectHolderPoint2D,
+  OpenGridOpenConnectHolderPoint3D,
+  OpenGridOpenConnectHolderShape,
+  OpenGridOpenConnectHolderValidation,
+  OpenGridOpenConnectHolderValidationIssue,
+  OpenGridOpenConnectHolderWidthMode,
+} from './opengrid-openconnect-holder'
+export type {
   OpenGridDividerAlignmentInfo,
   OpenGridDividerAlignmentMode,
   OpenGridDividerAxis,
@@ -548,6 +579,7 @@ export {
   isOpenGridDividerModelParameters,
   isOpenGridModelParameters,
   isOpenGridOpenConnectOrganizerModelParameters,
+  isOpenGridOpenConnectHolderModelParameters,
   isOpenGridLabelCardModelParameters,
   isOpenGridLabelSlotTestModelParameters,
   isOpenGridLabelLedgeTestModelParameters,

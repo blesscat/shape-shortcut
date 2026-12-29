@@ -74,6 +74,20 @@ export const messages = {
   'parameter.organizerForwardTilt': '開口前傾角',
   'parameter.organizerForwardTiltHelp':
     '角度增加時，收納孔開口上方會朝使用者移動，底部仍較靠近牆面。',
+  'parameter.holderCompartmentCount': '格數',
+  'parameter.holderCompartmentShape': '格子形狀',
+  'parameter.holderCompartmentWidth': '格寬（X）',
+  'parameter.holderCompartmentDepth': '格深（Y）',
+  'parameter.holderCompartmentDiameter': '格子直徑',
+  'parameter.holderCompartmentHeight': '格子高度',
+  'parameter.holderWallThickness': '壁厚',
+  'parameter.holderBottomThickness': '底部厚度',
+  'parameter.holderFrontCornerRadius': '前方圓角半徑',
+  'parameter.holderThicknessHelp':
+    '壁厚同時用於外壁與格間隔牆。底部厚度設為 0 mm 即為無底套筒。前方圓角只會圓化朝向使用者的兩個角。',
+  'parameter.holderForwardTilt': '開口前傾角',
+  'parameter.holderForwardTiltHelp':
+    '角度增加時，格子開口會朝使用者移動，背板仍垂直貼牆。',
   'parameter.gridUnits': '標籤格數',
   'parameter.screwMode': '卡片模式',
   'parameter.screwHead': '頭型',

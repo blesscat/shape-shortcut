@@ -4,6 +4,7 @@ import {
   OPENGRID_CONFIGURATION,
   OPENGRID_DIVIDER_CONFIGURATION,
   OPENGRID_LABEL_CARD_CONFIGURATION,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_SHELF_DEFAULT_PARAMETERS,
   OPENGRID_OPEN_SHELF_DEFAULT_PARAMETERS,
@@ -64,6 +65,7 @@ export const GEOMETRY_BASELINE_MODEL_IDS: readonly ModelId[] = [
   'opengrid-openconnect-shelf',
   'opengrid-openconnect-tissue-box',
   'opengrid-openconnect-organizer',
+  'opengrid-openconnect-holder',
   'opengrid-label-card',
   'opengrid-label-slot-test',
   'opengrid-label-ledge-test',
@@ -101,6 +103,9 @@ export const DEFAULT_MODEL_PARAMETERS: Record<ModelId, ModelParameterValues> = {
   'opengrid-openconnect-tissue-box': { ...TISSUE_BOX_DEFAULTS },
   'opengrid-openconnect-organizer': {
     ...OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
+  },
+  'opengrid-openconnect-holder': {
+    ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   },
   'opengrid-label-card': {
     ...OPENGRID_LABEL_CARD_CONFIGURATION.defaultParameters,
@@ -352,6 +357,18 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
       solids: 1,
     },
   },
+  'opengrid-openconnect-holder': {
+    build: {
+      volume: 12333.327539,
+      bounds: [-21.2, -27.4, 0, 21.2, 3.2, 41.2],
+      solids: 1,
+    },
+    buildWithParts: {
+      volume: 12333.327539,
+      bounds: [-21.2, -27.4, 0, 21.2, 3.2, 41.2],
+      solids: 1,
+    },
+  },
   'opengrid-label-card': {
     build: {
       volume: 295.446321,
@@ -389,3 +406,35 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
     },
   },
 }
+
+/** A recorded non-default build: the parameters and the geometry they give. */
+export type GeometryBaselineVariant = {
+  name: string
+  modelId: ModelId
+  parameters: ModelParameterValues
+  build: GeometrySignature
+}
+
+/**
+ * Non-default builds worth pinning, such as the worst-case compartment count
+ * whose 400 cutters run through 25 boolean batches.
+ */
+export const GEOMETRY_BASELINE_VARIANTS: readonly GeometryBaselineVariant[] = [
+  {
+    name: 'opengrid-openconnect-holder 20 x 20 compartments',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 20,
+      rowCount: 20,
+      compartmentWidth: 10,
+      compartmentDepth: 10,
+      compartmentHeight: 10,
+    },
+    build: {
+      volume: 180070.879619,
+      bounds: [-112.6, -225.2, 0, 112.6, 3.2, 28],
+      solids: 1,
+    },
+  },
+]

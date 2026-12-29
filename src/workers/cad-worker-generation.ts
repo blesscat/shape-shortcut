@@ -21,6 +21,7 @@ import {
   isOpenGridDividerModelParameters,
   isOpenGridOpenConnectShelfParameters,
   isOpenGridOpenConnectOrganizerParameters,
+  isOpenGridOpenConnectHolderParameters,
   isOpenGridOpenShelfParameters,
   isOpenGridOrganizerBoxParameters,
   isOpenGridParameters,
@@ -52,6 +53,7 @@ import { meshBRep, serializeMesh, type MeshData } from '../cad-kernel/mesh'
 import { assertOpenGridDividerShapeQuality } from '../cad-kernel/components/opengrid-divider/quality'
 import { assertOpenGridOpenConnectShelfShapeQuality } from '../cad-kernel/components/opengrid-openconnect-shelf/quality'
 import { assertOpenGridOpenConnectOrganizerShapeQuality } from '../cad-kernel/components/opengrid-openconnect-organizer/quality'
+import { assertOpenGridOpenConnectHolderShapeQuality } from '../cad-kernel/components/opengrid-openconnect-holder/quality'
 import { assertOpenGridOpenShelfShapeQuality } from '../cad-kernel/components/opengrid-open-shelf/quality'
 import { assertOpenGridOrganizerBoxGeometry } from '../cad-kernel/components/opengrid-organizer-box/quality'
 import { assertOpenGridShapeQuality } from '../cad-kernel/components/opengrid/quality'
@@ -542,6 +544,26 @@ export async function generateCadCandidate(
         await context.assets.getOpenGridOpenConnectShelfLockedSlot()
       await timing.measure('quality', () =>
         assertOpenGridOpenConnectOrganizerShapeQuality(
+          shape,
+          generationParameters,
+          mesh,
+          lockedSlot,
+          {
+            yieldToEventLoop: yieldToWorkerEventLoop,
+            isGenerationCurrent: () =>
+              context.isGenerationCurrent(command.generation),
+          },
+        ),
+      )
+    }
+    if (command.modelId === 'opengrid-openconnect-holder') {
+      if (!isOpenGridOpenConnectHolderParameters(generationParameters)) {
+        throw new Error('MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-holder')
+      }
+      const lockedSlot =
+        await context.assets.getOpenGridOpenConnectShelfLockedSlot()
+      await timing.measure('quality', () =>
+        assertOpenGridOpenConnectHolderShapeQuality(
           shape,
           generationParameters,
           mesh,

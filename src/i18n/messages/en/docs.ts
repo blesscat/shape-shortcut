@@ -107,6 +107,11 @@ export const messages = {
     'Hangs straight onto the wall: hole count, spacing, hole shape, and tilt are yours to set.',
   'docs.wall.organizer.cta': 'Try the Organizer →',
   'docs.wall.organizer.alt': 'OpenGrid OpenConnect wall organizer preview',
+  'docs.wall.holder.title': 'OpenConnect General Holder',
+  'docs.wall.holder.body':
+    'An item-sized wall pocket: set each compartment to the item, choose the tilt, and optionally round the width to whole tiles. It prints with the flat body underside on the bed and the openings facing up.',
+  'docs.wall.holder.cta': 'Try the General Holder →',
+  'docs.wall.holder.alt': 'OpenGrid OpenConnect general wall holder preview',
   'docs.modelReference.title': 'Current models and systems',
   'docs.modelReference.body':
     'The model chooser is the entry point for every currently available generator. These groups organize the main models by use case; use each model detail view and CAD workspace for exact parameters, ranges, and export formats.',
@@ -115,7 +120,7 @@ export const messages = {
     'Desk Boards, Snaps, locating methods, and containers.',
   'docs.modelReference.wall.title': 'Wall System',
   'docs.modelReference.wall.body':
-    'Wall Boards, Snaps, Wall Covers, OpenConnect shelves, organizers, and the tissue box.',
+    'Wall Boards, Snaps, Wall Covers, OpenConnect shelves, organizers, general holders, and the tissue box.',
   'docs.modelReference.other.title': 'Other components',
   'docs.modelReference.other.body':
     'CAD components that can be useful outside one system, such as the hexagonal honeycomb.',

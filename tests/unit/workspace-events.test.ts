@@ -4,6 +4,7 @@ import type {
   ProgressEvent,
 } from '../../src/cad-contract/messages'
 import {
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   type ModelId,
   type ModelParameterValues,
@@ -470,6 +471,69 @@ describe('CAD Worker progress lifecycle', () => {
       model: expect.objectContaining({
         revision: 'organizer-revision-1',
         modelId: 'opengrid-openconnect-organizer',
+        parameters,
+        mesh,
+      }),
+    })
+  })
+
+  it('commits the validated OpenConnect holder candidate mesh for the current revision', () => {
+    const parameters = {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      compartmentShape: 'ellipse' as const,
+      tiltAngle: 20,
+    }
+    const { context, refs } = createContext(
+      'opengrid-openconnect-holder',
+      parameters,
+    )
+    const send = vi.fn()
+    refs.client.current = { send } as never
+    const handle = createWorkerEventHandler(context)
+    const mesh: MeshSnapshot = {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer,
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]).buffer,
+      indices: new Uint32Array([0, 1, 2]).buffer,
+      bounds: { min: [-21.2, -27.4, 0], max: [21.2, 3.2, 41.2] },
+      triangleCount: 1,
+    }
+
+    handle({
+      version: 2,
+      kind: 'model.candidate-ready',
+      requestId: 'holder-candidate-response',
+      operationId: 'operation-2',
+      generation: 2,
+      candidateId: 'holder-candidate-1',
+      workerEpoch: 'epoch-test',
+      modelId: 'opengrid-openconnect-holder',
+      parameters,
+      mesh,
+    })
+    handle({
+      version: 2,
+      kind: 'model.ready',
+      requestId: 'holder-ready-response',
+      operationId: 'operation-2',
+      generation: 2,
+      modelRevision: 'holder-revision-1',
+      workerEpoch: 'epoch-test',
+      modelId: 'opengrid-openconnect-holder',
+      parameters,
+      bounds: mesh.bounds,
+    })
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'model.commit',
+        candidateId: 'holder-candidate-1',
+      }),
+    )
+    expect(context.dispatch).toHaveBeenCalledWith({
+      type: 'model-ready',
+      model: expect.objectContaining({
+        revision: 'holder-revision-1',
+        modelId: 'opengrid-openconnect-holder',
         parameters,
         mesh,
       }),

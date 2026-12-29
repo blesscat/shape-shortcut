@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { waitForCadReady, skipHeadlessFirefoxWithoutWebGL } from './helpers'
 
-for (const model of ['shelf', 'organizer', 'tissue-box']) {
+for (const model of ['shelf', 'organizer', 'holder', 'tissue-box']) {
   test(`${model} groups rear-grid choices in a collapsed accessible section`, async ({
     page,
     browserName,

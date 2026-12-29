@@ -22,12 +22,19 @@ import {
   type OpenGridOpenConnectOrganizerParameters,
 } from '../../../cad-contract/units/opengrid-openconnect-organizer'
 import {
+  openGridOpenConnectHolderLayoutFor,
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION as HOLDER,
+  type OpenGridOpenConnectHolderLayout,
+  type OpenGridOpenConnectHolderParameters,
+} from '../../../cad-contract/units/opengrid-openconnect-holder'
+import {
   tissueBoxLayout,
   tissueBoxPrintPoint,
   type TissueBoxParameters,
 } from '../../../cad-contract/units/opengrid-openconnect-tissue-box'
 import { cavityOutline } from './containers'
 import {
+  ellipse,
   rectangle,
   extrude,
   slab,
@@ -214,6 +221,97 @@ export function connectOrganizerPreview(
   )
   pieces.push(
     transform(rear, ([x, y, z]) => [
+      x,
+      y * cosine - (z - l.installedBodyPivotZ) * sine,
+      y * sine + (z - l.installedBodyPivotZ) * cosine,
+    ]),
+  )
+  return pieces
+}
+
+function holderCompartmentOutline(
+  p: OpenGridOpenConnectHolderParameters,
+): Point2[] {
+  if (p.compartmentShape === 'circle') {
+    return ellipse(p.compartmentDiameter, p.compartmentDiameter)
+  }
+  if (p.compartmentShape === 'ellipse') {
+    return ellipse(p.compartmentWidth, p.compartmentDepth)
+  }
+  return rectangle(p.compartmentWidth, p.compartmentDepth)
+}
+
+type HolderCellBounds = {
+  left: number
+  right: number
+  front: number
+  rear: number
+}
+
+// Each cell reaches halfway to its neighbours; an outermost cell reaches the
+// body edge instead, so the outer walls (and any tile-multiple spare width)
+// belong to the edge cells.
+function holderCellBoundsFor(
+  l: OpenGridOpenConnectHolderLayout,
+  x: number,
+  y: number,
+): HolderCellBounds {
+  const [pitchX, pitchY] = l.compartmentPitch
+  const groupY = y + l.bodyDepth / 2
+  const isLeftEdge = x - pitchX / 2 <= -l.spanX / 2
+  const isRightEdge = x + pitchX / 2 >= l.spanX / 2
+  const isFrontEdge = groupY - pitchY / 2 <= -l.spanY / 2
+  const isRearEdge = groupY + pitchY / 2 >= l.spanY / 2
+  return {
+    left: isLeftEdge ? -l.bodyWidth / 2 : x - pitchX / 2,
+    right: isRightEdge ? l.bodyWidth / 2 : x + pitchX / 2,
+    front: isFrontEdge ? -l.bodyDepth : y - pitchY / 2,
+    rear: isRearEdge ? 0 : y + pitchY / 2,
+  }
+}
+
+// One extrusion per compartment cell, a floor unless bottomless, and the
+// vertical rear plate leaned back into the print frame. Corner rounding and
+// receptacles are left to the exact model.
+export function connectHolderPreview(
+  p: OpenGridOpenConnectHolderParameters,
+): PreviewDescription {
+  const l = openGridOpenConnectHolderLayoutFor(p)
+  const pieces: PreviewSolid[] = []
+  if (p.bottomThickness > 0) {
+    pieces.push(
+      slab(l.bodyWidth, l.bodyDepth, p.bottomThickness, 0, -l.bodyDepth / 2),
+    )
+  }
+  const hole = holderCompartmentOutline(p)
+  for (const [x, y] of l.compartmentCenters) {
+    const { left, right, front, rear } = holderCellBoundsFor(l, x, y)
+    pieces.push(
+      extrude(
+        [
+          [left, front],
+          [right, front],
+          [right, rear],
+          [left, rear],
+        ],
+        hole.map(([u, v]) => [u + x, v + y]),
+        p.compartmentHeight,
+        p.bottomThickness,
+      ),
+    )
+  }
+  const radians = (-p.tiltAngle * Math.PI) / 180,
+    sine = Math.sin(radians),
+    cosine = Math.cos(radians)
+  const plate = slab(
+    l.rearInterfaceWidth,
+    HOLDER.rearThickness,
+    l.rearInterfaceHeight,
+    0,
+    HOLDER.rearThickness / 2,
+  )
+  pieces.push(
+    transform(plate, ([x, y, z]) => [
       x,
       y * cosine - (z - l.installedBodyPivotZ) * sine,
       y * sine + (z - l.installedBodyPivotZ) * cosine,

@@ -4,6 +4,7 @@ import {
   OPENGRID_CONFIGURATION,
   OPENGRID_DIVIDER_CONFIGURATION,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_CYLINDER_DEFAULT_PARAMETERS,
@@ -280,5 +281,67 @@ describe('CAD state machine', () => {
       parameters,
       mesh: committedMesh,
     })
+  })
+
+  it('keeps the committed OpenConnect holder isolated from a failed candidate', () => {
+    const parameters = { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
+    const committedMesh = {
+      positions: new Float32Array([0, 0, 0]).buffer,
+      normals: new Float32Array([0, 0, 1]).buffer,
+      indices: new Uint32Array([0, 0, 0]).buffer,
+      bounds: {
+        min: [-21.2, -27.4, 0] as [number, number, number],
+        max: [21.2, 3.2, 41.2] as [number, number, number],
+      },
+      triangleCount: 1,
+    }
+    const ready = cadReducer(
+      initialCadState('opengrid-openconnect-holder', parameters),
+      {
+        type: 'model-ready',
+        model: {
+          revision: 'holder-revision-1',
+          workerEpoch: 'epoch-holder',
+          generation: 1,
+          modelId: 'opengrid-openconnect-holder',
+          parameters,
+          mesh: committedMesh,
+        },
+      },
+    )
+    const generating = cadReducer(ready, {
+      type: 'input-valid',
+      modelId: 'opengrid-openconnect-holder',
+      input: { ...parameters, widthMode: 'tile-multiple' },
+      generation: 2,
+    })
+    const failed = cadReducer(generating, {
+      type: 'recoverable-error',
+      error: normalizeError(new Error('candidate failed'), {
+        stage: 'meshing',
+        code: 'OPENGRID_QUALITY_INVALID',
+        message: { messageId: 'diagnostic.modelBuildFailed' },
+        recoverable: true,
+        generation: 2,
+      }),
+    })
+
+    expect(failed).toMatchObject({
+      status: 'recoverable-error',
+      exportStatus: 'disabled',
+      stale: true,
+    })
+    expect(failed.committed).toMatchObject({
+      revision: 'holder-revision-1',
+      modelId: 'opengrid-openconnect-holder',
+      parameters,
+      mesh: committedMesh,
+    })
+  })
+
+  it('initializes the holder route with the default holder snapshot', () => {
+    expect(initialCadState('opengrid-openconnect-holder').input).toEqual(
+      OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+    )
   })
 })
