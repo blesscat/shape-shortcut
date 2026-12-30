@@ -22,8 +22,12 @@ import {
   type OpenGridOpenConnectOrganizerParameters,
 } from '../../../cad-contract/units/opengrid-openconnect-organizer'
 import {
+  openGridOpenConnectHolderBottomTaperFor,
+  openGridOpenConnectHolderCompartmentEnvelopeFor,
   openGridOpenConnectHolderLayoutFor,
+  openGridOpenConnectHolderTaperInsetAt,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION as HOLDER,
+  type OpenGridOpenConnectHolderBottomTaper,
   type OpenGridOpenConnectHolderLayout,
   type OpenGridOpenConnectHolderParameters,
 } from '../../../cad-contract/units/opengrid-openconnect-holder'
@@ -229,16 +233,14 @@ export function connectOrganizerPreview(
   return pieces
 }
 
+type HolderExtent = { x: number; y: number }
+
 function holderCompartmentOutline(
   p: OpenGridOpenConnectHolderParameters,
+  size: HolderExtent,
 ): Point2[] {
-  if (p.compartmentShape === 'circle') {
-    return ellipse(p.compartmentDiameter, p.compartmentDiameter)
-  }
-  if (p.compartmentShape === 'ellipse') {
-    return ellipse(p.compartmentWidth, p.compartmentDepth)
-  }
-  return rectangle(p.compartmentWidth, p.compartmentDepth)
+  if (p.compartmentShape === 'rectangle') return rectangle(size.x, size.y)
+  return ellipse(size.x, size.y)
 }
 
 type HolderCellBounds = {
@@ -250,11 +252,13 @@ type HolderCellBounds = {
 
 // Each cell reaches halfway to its neighbours; an outermost cell reaches the
 // body edge instead, so the outer walls (and any tile-multiple spare width)
-// belong to the edge cells.
+// belong to the edge cells. A `body` taper moves the left, right and front
+// body edges in by `outerInset`; the rear stays on the wall.
 function holderCellBoundsFor(
   l: OpenGridOpenConnectHolderLayout,
   x: number,
   y: number,
+  outerInset: HolderExtent,
 ): HolderCellBounds {
   const [pitchX, pitchY] = l.compartmentPitch
   const groupY = y + l.bodyDepth / 2
@@ -263,42 +267,122 @@ function holderCellBoundsFor(
   const isFrontEdge = groupY - pitchY / 2 <= -l.spanY / 2
   const isRearEdge = groupY + pitchY / 2 >= l.spanY / 2
   return {
-    left: isLeftEdge ? -l.bodyWidth / 2 : x - pitchX / 2,
-    right: isRightEdge ? l.bodyWidth / 2 : x + pitchX / 2,
-    front: isFrontEdge ? -l.bodyDepth : y - pitchY / 2,
+    left: isLeftEdge ? -l.bodyWidth / 2 + outerInset.x : x - pitchX / 2,
+    right: isRightEdge ? l.bodyWidth / 2 - outerInset.x : x + pitchX / 2,
+    front: isFrontEdge ? -l.bodyDepth + outerInset.y : y - pitchY / 2,
     rear: isRearEdge ? 0 : y + pitchY / 2,
   }
 }
 
-// One extrusion per compartment cell, a floor unless bottomless, and the
-// vertical rear plate leaned back into the print frame. Corner rounding and
-// receptacles are left to the exact model.
+// A tapered compartment is previewed as this many stacked straight steps,
+// each at the size its exact model has halfway up the step.
+const HOLDER_TAPER_PREVIEW_STEPS = 3
+
+type HolderPreviewLayer = {
+  z: number
+  height: number
+  hole: HolderExtent
+  outerInset: HolderExtent
+}
+
+function holderPreviewLayersFor(
+  p: OpenGridOpenConnectHolderParameters,
+  l: OpenGridOpenConnectHolderLayout,
+  taper: OpenGridOpenConnectHolderBottomTaper | null,
+): HolderPreviewLayer[] {
+  const top = openGridOpenConnectHolderCompartmentEnvelopeFor(p)
+  if (!taper) {
+    return [
+      {
+        z: p.bottomThickness,
+        height: p.compartmentHeight,
+        hole: top,
+        outerInset: { x: 0, y: 0 },
+      },
+    ]
+  }
+  const height = p.compartmentHeight / HOLDER_TAPER_PREVIEW_STEPS
+  return Array.from({ length: HOLDER_TAPER_PREVIEW_STEPS }, (_, step) => {
+    const z = p.bottomThickness + step * height
+    const inset = openGridOpenConnectHolderTaperInsetAt(
+      taper,
+      l.bodyThickness,
+      z + height / 2,
+    )
+    return {
+      z,
+      height,
+      hole: { x: top.x - 2 * inset.x, y: top.y - 2 * inset.y },
+      outerInset: bodyPreviewInsetFor(taper, inset),
+    }
+  })
+}
+
+function bodyPreviewInsetFor(
+  taper: OpenGridOpenConnectHolderBottomTaper,
+  inset: HolderExtent,
+): HolderExtent {
+  if (taper.mode !== 'body') return { x: 0, y: 0 }
+  return inset
+}
+
+// The floor of a `body` taper, inset by the outer face at half its height.
+function holderPreviewFloor(
+  p: OpenGridOpenConnectHolderParameters,
+  l: OpenGridOpenConnectHolderLayout,
+  taper: OpenGridOpenConnectHolderBottomTaper | null,
+): PreviewSolid {
+  let inset: HolderExtent = { x: 0, y: 0 }
+  if (taper?.mode === 'body') {
+    inset = openGridOpenConnectHolderTaperInsetAt(
+      taper,
+      l.bodyThickness,
+      p.bottomThickness / 2,
+    )
+  }
+  const depth = l.bodyDepth - inset.y
+  return slab(
+    l.bodyWidth - 2 * inset.x,
+    depth,
+    p.bottomThickness,
+    0,
+    -depth / 2,
+  )
+}
+
+// One extrusion per compartment cell (three stacked steps when tapered), a
+// floor unless bottomless, and the vertical rear plate leaned back into the
+// print frame. Corner rounding and receptacles are left to the exact model.
 export function connectHolderPreview(
   p: OpenGridOpenConnectHolderParameters,
 ): PreviewDescription {
   const l = openGridOpenConnectHolderLayoutFor(p)
+  const taper = openGridOpenConnectHolderBottomTaperFor(p)
   const pieces: PreviewSolid[] = []
-  if (p.bottomThickness > 0) {
-    pieces.push(
-      slab(l.bodyWidth, l.bodyDepth, p.bottomThickness, 0, -l.bodyDepth / 2),
-    )
-  }
-  const hole = holderCompartmentOutline(p)
-  for (const [x, y] of l.compartmentCenters) {
-    const { left, right, front, rear } = holderCellBoundsFor(l, x, y)
-    pieces.push(
-      extrude(
-        [
-          [left, front],
-          [right, front],
-          [right, rear],
-          [left, rear],
-        ],
-        hole.map(([u, v]) => [u + x, v + y]),
-        p.compartmentHeight,
-        p.bottomThickness,
-      ),
-    )
+  if (p.bottomThickness > 0) pieces.push(holderPreviewFloor(p, l, taper))
+  for (const layer of holderPreviewLayersFor(p, l, taper)) {
+    const hole = holderCompartmentOutline(p, layer.hole)
+    for (const [x, y] of l.compartmentCenters) {
+      const { left, right, front, rear } = holderCellBoundsFor(
+        l,
+        x,
+        y,
+        layer.outerInset,
+      )
+      pieces.push(
+        extrude(
+          [
+            [left, front],
+            [right, front],
+            [right, rear],
+            [left, rear],
+          ],
+          hole.map(([u, v]) => [u + x, v + y]),
+          layer.height,
+          layer.z,
+        ),
+      )
+    }
   }
   const radians = (-p.tiltAngle * Math.PI) / 180,
     sine = Math.sin(radians),

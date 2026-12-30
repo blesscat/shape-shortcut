@@ -1,7 +1,10 @@
 import {
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   isOpenGridOpenConnectHolderParameters,
+  parseFiniteDecimalInput,
   openGridOpenConnectHolderLayoutFor,
+  type OpenGridOpenConnectHolderBottomTaperMode,
   type OpenGridOpenConnectHolderLayout,
   type OpenGridOpenConnectHolderShape,
   type OpenGridOpenConnectHolderWidthMode,
@@ -26,6 +29,11 @@ export type HolderNumericKey =
   | 'tiltAngle'
   | 'frontOpeningWidth'
   | 'frontOpeningBottomMargin'
+  | 'bottomWidth'
+  | 'bottomDepth'
+  | 'bottomDiameter'
+
+type HolderBottomSizeKey = 'bottomWidth' | 'bottomDepth' | 'bottomDiameter'
 
 export const HOLDER_SHAPE_OPTIONS: ReadonlyArray<{
   value: OpenGridOpenConnectHolderShape
@@ -70,6 +78,80 @@ export function holderFrontOpeningEnabledForRawParameters(
   rawParameters: RawParameters,
 ): boolean {
   return rawParameters.frontOpeningEnabled === 'true'
+}
+
+export const HOLDER_BOTTOM_TAPER_MODE_OPTIONS: ReadonlyArray<{
+  value: OpenGridOpenConnectHolderBottomTaperMode
+  labelKey: string
+  descriptionKey: string
+}> = [
+  {
+    value: 'cavity',
+    labelKey: 'panel.openConnectHolder.bottomTaperMode.cavity',
+    descriptionKey: 'panel.openConnectHolder.bottomTaperMode.cavityDescription',
+  },
+  {
+    value: 'body',
+    labelKey: 'panel.openConnectHolder.bottomTaperMode.body',
+    descriptionKey: 'panel.openConnectHolder.bottomTaperMode.bodyDescription',
+  },
+]
+
+export function holderBottomTaperEnabledForRawParameters(
+  rawParameters: RawParameters,
+): boolean {
+  return rawParameters.bottomTaperEnabled === 'true'
+}
+
+export function holderBottomTaperModeForRawParameters(
+  rawParameters: RawParameters,
+): OpenGridOpenConnectHolderBottomTaperMode {
+  const option = HOLDER_BOTTOM_TAPER_MODE_OPTIONS.find(
+    (candidate) => candidate.value === rawParameters.bottomTaperMode,
+  )
+  return (
+    option?.value ??
+    OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS.bottomTaperMode
+  )
+}
+
+const TOP_SIZE_KEY_FOR_BOTTOM = {
+  bottomWidth: 'compartmentWidth',
+  bottomDepth: 'compartmentDepth',
+  bottomDiameter: 'compartmentDiameter',
+} as const satisfies Record<HolderBottomSizeKey, HolderNumericKey>
+
+/** Only the bottom size controls of the selected shape are shown. */
+export function holderBottomTaperFieldKeysForRawParameters(
+  rawParameters: RawParameters,
+): ReadonlyArray<HolderBottomSizeKey> {
+  if (holderShapeForRawParameters(rawParameters) === 'circle') {
+    return ['bottomDiameter']
+  }
+  return ['bottomWidth', 'bottomDepth']
+}
+
+/**
+ * The bottom sizes to set when the taper is turned on: each shown bottom
+ * field becomes the seed share of its top size, rounded to 0.01 mm. A top
+ * size that does not parse leaves its bottom field as it is.
+ */
+export function holderBottomTaperSeedForRawParameters(
+  rawParameters: RawParameters,
+): ReadonlyArray<[HolderBottomSizeKey, string]> {
+  const ratio = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.bottomTaperSeedRatio
+  const seeds: [HolderBottomSizeKey, string][] = []
+  for (const key of holderBottomTaperFieldKeysForRawParameters(rawParameters)) {
+    const top = parseFiniteDecimalInput(
+      holderValueFor(
+        rawParameters,
+        holderFieldFor(TOP_SIZE_KEY_FOR_BOTTOM[key]),
+      ),
+    )
+    if (top === null) continue
+    seeds.push([key, String(Math.round(top * ratio * 100) / 100)])
+  }
+  return seeds
 }
 
 export function holderFieldFor(

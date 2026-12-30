@@ -5,6 +5,7 @@ import {
   isOpenConnectVerticalAlignment,
 } from '../../../../../cad-contract/units/openconnect-alignment'
 import {
+  OPENGRID_OPENCONNECT_HOLDER_BOTTOM_TAPER_MODES,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
@@ -15,6 +16,7 @@ import {
   validateModelParameters,
   type ModelParameterKey,
   type ModelParameterValues,
+  type OpenGridOpenConnectHolderBottomTaperMode,
   type OpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderShape,
   type OpenGridOpenConnectHolderWidthMode,
@@ -47,12 +49,31 @@ const FRONT_OPENING_DECIMAL_KEYS = [
   'frontOpeningWidth',
   'frontOpeningBottomMargin',
 ] as const
+// Raw input saved before the bottom taper existed has none of these keys;
+// it reads as the default, disabled taper.
+const BOTTOM_TAPER_DECIMAL_KEYS = [
+  'bottomWidth',
+  'bottomDepth',
+  'bottomDiameter',
+] as const
 const OPTIONAL_KEYS: readonly ModelParameterKey[] = [
   'frontOpeningEnabled',
   ...FRONT_OPENING_DECIMAL_KEYS,
+  'bottomTaperEnabled',
+  'bottomTaperMode',
+  ...BOTTOM_TAPER_DECIMAL_KEYS,
 ]
 
-const FRONT_OPENING_RANGES = {
+type HiddenDecimalKey =
+  | (typeof FRONT_OPENING_DECIMAL_KEYS)[number]
+  | (typeof BOTTOM_TAPER_DECIMAL_KEYS)[number]
+
+const BOTTOM_EXTENT_RANGE = [
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minBottomExtent,
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxBottomExtent,
+] as const
+
+const HIDDEN_DECIMAL_RANGES = {
   frontOpeningWidth: [
     OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minFrontOpeningWidth,
     OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxFrontOpeningWidth,
@@ -61,30 +82,72 @@ const FRONT_OPENING_RANGES = {
     OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minFrontOpeningBottomMargin,
     OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxFrontOpeningBottomMargin,
   ],
-} as const satisfies Record<
-  (typeof FRONT_OPENING_DECIMAL_KEYS)[number],
-  readonly [number, number]
->
+  bottomWidth: BOTTOM_EXTENT_RANGE,
+  bottomDepth: BOTTOM_EXTENT_RANGE,
+  bottomDiameter: BOTTOM_EXTENT_RANGE,
+} as const satisfies Record<HiddenDecimalKey, readonly [number, number]>
 
 /**
- * A front-opening value, or null when it is invalid. An absent key reads as
- * its default. While the opening is off its controls are hidden, so an
- * unparseable or out-of-range hidden value also falls back to the default
- * rather than blocking generation with an error the user cannot see.
+ * A value of an optional feature (front opening or bottom taper), or null
+ * when it is invalid. An absent key reads as its default. While its control
+ * is hidden (the feature is off, or the field belongs to another shape), an
+ * unparseable or out-of-range value also falls back to the default rather
+ * than blocking generation with an error the user cannot see.
  */
-function frontOpeningValueFor(
+function hiddenDecimalValueFor(
   raw: RawParameters,
-  field: (typeof FRONT_OPENING_DECIMAL_KEYS)[number],
-  enabled: boolean,
+  field: HiddenDecimalKey,
+  shown: boolean,
 ): number | null {
   const fallback = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[field]
   const rawValue = raw[field]
   if (rawValue === undefined) return fallback
   const parsed = parseFiniteDecimalInput(rawValue)
-  if (enabled) return parsed
-  const [minimum, maximum] = FRONT_OPENING_RANGES[field]
+  if (shown) return parsed
+  const [minimum, maximum] = HIDDEN_DECIMAL_RANGES[field]
   if (parsed === null || parsed < minimum || parsed > maximum) return fallback
   return parsed
+}
+
+function isBottomTaperMode(
+  value: unknown,
+): value is OpenGridOpenConnectHolderBottomTaperMode {
+  return (
+    OPENGRID_OPENCONNECT_HOLDER_BOTTOM_TAPER_MODES as readonly unknown[]
+  ).includes(value)
+}
+
+/** The taper mode, falling back to the default while the taper is off. */
+function bottomTaperModeFor(
+  raw: RawParameters,
+  enabled: boolean,
+): OpenGridOpenConnectHolderBottomTaperMode | null {
+  const fallback =
+    OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS.bottomTaperMode
+  const rawValue = raw.bottomTaperMode
+  if (rawValue === undefined) return fallback
+  if (isBottomTaperMode(rawValue)) return rawValue
+  return enabled ? null : fallback
+}
+
+// The panel shows only the bottom size fields of the selected shape.
+function isBottomSizeShown(
+  raw: RawParameters,
+  field: (typeof BOTTOM_TAPER_DECIMAL_KEYS)[number],
+): boolean {
+  const isCircle = raw.compartmentShape === 'circle'
+  return isCircle === (field === 'bottomDiameter')
+}
+
+/** A boolean toggle; an absent key reads as its default. */
+function toggleValueFor(
+  raw: RawParameters,
+  field: 'frontOpeningEnabled' | 'bottomTaperEnabled',
+): boolean | null {
+  const rawValue =
+    raw[field] ?? String(OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[field])
+  if (rawValue !== 'true' && rawValue !== 'false') return null
+  return rawValue === 'true'
 }
 
 function invalid(field: ModelParameterKey): ParseResult {
@@ -124,15 +187,20 @@ export function parseOpenGridOpenConnectHolderRawParameters(
     if (parsed === null) return invalid(field)
     numbers[field] = parsed
   }
-  const frontOpeningRaw =
-    raw.frontOpeningEnabled ??
-    String(OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS.frontOpeningEnabled)
-  if (frontOpeningRaw !== 'true' && frontOpeningRaw !== 'false') {
-    return invalid('frontOpeningEnabled')
-  }
-  const frontOpeningEnabled = frontOpeningRaw === 'true'
+  const frontOpeningEnabled = toggleValueFor(raw, 'frontOpeningEnabled')
+  if (frontOpeningEnabled === null) return invalid('frontOpeningEnabled')
   for (const field of FRONT_OPENING_DECIMAL_KEYS) {
-    const parsed = frontOpeningValueFor(raw, field, frontOpeningEnabled)
+    const parsed = hiddenDecimalValueFor(raw, field, frontOpeningEnabled)
+    if (parsed === null) return invalid(field)
+    numbers[field] = parsed
+  }
+  const bottomTaperEnabled = toggleValueFor(raw, 'bottomTaperEnabled')
+  if (bottomTaperEnabled === null) return invalid('bottomTaperEnabled')
+  const bottomTaperMode = bottomTaperModeFor(raw, bottomTaperEnabled)
+  if (bottomTaperMode === null) return invalid('bottomTaperMode')
+  for (const field of BOTTOM_TAPER_DECIMAL_KEYS) {
+    const shown = bottomTaperEnabled && isBottomSizeShown(raw, field)
+    const parsed = hiddenDecimalValueFor(raw, field, shown)
     if (parsed === null) return invalid(field)
     numbers[field] = parsed
   }
@@ -157,6 +225,8 @@ export function parseOpenGridOpenConnectHolderRawParameters(
     compartmentShape,
     widthMode,
     frontOpeningEnabled,
+    bottomTaperEnabled,
+    bottomTaperMode,
     openConnectHorizontalAlignment,
     openConnectVerticalAlignment,
   } as OpenGridOpenConnectHolderParameters

@@ -492,16 +492,17 @@ describe('OpenGrid OpenConnect holder CAD kernel integration', () => {
     }
   })
 
-  it('cuts compartments in batches for a 17-compartment layout', async () => {
+  it('cuts compartments in batches for an 18-compartment layout', async () => {
     const value = holder({
-      columnCount: 17,
+      columnCount: 9,
+      rowCount: 2,
       compartmentWidth: 8,
       compartmentDepth: 8,
       compartmentHeight: 10,
     })
     await withBuilt(value, ({ quality }) => {
       expect(quality.passed).toBe(true)
-      expect(quality.compartmentCount).toBe(17)
+      expect(quality.compartmentCount).toBe(18)
     })
   })
 
@@ -509,7 +510,12 @@ describe('OpenGrid OpenConnect holder CAD kernel integration', () => {
     let checks = 0
     await expect(
       buildOpenGridOpenConnectHolder(
-        holder({ columnCount: 17, compartmentWidth: 8, compartmentDepth: 8 }),
+        holder({
+          columnCount: 9,
+          rowCount: 2,
+          compartmentWidth: 8,
+          compartmentDepth: 8,
+        }),
         {
           getLockedSlot: async () => lockedSlot,
           isGenerationCurrent: () => {

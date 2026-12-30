@@ -45,8 +45,8 @@ The normalized snapshot MUST contain exactly the holder keys listed in the scena
 #### Scenario: Accept exactly the holder keys
 
 - **WHEN** a snapshot is validated
-- **THEN** it MUST contain exactly `compartmentShape`, `columnCount`, `rowCount`, `compartmentWidth`, `compartmentDepth`, `compartmentDiameter`, `compartmentHeight`, `wallThickness`, `bottomThickness`, `frontCornerRadius`, `widthMode`, `tiltAngle`, `frontOpeningEnabled`, `frontOpeningWidth`, `frontOpeningBottomMargin`, `openConnectHorizontalAlignment`, and `openConnectVerticalAlignment`
-- **AND** `compartmentShape` MUST be `rectangle`, `circle`, or `ellipse`, `widthMode` MUST be `minimum` or `tile-multiple`, and `frontOpeningEnabled` MUST be a boolean
+- **THEN** it MUST contain exactly `compartmentShape`, `columnCount`, `rowCount`, `compartmentWidth`, `compartmentDepth`, `compartmentDiameter`, `compartmentHeight`, `wallThickness`, `bottomThickness`, `frontCornerRadius`, `widthMode`, `tiltAngle`, `frontOpeningEnabled`, `frontOpeningWidth`, `frontOpeningBottomMargin`, `bottomTaperEnabled`, `bottomTaperMode`, `bottomWidth`, `bottomDepth`, `bottomDiameter`, `openConnectHorizontalAlignment`, and `openConnectVerticalAlignment`
+- **AND** `compartmentShape` MUST be `rectangle`, `circle`, or `ellipse`, `widthMode` MUST be `minimum` or `tile-multiple`, `bottomTaperMode` MUST be `cavity` or `body`, and `frontOpeningEnabled` and `bottomTaperEnabled` MUST be booleans
 - **AND** alignment MUST be `left`, `center`, or `right` horizontally and `top`, `center`, or `bottom` vertically
 
 #### Scenario: Load a Phase 1 snapshot without the opening keys
@@ -54,6 +54,12 @@ The normalized snapshot MUST contain exactly the holder keys listed in the scena
 - **WHEN** a snapshot has none of `frontOpeningEnabled`, `frontOpeningWidth`, and `frontOpeningBottomMargin`
 - **THEN** validation MUST normalize it with `frontOpeningEnabled=false`, `frontOpeningWidth=20`, and `frontOpeningBottomMargin=10`
 - **AND** a snapshot with only some of the three keys MUST report each missing key on its field
+
+#### Scenario: Load a snapshot without the taper keys
+
+- **WHEN** a snapshot has none of `bottomTaperEnabled`, `bottomTaperMode`, `bottomWidth`, `bottomDepth`, and `bottomDiameter`
+- **THEN** validation MUST normalize it with `bottomTaperEnabled=false`, `bottomTaperMode=cavity`, `bottomWidth=32`, `bottomDepth=20`, and `bottomDiameter=24`
+- **AND** a snapshot with only some of the five keys MUST report each missing key on its field
 
 #### Scenario: Reject unknown and missing keys
 
@@ -65,7 +71,7 @@ The normalized snapshot MUST contain exactly the holder keys listed in the scena
 
 - **WHEN** `compartmentShape` is `triangle`, `square`, `pentagon`, `hexagon`, `null`, an empty string, or any other unsupported value
 - **THEN** validation MUST report a field-specific `compartmentShape` error
-- **AND** unsupported `widthMode` or alignment values MUST be rejected for their own field
+- **AND** unsupported `widthMode`, `bottomTaperMode` or alignment values MUST be rejected for their own field
 
 ### Requirement: Numeric parameters stay within documented ranges
 
@@ -74,9 +80,20 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 #### Scenario: Bound counts and compartment extents
 
 - **WHEN** a snapshot is validated
-- **THEN** `columnCount` and `rowCount` MUST be safe integers from 1 through 20
+- **THEN** `columnCount` and `rowCount` MUST be safe integers from 1 through 10, for every compartment shape and taper mode
 - **AND** `compartmentWidth`, `compartmentDepth`, and `compartmentDiameter` MUST each be from 1 through 300 mm
 - **AND** `compartmentHeight` MUST be from 1 through 500 mm
+
+#### Scenario: Reject a count above ten
+
+- **WHEN** `columnCount` or `rowCount` is 11 or more
+- **THEN** validation MUST reject it for that field, without clamping
+- **AND** a 10 × 10 holder MUST be accepted
+
+#### Scenario: Bound the bottom sizes
+
+- **WHEN** a snapshot is validated, whether or not the taper is on
+- **THEN** `bottomWidth`, `bottomDepth`, and `bottomDiameter` MUST each be from 1 through 300 mm
 
 #### Scenario: Bound thicknesses
 
@@ -104,7 +121,7 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 
 ### Requirement: Front corner radius is validated against the body
 
-`frontCornerRadius` MUST be a finite value from 0 through 25 mm that does not exceed `min(wallThickness * (2 + sqrt(2)), bodyDepth - 0.05 mm, outerWidth / 2 - 0.05 mm)`, so the two front fillets never overlap.
+`frontCornerRadius` MUST be a finite value from 0 through 25 mm that does not exceed `min(wallThickness * (2 + sqrt(2)), bodyDepth - 0.05 mm, outerWidth / 2 - 0.05 mm)`, so the two front fillets never overlap. In `body` taper mode it MUST also fit the bottom outer outline.
 
 #### Scenario: Reject an out-of-range front corner radius
 
@@ -118,6 +135,11 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 - **THEN** validation MUST report a field-specific `frontCornerRadius` error
 - **AND** no generation, persistence, or export MUST be accepted
 
+#### Scenario: Reject front fillets that would overlap on a body-tapered underside
+
+- **WHEN** `bottomTaperMode=body` narrows the bottom outer outline below `2 * (frontCornerRadius + 0.05)` wide or `frontCornerRadius + 0.05` deep while it stays at least 0.1 mm wide and 0.05 mm deep
+- **THEN** validation MUST report a field-specific `frontCornerRadius` error
+
 #### Scenario: Accept the default radius
 
 - **WHEN** the default snapshot is validated
@@ -130,7 +152,7 @@ The holder MUST initialize to the default snapshot defined in the scenario when 
 #### Scenario: Initialize the default holder
 
 - **WHEN** the holder route starts without a valid saved snapshot
-- **THEN** it MUST use `{ compartmentShape: 'rectangle', columnCount: 1, rowCount: 1, compartmentWidth: 40, compartmentDepth: 25, compartmentDiameter: 30, compartmentHeight: 40, wallThickness: 1.2, bottomThickness: 1.2, frontCornerRadius: 2.5, widthMode: 'minimum', tiltAngle: 0, frontOpeningEnabled: false, frontOpeningWidth: 20, frontOpeningBottomMargin: 10, openConnectHorizontalAlignment: 'center', openConnectVerticalAlignment: 'top' }`
+- **THEN** it MUST use `{ compartmentShape: 'rectangle', columnCount: 1, rowCount: 1, compartmentWidth: 40, compartmentDepth: 25, compartmentDiameter: 30, compartmentHeight: 40, wallThickness: 1.2, bottomThickness: 1.2, frontCornerRadius: 2.5, widthMode: 'minimum', tiltAngle: 0, frontOpeningEnabled: false, frontOpeningWidth: 20, frontOpeningBottomMargin: 10, bottomTaperEnabled: false, bottomTaperMode: 'cavity', bottomWidth: 32, bottomDepth: 20, bottomDiameter: 24, openConnectHorizontalAlignment: 'center', openConnectVerticalAlignment: 'top' }`
 - **AND** its first Worker request MUST use `modelId=opengrid-openconnect-holder`
 
 ### Requirement: Invalid input never generates or exports
@@ -199,7 +221,7 @@ The holder MUST contain exactly `columnCount * rowCount` identical compartments 
 #### Scenario: Keep outer walls solid
 
 - **WHEN** a holder is generated
-- **THEN** the matrix envelope MUST stay at least `wallThickness` from each body edge
+- **THEN** at every height each compartment MUST stay at least `wallThickness` horizontally from each body outer face
 - **AND** walls between compartments MUST remain solid outside the front opening cut region
 
 ### Requirement: Bottom thickness sets the floor
@@ -246,7 +268,7 @@ The outer body width MUST follow the selected `widthMode`, computed from `requir
 
 ### Requirement: Front corners use the explicit radius
 
-The two front vertical outer corners, farthest from the wall, MUST be rounded with `frontCornerRadius`, and the rear corners MUST NOT be rounded.
+The two front outer corners, farthest from the wall, MUST be rounded with `frontCornerRadius`, and the rear corners MUST NOT be rounded. The front corners are vertical unless `body` taper mode slants them.
 
 #### Scenario: Round the default front corners
 
@@ -257,12 +279,17 @@ The two front vertical outer corners, farthest from the wall, MUST be rounded wi
 #### Scenario: Produce sharp front corners
 
 - **WHEN** `frontCornerRadius=0`
-- **THEN** the front vertical corners MUST be sharp
+- **THEN** the front corners MUST be sharp
 - **AND** the result MUST remain a valid connected solid
+
+#### Scenario: Round the slanted corners of a body taper
+
+- **WHEN** a `body` taper holder is generated with `frontCornerRadius` greater than zero
+- **THEN** each slanted front edge MUST be rounded with a constant radius along its whole length
 
 ### Requirement: Optional centred front opening
 
-When `frontOpeningEnabled=true`, the holder MUST cut one notch centred on the body width from the compartment rim down the front wall, in the flat build frame before the tilt, reaching only into the front row; when it is `false`, no opening MUST be cut.
+When `frontOpeningEnabled=true`, the holder MUST cut one notch centred on the body width from the compartment rim down the front wall, in the flat build frame before the tilt, reaching only into the front row; when it is `false`, no opening MUST be cut. With the taper on, the cut MUST reach a quarter of the narrowed compartment depth past the compartment front face at its bottom.
 
 #### Scenario: Cut the default-sized opening
 
@@ -275,6 +302,12 @@ When `frontOpeningEnabled=true`, the holder MUST cut one notch centred on the bo
 - **WHEN** a holder with `rowCount` greater than 1 has the opening enabled
 - **THEN** only the front-row compartments MUST be opened, the cut reaching through the front wall and a quarter of the compartment depth into the front row
 - **AND** the walls between rows, every rear-row compartment, and the rear wall MUST stay closed
+
+#### Scenario: Open a tapered front row
+
+- **WHEN** the opening is enabled on a tapered holder in either mode
+- **THEN** the cut MUST pass through the front wall at every height from its bottom margin to the opening plane
+- **AND** it MUST still stop inside the front row
 
 #### Scenario: Notch the dividers inside the cut only
 
@@ -296,7 +329,7 @@ When `frontOpeningEnabled=true`, the holder MUST cut one notch centred on the bo
 
 ### Requirement: Front opening fits the front wall
 
-`frontOpeningWidth` MUST be 1–300 mm and `frontOpeningBottomMargin` 1–500 mm; when enabled, each side of the cut MUST keep `max(frontCornerRadius + 0.05 mm, wallThickness)` of front wall and the opening MUST be at least 1 mm tall. Violations MUST be rejected on their field, never clamped.
+`frontOpeningWidth` MUST be 1–300 mm and `frontOpeningBottomMargin` 1–500 mm; when enabled, each side of the cut MUST keep `max(frontCornerRadius + 0.05 mm, wallThickness)` of front wall and the opening MUST be at least 1 mm tall. In `body` taper mode the side rule MUST use the front face width at the opening's lowest point and `frontCornerRadius / cos(taper angle X)`. Violations MUST be rejected on their field, never clamped.
 
 #### Scenario: Reject an opening that reaches the front fillets
 
@@ -308,6 +341,12 @@ When `frontOpeningEnabled=true`, the holder MUST cut one notch centred on the bo
 
 - **WHEN** the opening is enabled with `frontCornerRadius=0` and a side margin below `wallThickness`
 - **THEN** validation MUST report a field-specific `frontOpeningWidth` error
+
+#### Scenario: Fit the narrowed front face of a body taper
+
+- **WHEN** the opening is enabled on the default body in `body` mode with `bottomWidth=32`, `bottomDepth=20`, and `frontOpeningBottomMargin=10`
+- **THEN** a `frontOpeningWidth` wider than the front face at the opening's bottom minus both side margins MUST be rejected on its field
+- **AND** the same width MUST be accepted in `cavity` mode when it fits the untapered front face
 
 #### Scenario: Reject a margin that leaves no opening
 
@@ -473,7 +512,7 @@ The Worker MUST run a holder-owned quality gate, separate from the Organizer's, 
 
 #### Scenario: Check shape topology
 
-- **WHEN** the gate inspects compartments
+- **WHEN** the gate inspects untapered compartments
 - **THEN** a `rectangle` MUST have four side faces and a `circle` or `ellipse` one
 - **AND** each compartment MUST have exactly one floor face when `bottomThickness>0` and none when it is 0
 
@@ -533,7 +572,7 @@ STEP and STL filenames MUST begin with `opengrid-openconnect-holder-` and includ
 #### Scenario: Use the filename stem
 
 - **WHEN** a snapshot is exported
-- **THEN** the stem MUST be `opengrid-openconnect-holder-x<columnCount>-y<rowCount>-<shapeToken>-h<compartmentHeight>-b<bottomThickness>-t<wallThickness>-fr<frontCornerRadius>-<widthMode>-a<tiltAngle>-oh<horizontalAlignment>-ov<verticalAlignment>`, followed by `-fow<frontOpeningWidth>-fob<frontOpeningBottomMargin>` only when `frontOpeningEnabled=true`
+- **THEN** the stem MUST be `opengrid-openconnect-holder-x<columnCount>-y<rowCount>-<shapeToken>-h<compartmentHeight>-b<bottomThickness>-t<wallThickness>-fr<frontCornerRadius>-<widthMode>-a<tiltAngle>-oh<horizontalAlignment>-ov<verticalAlignment>`, followed by `-fow<frontOpeningWidth>-fob<frontOpeningBottomMargin>` only when `frontOpeningEnabled=true`, then by `-taper-<bottomTaperMode>-<bottomToken>` only when `bottomTaperEnabled=true`
 - **AND** the STL filename MUST differ from the STEP filename only by extension
 
 #### Scenario: Name the default export
@@ -547,10 +586,16 @@ STEP and STL filenames MUST begin with `opengrid-openconnect-holder-` and includ
 - **THEN** the STEP filename MUST be `opengrid-openconnect-holder-x1-y1-rectangle-w40-d25-h40-b1.2-t1.2-fr2.5-minimum-a0-ohcenter-ovtop-fow20-fob10.step`
 - **AND** with the opening disabled, the width and margin MUST NOT change the filename
 
+#### Scenario: Name an export with the bottom taper
+
+- **WHEN** the default snapshot is exported with the taper enabled at its default mode and bottom size
+- **THEN** the STEP filename MUST be `opengrid-openconnect-holder-x1-y1-rectangle-w40-d25-h40-b1.2-t1.2-fr2.5-minimum-a0-ohcenter-ovtop-taper-cavity-w32-d20.step`
+- **AND** with the taper disabled, the mode and bottom sizes MUST NOT change the filename
+
 #### Scenario: Name each shape distinctly
 
 - **WHEN** a snapshot selects `rectangle`, `ellipse`, or `circle`
-- **THEN** the shape token MUST be `rectangle-w<compartmentWidth>-d<compartmentDepth>`, `ellipse-w<compartmentWidth>-d<compartmentDepth>`, or `circle-d<compartmentDiameter>` respectively
+- **THEN** the shape token MUST be `rectangle-w<compartmentWidth>-d<compartmentDepth>`, `ellipse-w<compartmentWidth>-d<compartmentDepth>`, or `circle-d<compartmentDiameter>` respectively, and the bottom token `w<bottomWidth>-d<bottomDepth>`, `w<bottomWidth>-d<bottomDepth>`, or `d<bottomDiameter>`
 - **AND** a `rectangle` filename MUST NOT contain a diameter token
 
 ### Requirement: No three-color export in this version
@@ -574,9 +619,15 @@ The holder MUST provide a synchronous CAD-free simplified preview from its valid
 
 #### Scenario: Reflect parameter edits
 
-- **WHEN** the user changes shape, counts, width mode, bottom thickness, or tilt
+- **WHEN** the user changes shape, counts, width mode, bottom thickness, tilt, or the bottom taper
 - **THEN** the preview MUST reflect the new valid values while exact generation is pending
 - **AND** export MUST stay disabled until the latest exact generation commits
+
+#### Scenario: Step a tapered preview
+
+- **WHEN** the taper is on
+- **THEN** each compartment cell MUST be drawn as three stacked steps whose openings follow the taper at each step's mid-height
+- **AND** in `body` mode the outer outline of the edge cells and the floor MUST narrow with the steps
 
 #### Scenario: Omit fine detail
 
@@ -597,7 +648,7 @@ The holder panel MUST expose the localized geometry controls and show only the d
 #### Scenario: Expose the remaining controls
 
 - **WHEN** the panel is displayed
-- **THEN** it MUST expose counts, compartment height, wall thickness, bottom thickness, front corner radius, width mode, tilt angle, and the front-opening toggle
+- **THEN** it MUST expose counts, compartment height, wall thickness, bottom thickness, front corner radius, width mode, tilt angle, the front-opening toggle, and the bottom-taper toggle
 - **AND** reset MUST restore the defaults
 
 ### Requirement: Front opening controls are hidden when disabled
@@ -634,3 +685,145 @@ The holder workspace MUST expose the OpenGrid attribution and the OpenConnect at
 - **WHEN** the holder workspace is displayed
 - **THEN** the user MUST be able to view both OpenGrid and OpenConnect credits
 - **AND** the OpenConnect credit MUST identify its source license and project
+
+### Requirement: Optional bottom taper
+
+When `bottomTaperEnabled=true`, every compartment MUST narrow linearly from its top size at the rim to `bottomWidth` x `bottomDepth`, or `bottomDiameter` for a circle, at the floor. `bottomTaperMode=cavity` keeps the outer body prismatic; `body` also narrows the outer shell. When the taper is off, the geometry MUST be identical to the same snapshot without the taper keys.
+
+#### Scenario: Taper the default rectangle in cavity mode
+
+- **WHEN** the default holder is generated with `bottomTaperEnabled=true`, `bottomTaperMode=cavity`, `bottomWidth=32`, and `bottomDepth=20`
+- **THEN** the compartment MUST be 40 x 25 mm at the rim and 32 x 20 mm at the floor, centred on the same axis
+- **AND** the outer body MUST keep its untapered size and print bounds
+
+#### Scenario: Taper circles and ellipses
+
+- **WHEN** a `circle` or `ellipse` holder is generated with the taper on
+- **THEN** every horizontal section of a compartment MUST be a true circle or ellipse whose size varies linearly from the floor to the rim
+- **AND** the result MUST be a single watertight solid
+
+#### Scenario: Ignore the taper while disabled
+
+- **WHEN** `bottomTaperEnabled=false`, whatever the mode and bottom sizes
+- **THEN** the geometry MUST be identical to the Phase 2 holder of the same snapshot
+- **AND** every existing geometry baseline row MUST be unchanged
+
+#### Scenario: Ignore bottom fields of an unselected shape
+
+- **WHEN** two tapered snapshots differ only in `bottomDiameter` while `compartmentShape=rectangle`
+- **THEN** their geometry and export filenames MUST be identical
+
+### Requirement: Bottom taper fits the compartment
+
+While the taper is on, each bottom size MUST NOT exceed the top size on its axis, the inset `(top - bottom) / 2` MUST be at least 0.1 mm on at least one axis, and an ellipse bottom MUST keep the top's major axis. Violations MUST be rejected on the bottom size field, never clamped.
+
+#### Scenario: Reject a bottom larger than the top
+
+- **WHEN** the taper is on and `bottomWidth` exceeds `compartmentWidth`, `bottomDepth` exceeds `compartmentDepth`, or `bottomDiameter` exceeds `compartmentDiameter`
+- **THEN** validation MUST report a field-specific error on that bottom size
+- **AND** no generation, persistence, or export MUST be accepted
+
+#### Scenario: Reject a taper too small to see
+
+- **WHEN** the taper is on with `compartmentWidth=40`, `compartmentDepth=25`, `bottomWidth=39.9`, and `bottomDepth=24.9`
+- **THEN** validation MUST report a field-specific `bottomWidth` error
+- **AND** `bottomWidth=39.8` MUST be accepted
+
+#### Scenario: Keep the ellipse orientation
+
+- **WHEN** the taper is on for an `ellipse` with `compartmentWidth=40` and `compartmentDepth=25`, and `bottomDepth` exceeds `bottomWidth`
+- **THEN** validation MUST report a field-specific `bottomDepth` error
+- **AND** a bottom with equal width and depth MUST be accepted
+
+#### Scenario: Ignore the fit while disabled
+
+- **WHEN** `bottomTaperEnabled=false` and an in-range bottom size would not fit the compartment
+- **THEN** validation MUST accept the snapshot
+
+### Requirement: Body taper limits
+
+In `body` mode each taper angle `atan(inset / compartmentHeight)` MUST be at most 30 degrees, `wallThickness * cos` of the larger angle MUST be at least 0.5 mm, the bottom outer outline MUST stay at least 0.1 mm wide and 0.05 mm deep, and `frontCornerRadius` MUST fit that outline. Violations MUST be rejected on their field, never clamped; `cavity` mode MUST NOT cap the angle.
+
+#### Scenario: Reject a steep body taper
+
+- **WHEN** `bottomTaperMode=body` and the X or Y taper angle exceeds 30 degrees
+- **THEN** validation MUST report a field-specific error on the bottom size of that axis
+- **AND** the same snapshot in `cavity` mode MUST be accepted
+
+#### Scenario: Reject a thinned wall
+
+- **WHEN** `bottomTaperMode=body` with `wallThickness=0.5` and any taper
+- **THEN** validation MUST report a field-specific `wallThickness` error
+
+#### Scenario: Reject a collapsed or overfilleted bottom outline
+
+- **WHEN** `bottomTaperMode=body` and a thick floor with a steep taper leaves no bottom outer outline, or the outline is narrower than `2 * (frontCornerRadius + 0.05)` or shallower than `frontCornerRadius + 0.05`
+- **THEN** validation MUST report a field-specific error on the bottom size, or on `frontCornerRadius` when only the radius does not fit
+- **AND** no generation, persistence, or export MUST be accepted
+
+### Requirement: Tapered compartments keep analytic sides
+
+A tapered `rectangle` MUST have four planar sides, a `circle` one conical side and an `ellipse` four side faces from a ruled loft of quarter arcs. The floor MUST stay one plane at `bottomThickness`, and each compartment MUST be exactly its top size at the opening plane.
+
+#### Scenario: Keep the rim and the floor exact
+
+- **WHEN** a tapered holder is generated
+- **THEN** every compartment section at the opening plane MUST equal its top size and its floor section its bottom size within geometry tolerance
+- **AND** a bottomless tapered compartment MUST open through the body underside at its bottom size
+
+### Requirement: Body taper keeps the rear interface
+
+In `body` mode the left, right and front outer faces MUST stay parallel to the outermost compartment faces, so the horizontal wall keeps its untapered thickness. The rear face MUST stay vertical, and the rear plate, transition, receptacles and print bounds MUST be unchanged; the front fillets MUST follow the slanted front edges.
+
+#### Scenario: Taper the outer shell
+
+- **WHEN** the default holder is generated with `bottomTaperMode=body`, `bottomWidth=32`, and `bottomDepth=20`
+- **THEN** the body underside MUST be inset by `inset * (compartmentHeight + bottomThickness) / compartmentHeight` on the left, right and front
+- **AND** the rear face, rear plate and receptacles MUST match the untapered holder
+
+#### Scenario: Keep the skin through the tilt
+
+- **WHEN** a body-tapered holder is generated at `tiltAngle` 0, 20, or 45
+- **THEN** the result MUST be a single watertight solid
+- **AND** the 0.5 mm slot-to-compartment skin MUST still hold
+
+### Requirement: Quality gate verifies the bottom taper
+
+When the taper is on, the holder gate MUST expect the tapered side faces, probe a ring just above each floor, and in `body` mode probe outside the bottom outer outline. The gate MUST measure `shape-bounds` and `print-underside` on exact bounds; all other checks MUST be unchanged.
+
+#### Scenario: Expect the tapered side faces
+
+- **WHEN** the gate inspects a tapered compartment
+- **THEN** a `rectangle` MUST be expected to have four planar sides tilted by its taper angles, a `circle` one cone and an `ellipse` four B-spline faces
+- **AND** each MUST span the floor to the opening plane inside the top envelope
+
+#### Scenario: Probe the floor ring and the body outline
+
+- **WHEN** the taper is on
+- **THEN** just above each floor the gate MUST find the compartment empty inside its bottom size and solid between the bottom and top sizes
+- **AND** in `body` mode it MUST find no material just outside the bottom outer outline, failing with a diagnosable `bottom-taper-` check name otherwise
+
+#### Scenario: Keep the Phase 2 gate when disabled
+
+- **WHEN** the taper is off
+- **THEN** the gate MUST run no taper probe and MUST keep every Phase 2 compartment, opening, receptacle and skin rule
+
+### Requirement: Bottom taper controls are hidden when disabled
+
+The holder panel MUST expose a localized bottom-taper toggle and MUST show the mode choice and the bottom size fields of the selected shape only while it is enabled. Turning the taper on MUST seed the shown bottom fields with 80 % of the current top size.
+
+#### Scenario: Show and hide the taper controls
+
+- **WHEN** the user enables the bottom taper
+- **THEN** a localized `cavity`/`body` choice and the bottom size fields of the selected shape MUST appear, and their valid values MUST reach generation and survive reload
+- **AND** disabling it MUST remove them from the panel
+
+#### Scenario: Seed the bottom size from the top
+
+- **WHEN** the user enables the taper on a `rectangle` of 50 x 30 mm
+- **THEN** `bottomWidth` MUST become 40 and `bottomDepth` 24
+
+#### Scenario: Never block generation on a hidden taper value
+
+- **WHEN** a bottom size or mode is empty or invalid while it is hidden, because the taper is disabled or the field belongs to another shape
+- **THEN** the panel MUST read that value as its default, so generation and export are not blocked by an error the user cannot see

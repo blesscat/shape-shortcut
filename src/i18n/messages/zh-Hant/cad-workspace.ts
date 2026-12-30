@@ -249,6 +249,20 @@ export const messages = {
     '前方開口太寬：兩側至少要保留一個壁厚，並避開前方圓角。請縮小開口或加寬收納架。',
   'validation.holderFrontOpeningTooLow':
     '開口下方保留高度太高，開口不足 1 mm。請降低保留高度或加高格子。',
+  'validation.holderBottomTaperLargerThanTop':
+    '底部尺寸不能大於格子頂部尺寸，請縮小底部尺寸。',
+  'validation.holderBottomTaperTooSmall':
+    '底部至少要在一個方向比頂部小 0.2 mm 才算收窄。請縮小底部尺寸或關閉收窄。',
+  'validation.holderBottomTaperOrientation':
+    '橢圓底部必須維持與頂部相同的長軸方向，請對調底部寬度與深度。',
+  'validation.holderBodyTaperTooSteep':
+    '外殼收窄這麼多會產生超過 30° 的懸空。請加大底部尺寸、加高格子，或改為只收窄格子。',
+  'validation.holderBodyTaperWallTooThin':
+    '傾斜外壁會薄於 0.5 mm，請加厚外壁或減少收窄。',
+  'validation.holderBodyTaperFootprintCollapsed':
+    '外殼收窄後底面會消失、無法列印。請加大底部尺寸或減少底部厚度。',
+  'validation.holderBodyTaperFrontCornerRadiusTooLarge':
+    '前方圓角放不進收窄後的本體底面，請縮小圓角或加大底部尺寸。',
   'validation.holderExceedsWorkspace':
     '收納架會超出 500 mm 工作範圍，請減少格數或縮小格子。',
   'validation.labelSlotDoesNotFit':

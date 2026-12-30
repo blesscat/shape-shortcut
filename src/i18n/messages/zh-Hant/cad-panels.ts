@@ -102,6 +102,13 @@ export const messages = {
   'panel.openConnectHolder.widthMode.tileMultiple': '整格倍數',
   'panel.openConnectHolder.widthMode.tileMultipleDescription':
     '外寬向上補齊為 28 mm 的整數倍，多出的寬度平均加在左右外壁。',
+  'panel.openConnectHolder.bottomTaperMode': '收窄方式',
+  'panel.openConnectHolder.bottomTaperMode.cavity': '只收窄格子',
+  'panel.openConnectHolder.bottomTaperMode.cavityDescription':
+    '只有格子朝底部收窄，外殼維持直壁。',
+  'panel.openConnectHolder.bottomTaperMode.body': '格子與外殼一起收窄',
+  'panel.openConnectHolder.bottomTaperMode.bodyDescription':
+    '左、右與前方外壁跟著格子向內收，角度最多 30°，可省材料。背板與壁掛介面維持不變。',
   'panel.openConnectHolder.printOrientation':
     '列印方向：本體平整底面貼平列印床（Z=0），格子開口朝上；前傾角大於 0 時，背板會依前傾角向後傾斜。',
   'panel.opening.direction.front': '前方',

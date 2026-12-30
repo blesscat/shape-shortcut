@@ -74,6 +74,9 @@ describe('OpenGrid OpenConnect holder catalog identity', () => {
       'tiltAngle',
       'frontOpeningWidth',
       'frontOpeningBottomMargin',
+      'bottomWidth',
+      'bottomDepth',
+      'bottomDiameter',
     ])
     const configuration = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
     expect(field('columnCount')).toMatchObject({
@@ -99,6 +102,13 @@ describe('OpenGrid OpenConnect holder catalog identity', () => {
       min: configuration.minFrontOpeningBottomMargin,
       max: configuration.maxFrontOpeningBottomMargin,
     })
+    for (const key of ['bottomWidth', 'bottomDepth', 'bottomDiameter']) {
+      expect(field(key)).toMatchObject({
+        unit: 'mm',
+        min: configuration.minBottomExtent,
+        max: configuration.maxBottomExtent,
+      })
+    }
     expect(field('tiltAngle')).toMatchObject({
       unit: 'degree',
       min: configuration.minTiltAngle,
