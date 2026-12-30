@@ -97,7 +97,7 @@ export const messages = {
   'panel.openConnectOrganizer.interfaceInvalid':
     'The wall interface cannot be calculated from the current input yet',
   'panel.tiltBin.description':
-    'Three printed parts: a backplate that locks to the wall board with one OpenConnect slot per cell, a housing that slides onto its dovetail rails, and a bin that slides out on two pins and tilts toward you. The assembly is a preview; pick a part to download it.',
+    'Three printed parts: a backplate that locks to the wall board with one OpenConnect slot per cell, a housing that slides onto its dovetail rails, and a bin that slides out on four pins (a pivot and a stop pin on each side) and tilts toward you. The assembly is a preview; pick a part to download it.',
   'panel.tiltBin.pickPartToDownload':
     'Select the backplate, housing, or bin to download',
   'panel.tiltBin.part.assembly': 'Assembly (preview only)',

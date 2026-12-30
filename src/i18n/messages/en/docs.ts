@@ -120,9 +120,9 @@ export const messages = {
   'docs.tiltBin.orientation.down':
     'Backplate, lock direction Down: stands on its bottom edge. A brim is recommended, because the 3.2 mm edge is the only contact with the bed.',
   'docs.tiltBin.orientation.left':
-    'Backplate, lock direction Left: stands on its left edge with a brim. The rail ends lie on the bed, and the matching housing is mirrored so it slides on from the left.',
+    'Backplate, lock direction Left: stands on its left edge with a brim. The entry end of each rail lies on the bed, and the matching housing is mirrored so it slides on from the left.',
   'docs.tiltBin.orientation.right':
-    'Backplate, lock direction Right: stands on its right edge with a brim. The rail ends lie on the bed.',
+    'Backplate, lock direction Right: stands on its right edge with a brim. The entry end of each rail lies on the bed.',
   'docs.tiltBin.orientation.up':
     'Backplate, lock direction Up: stands on its top edge with a brim.',
   'docs.tiltBin.orientation.housing':

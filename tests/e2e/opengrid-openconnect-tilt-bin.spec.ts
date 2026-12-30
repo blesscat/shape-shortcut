@@ -251,7 +251,7 @@ for (const locale of [
     await page.goto(`/${locale.code}/docs/`)
     const wall = page.getByTestId('docs-wall-system')
     await expect(
-      wall.locator(`a[href="/${locale.code}/cad/${MODEL_ID}"]`),
+      wall.locator(`a[href="/${locale.code}/cad/${MODEL_ID}?system=wall"]`),
     ).toHaveCount(1)
 
     const guide = wall.getByTestId('docs-tilt-bin-guide')

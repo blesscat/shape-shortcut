@@ -80,6 +80,7 @@ export function parseOpenGridOpenConnectTiltBinRawParameters(
       valid: false,
       messageId: issue?.messageId ?? 'validation.invalid',
       field: modelParameterFieldFromDiagnostic(issue?.field),
+      ...(issue?.params ? { params: issue.params } : {}),
     }
   }
   return { valid: true, value: validation.value.parameters }

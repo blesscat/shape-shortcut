@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION,
   OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_TILT_BIN_DIRECTIONS,
   type OpenGridOpenConnectTiltBinParameters,
@@ -142,7 +143,13 @@ describe('tilt bin panel', () => {
 
 describe('tilt bin docs keep-out table', () => {
   it('lists the formula values at the documented defaults', () => {
-    expect(TILT_BIN_KEEP_OUT_ASSUMPTIONS.tiltAngle).toBe(40)
+    // The spec scenario values below hold at a 40° stop: the table's default.
+    expect(TILT_BIN_KEEP_OUT_ASSUMPTIONS).toEqual({
+      tiltAngle: OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.tiltAngle.default,
+      wallThickness:
+        OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.wallThickness.default,
+      clearance: OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.clearance.default,
+    })
     expect(tiltBinKeepOutRows()).toEqual(
       TILT_BIN_KEEP_OUT_DEPTHS.map((depth, index) => ({
         depth,

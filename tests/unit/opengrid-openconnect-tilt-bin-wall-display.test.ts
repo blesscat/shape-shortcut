@@ -9,6 +9,7 @@ import {
   openGridOpenConnectTiltBinLayoutFor,
   openGridOpenConnectTiltBinSlotOriginsFor,
   type OpenGridOpenConnectTiltBinParameters,
+  type OpenGridOpenConnectTiltBinPoint3D,
 } from '../../src/cad-contract/units'
 import { PLAYGROUND_GRID_PITCH } from '../../src/cad-contract/scene'
 import {
@@ -31,7 +32,14 @@ type Point = readonly [number, number, number]
 
 const MODEL_ID = 'opengrid-openconnect-tilt-bin'
 const plan = wallDisplayPlanFor(getModelDefinition(MODEL_ID))!
-const PLACEMENT = { cellX: 2, cellY: -1, rotation: 0 } as const
+type Placement = {
+  cellX: number
+  cellY: number
+  rotation: 0 | 90 | 180 | 270
+}
+
+const PLACEMENT: Placement = { cellX: 2, cellY: -1, rotation: 0 }
+const ROTATIONS = [0, 90, 180, 270] as const
 
 function tiltBin(
   overrides: Partial<OpenGridOpenConnectTiltBinParameters> = {},
@@ -48,11 +56,12 @@ function tiltBin(
 function mountedFor(
   parameters: OpenGridOpenConnectTiltBinParameters,
   displayPlan: WallDisplayPlan = plan,
+  placement: Placement = PLACEMENT,
 ) {
   const mount = withWallDisplayRotation(
     wallMountPlacementFor(
       wallReadyBoundsFor(displayPlan, parameters),
-      PLACEMENT,
+      placement,
       wallSocketAnchorFor(displayPlan, parameters),
     ),
     wallDisplayRotationMatrix(displayPlan, parameters),
@@ -78,12 +87,25 @@ function boundsCorners(parameters: OpenGridOpenConnectTiltBinParameters) {
   return corners
 }
 
-function expectOnCellCentre(world: Point) {
+/** A slot origin in the frame the part's mesh is built in. */
+function slotPrintPointFor(
+  parameters: OpenGridOpenConnectTiltBinParameters,
+  origin: OpenGridOpenConnectTiltBinPoint3D,
+): Point {
+  // The assembly is built installed; the backplate is built printed.
+  if (parameters.part !== 'backplate') return origin
+  return openGridOpenConnectTiltBinBackplatePrintPointFor(
+    openGridOpenConnectTiltBinLayoutFor(parameters),
+    origin,
+  )
+}
+
+function expectOnCellCentre(world: Point, placement: Placement = PLACEMENT) {
   const cellOffset = (value: number, anchorCell: number) =>
     value / PLAYGROUND_GRID_PITCH - anchorCell - 0.5
   for (const offset of [
-    cellOffset(world[0], PLACEMENT.cellX),
-    cellOffset(world[2], PLACEMENT.cellY),
+    cellOffset(world[0], placement.cellX),
+    cellOffset(world[2], placement.cellY),
   ]) {
     expect(Math.abs(offset - Math.round(offset))).toBeLessThan(1e-6)
   }
@@ -155,6 +177,39 @@ describe('tilt bin wall display', () => {
       }
     },
   )
+
+  it('claims exactly cols × rows cells at every size and placement rotation', () => {
+    for (const part of ['assembly', 'backplate'] as const) {
+      for (const cols of [2, 3, 4]) {
+        for (const rows of [2, 3]) {
+          for (const rotation of ROTATIONS) {
+            const parameters = tiltBin({
+              part,
+              cols,
+              rows,
+              assemblyPose: 'tilted',
+            })
+            const placement = { ...PLACEMENT, rotation }
+            const quarterTurn = rotation === 90 || rotation === 270
+            const across = quarterTurn ? rows : cols
+            const up = quarterTurn ? cols : rows
+            const range = wallDisplayCellRangeFor(plan, parameters, placement)
+            expect(range.maxCellX - range.minCellX + 1).toBe(across)
+            expect(range.maxCellY - range.minCellY + 1).toBe(up)
+            const mount = mountedFor(parameters, plan, placement)
+            for (const origin of openGridOpenConnectTiltBinSlotOriginsFor(
+              parameters,
+            )) {
+              expectOnCellCentre(
+                mount(slotPrintPointFor(parameters, origin)),
+                placement,
+              )
+            }
+          }
+        }
+      }
+    }
+  })
 
   it('seats the housing back face on the board with its open front toward the user', () => {
     for (const openConnectDirection of ['down', 'left'] as const) {

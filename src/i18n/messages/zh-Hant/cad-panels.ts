@@ -94,7 +94,7 @@ export const messages = {
     '{columns} 欄 × {rows} 列 OpenConnect 母座；介面 {width} × {height} mm',
   'panel.openConnectOrganizer.interfaceInvalid': '目前輸入尚無法計算掛牆介面',
   'panel.tiltBin.description':
-    '共三個列印零件：以每格一個 OpenConnect 鎖孔鎖在牆板上的背板、沿背板鳩尾滑軌套上的外殼，以及靠兩組銷滑出、再朝你傾倒的盒子。組合只供預覽；請選擇單一零件下載。',
+    '共三個列印零件：以每格一個 OpenConnect 鎖孔鎖在牆板上的背板、沿背板鳩尾滑軌套上的外殼，以及靠兩側各兩根銷滑出、再朝你傾倒的盒子。組合只供預覽；請選擇單一零件下載。',
   'panel.tiltBin.pickPartToDownload': '請選擇背板、外殼或盒子以下載',
   'panel.tiltBin.part.assembly': '組合（僅預覽）',
   'panel.tiltBin.part.assembly.description':
@@ -139,7 +139,7 @@ export const messages = {
   'panel.tiltBin.keepOutValue':
     '向外殼下方落下 {drop} mm，向外殼前方伸出 {reach} mm',
   'panel.tiltBin.keepOutNote':
-    '請讓收納盒下方與前方保留這個空間。牆面擺放仍以收合時的範圍計算。',
+    '請讓外殼下方與前方保留這個空間。牆面擺放仍以收合時的範圍計算。',
   'panel.tiltBin.keepOutInvalid': '目前輸入尚無法計算擺動範圍',
   'panel.tiltBin.firstPrintTitle': '請先印一個測試件。',
   'panel.tiltBin.firstPrintBody':

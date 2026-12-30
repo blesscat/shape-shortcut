@@ -31,6 +31,14 @@
     tiltBinChoiceDescriptionKeyFor(fieldKey, rawParameters),
   )
   let hintId = $derived(`${fieldKey}-hint`)
+  let errorId = $derived(`${fieldKey}-error`)
+  let describedBy = $derived(describedByFor(hintId, errorId))
+
+  /** The hint always describes the select; a shown error is read after it. */
+  function describedByFor(hint: string, error: string): string {
+    if (!fieldErrors[fieldKey]) return hint
+    return `${hint} ${error}`
+  }
 
   function handleChange(event: Event): void {
     if (!(event.currentTarget instanceof HTMLSelectElement)) return
@@ -38,16 +46,11 @@
   }
 </script>
 
-<ParameterField
-  {locale}
-  {label}
-  error={fieldErrors[fieldKey]}
-  errorId={`${fieldKey}-error`}
->
+<ParameterField {locale} {label} error={fieldErrors[fieldKey]} {errorId}>
   <select
     class="w-full min-w-0 rounded-lg border border-border-field bg-panel px-[0.65rem] py-[0.55rem] text-base text-ink disabled:cursor-not-allowed disabled:opacity-60"
     aria-label={label}
-    aria-describedby={hintId}
+    aria-describedby={describedBy}
     aria-invalid={Boolean(fieldErrors[fieldKey])}
     data-testid={`tilt-bin-${fieldKey}`}
     {disabled}

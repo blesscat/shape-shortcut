@@ -113,9 +113,9 @@ export const messages = {
   'docs.tiltBin.orientation.down':
     '背板，鎖定方向「向下」：以下緣立著列印。3.2 mm 的板邊是唯一的接觸面，建議加 brim。',
   'docs.tiltBin.orientation.left':
-    '背板，鎖定方向「向左」：以左緣立著列印並加 brim。滑軌端面貼在列印床上；搭配的外殼為鏡像版，從左側滑入。',
+    '背板，鎖定方向「向左」：以左緣立著列印並加 brim。滑軌的入口端面貼在列印床上；搭配的外殼為鏡像版，從左側滑入。',
   'docs.tiltBin.orientation.right':
-    '背板，鎖定方向「向右」：以右緣立著列印並加 brim。滑軌端面貼在列印床上。',
+    '背板，鎖定方向「向右」：以右緣立著列印並加 brim。滑軌的入口端面貼在列印床上。',
   'docs.tiltBin.orientation.up':
     '背板，鎖定方向「向上」：以上緣立著列印並加 brim。',
   'docs.tiltBin.orientation.housing':
@@ -130,7 +130,7 @@ export const messages = {
   'docs.tiltBin.keepOut.reachFlat': '向前伸出，平頂（mm）',
   'docs.tiltBin.keepOut.reachLite': '向前伸出，Lite 頂（mm）',
   'docs.tiltBin.keepOut.note':
-    '請讓這個空間不要放其他物品。遊樂場仍以收合時的範圍擺放，也不會阻止你把東西放進擺動範圍。',
+    '請讓這個空間不要放其他物品。Playground 規劃器仍以收合時的範圍擺放，也不會阻止你把東西放進擺動範圍。',
   'docs.tiltBin.lite.heading': 'OpenGrid Lite 頂面與橋接',
   'docs.tiltBin.lite.body':
     'OpenGrid Lite 頂面是以整格 28 mm 排列的原生 Lite 板，靠外殼背側對齊，前方留一條實心條。以背牆朝下列印時，Lite 格孔是水平孔，孔頂需要橋接，最長約 18 mm。這個頂面不是零橋接；平頂沒有橋接。背板的 OpenConnect 鎖孔本身也有最長 9 mm 的短孔頂。',

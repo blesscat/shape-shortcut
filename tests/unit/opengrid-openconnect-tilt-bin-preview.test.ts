@@ -192,7 +192,11 @@ describe('tilt bin progressive preview', () => {
         for (let column = 0; column < lite.cols; column++) {
           const x = -layout.W / 2 + (column + 0.5) * pitch
           const y = -layout.g - (row + 0.5) * pitch
-          if ((topZAt(liteMesh, x, y) ?? 0) < layout.H - 4) openCells += 1
+          if (
+            (topZAt(liteMesh, x, y) ?? 0) <
+            layout.H - configuration.liteTopThickness
+          )
+            openCells += 1
           expect(topZAt(flatMesh, x, y)).toBeCloseTo(flatLayout.H, 4)
         }
       }
