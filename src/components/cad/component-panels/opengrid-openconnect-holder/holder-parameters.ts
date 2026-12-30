@@ -139,7 +139,8 @@ export function holderBottomTaperFieldKeysForRawParameters(
 export function holderBottomTaperSeedForRawParameters(
   rawParameters: RawParameters,
 ): ReadonlyArray<[HolderBottomSizeKey, string]> {
-  const ratio = OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.bottomTaperSeedRatio
+  const { bottomTaperSeedRatio: ratio, minBottomExtent } =
+    OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION
   const seeds: [HolderBottomSizeKey, string][] = []
   for (const key of holderBottomTaperFieldKeysForRawParameters(rawParameters)) {
     const top = parseFiniteDecimalInput(
@@ -149,7 +150,9 @@ export function holderBottomTaperSeedForRawParameters(
       ),
     )
     if (top === null) continue
-    seeds.push([key, String(Math.round(top * ratio * 100) / 100)])
+    // A tiny top seeds the smallest bottom size rather than an invalid one.
+    const seed = Math.max(minBottomExtent, Math.round(top * ratio * 100) / 100)
+    seeds.push([key, String(seed)])
   }
   return seeds
 }

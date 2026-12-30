@@ -274,6 +274,8 @@ export const messages = {
     'Tapering the body this much would overhang more than 30°. Enlarge the bottom size, raise the compartments, or taper only the compartments.',
   'validation.holderBodyTaperWallTooThin':
     'The slanted outer walls would be thinner than 0.5 mm. Thicken the walls or reduce the taper.',
+  'validation.holderBodyTaperUndercutsFloor':
+    'The tapered body would cut under the compartment floors and leave less than the bottom thickness beneath them. Enlarge the bottom size, reduce the bottom thickness, or thicken the walls.',
   'validation.holderBodyTaperFootprintCollapsed':
     'The tapered body would leave no underside to print on. Enlarge the bottom size or reduce the bottom thickness.',
   'validation.holderBodyTaperFrontCornerRadiusTooLarge':

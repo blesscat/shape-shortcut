@@ -208,11 +208,15 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
 
   it('keeps the thinned outer wall of a body taper at the minimum', () => {
     // 30 degrees thins a wall by cos 30, about 0.866.
-    // A sharp body, so the thin wall still holds the front corners.
+    // A sharp body, so the thin wall still holds the front corners, and a
+    // 0.9 mm floor, so the slope moves the outer faces less than the wall in
+    // below it.
     const steep = {
       frontCornerRadius: 0,
+      bottomThickness: 0.9,
       compartmentHeight: 10,
-      bottomWidth: bottomExtentAt(40, 10, 30) + 0.01,
+      bottomWidth:
+        bottomExtentAt(40, 10, configuration.maxBodyTaperAngle) + 0.01,
     }
     expect(
       issueFieldsFor(bodyTapered({ ...steep, wallThickness: 0.6 })),
@@ -237,8 +241,63 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
     ])
   })
 
+  it('rejects a body taper whose outer faces cut under the compartment floors', () => {
+    // 40 x 10 x 10 to 29 x 1 slopes 0.55 in X and 0.45 in Y, so a 10 mm
+    // floor moves the outer faces 5.5 and 4.5 mm in below the floor plane.
+    const value = {
+      compartmentDepth: 10,
+      compartmentHeight: 10,
+      bottomThickness: 10,
+      frontCornerRadius: 0,
+      bottomWidth: 29,
+      bottomDepth: 1,
+    }
+    const undercuts = 'validation.holderBodyTaperUndercutsFloor'
+    expect(issuesFor(bodyTapered(value))).toEqual([
+      { field: 'bottomWidth', messageId: undercuts },
+      { field: 'bottomDepth', messageId: undercuts },
+    ])
+    expect(issueFieldsFor(tapered(value))).toEqual([])
+  })
+
+  it('accepts a body taper that moves the outer faces exactly one wall in below the floor', () => {
+    // Slope 0.1 over a 12 mm floor is 1.2 mm, the wall thickness.
+    const atLimit = {
+      compartmentHeight: 40,
+      bottomWidth: 32,
+      bottomDepth: 25,
+      frontCornerRadius: 0,
+    }
+    expect(
+      issueFieldsFor(bodyTapered({ ...atLimit, bottomThickness: 12 })),
+    ).toEqual([])
+    expect(
+      issueFieldsFor(bodyTapered({ ...atLimit, bottomThickness: 12.1 })),
+    ).toEqual(['bottomWidth'])
+  })
+
+  it('widens the front fillet reach by the slant of its edge', () => {
+    // A 4.09 mm radius on a 0.47 slope reaches 4.52 mm across the underside,
+    // more than the 8.47 mm wide outline leaves either side.
+    const value = bodyTapered({
+      compartmentWidth: 26,
+      compartmentHeight: 20,
+      frontCornerRadius: 4.09,
+      bottomWidth: 7.2,
+      bottomDepth: 25,
+    })
+    expect(issuesFor(value)).toEqual([
+      {
+        field: 'frontCornerRadius',
+        messageId: 'validation.holderBodyTaperFrontCornerRadiusTooLarge',
+      },
+    ])
+    expect(issueFieldsFor({ ...value, bottomWidth: 7.8 })).toEqual([])
+  })
+
   it('rejects, without clamping, a corner radius the bottom outline cannot hold', () => {
-    // The narrowest bottom outline here is about 2.2 mm wide.
+    // The narrowest bottom outline here is about 2.2 mm wide; a 0.9 mm
+    // radius on the 0.49 slope reaches 1.0 mm across it.
     const narrow = { bottomWidth: 1 }
     expect(issuesFor(bodyTapered(narrow))).toEqual([
       {
@@ -247,7 +306,7 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
       },
     ])
     expect(
-      issueFieldsFor(bodyTapered({ ...narrow, frontCornerRadius: 1 })),
+      issueFieldsFor(bodyTapered({ ...narrow, frontCornerRadius: 0.9 })),
     ).toEqual([])
     expect(issueFieldsFor(tapered(narrow))).toEqual([])
   })
@@ -276,7 +335,9 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
     // slanted fillet reaches r / cos(angle).
     const slope = 4 / 40
     const expected =
-      42.4 - 2 * slope * (41.2 - 11.2) - 2 * (2.5 * Math.hypot(1, slope) + 0.05)
+      42.4 -
+      2 * slope * (41.2 - 11.2) -
+      2 * (2.5 * Math.hypot(1, slope) + configuration.frontCornerStraightLength)
     expect(widest(body)).toBeCloseTo(expected, 9)
     expect(widest(body)).toBeLessThan(widest(untapered))
   })

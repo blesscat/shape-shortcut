@@ -12,6 +12,7 @@ import {
 } from 'replicad'
 import {
   openGridOpenConnectHolderBottomTaperFor,
+  openGridOpenConnectHolderEllipseMajorAlongX,
   openGridOpenConnectHolderFrontOpeningFor,
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderSlotOriginsFor,
@@ -178,14 +179,15 @@ async function makeTaperedHolderBody(
   )
 }
 
-function makeBodyFor(
+// The flat body, narrowed first when a `body` taper is on.
+async function makeBodyFor(
   layout: OpenGridOpenConnectHolderLayout,
   parameters: OpenGridOpenConnectHolderParameters,
   taper: OpenGridOpenConnectHolderBottomTaper | null,
   context: OpenGridOpenConnectHolderBuildContext,
 ): Promise<Shape3D> {
   if (taper?.mode !== 'body') {
-    return Promise.resolve(makeHolderBody(layout, parameters.frontCornerRadius))
+    return makeHolderBody(layout, parameters.frontCornerRadius)
   }
   return makeTaperedHolderBody(
     layout,
@@ -214,7 +216,9 @@ function ellipseMajorAxisFor(
   width: number,
   depth: number,
 ): [number, number, number] {
-  if (width >= depth) return [1, 0, 0]
+  if (openGridOpenConnectHolderEllipseMajorAlongX({ x: width, y: depth })) {
+    return [1, 0, 0]
+  }
   return [0, 1, 0]
 }
 

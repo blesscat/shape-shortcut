@@ -485,6 +485,19 @@ describe('OpenGrid OpenConnect holder bottom-taper panel helpers', () => {
     ).toEqual([['bottomDiameter', '26.64']])
   })
 
+  it('seeds a tiny top with the smallest valid bottom size', () => {
+    const raw = rawFromParameters(
+      holder({ compartmentWidth: 1.2, compartmentDepth: 1 }),
+    )
+    const minimum = String(
+      OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minBottomExtent,
+    )
+    expect(holderBottomTaperSeedForRawParameters(raw)).toEqual([
+      ['bottomWidth', minimum],
+      ['bottomDepth', minimum],
+    ])
+  })
+
   it('leaves a bottom size unseeded while its top size does not parse', () => {
     const raw = { ...rawFromParameters(holder()), compartmentWidth: '' }
     expect(holderBottomTaperSeedForRawParameters(raw)).toEqual([

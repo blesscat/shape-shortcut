@@ -98,6 +98,7 @@ export {
   openGridOpenConnectHolderSlotOriginsFor,
   openGridOpenConnectHolderSlotSkinFor,
   openGridOpenConnectHolderStlFileName,
+  openGridOpenConnectHolderEllipseMajorAlongX,
   openGridOpenConnectHolderTaperAnglesFor,
   openGridOpenConnectHolderTaperInsetAt,
   openGridOpenConnectHolderTiltAxisFor,

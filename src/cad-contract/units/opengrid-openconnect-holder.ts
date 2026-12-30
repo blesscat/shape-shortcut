@@ -406,6 +406,18 @@ export function openGridOpenConnectHolderTaperInsetAt(
   return { x: taper.slope.x * depthBelowRim, y: taper.slope.y * depthBelowRim }
 }
 
+/**
+ * Whether an ellipse of this width (X) and depth (Y) has its major axis along
+ * X. A round ellipse counts as X-major. The validation, the untapered cutter
+ * and every tapered cutter section share this one rule.
+ */
+export function openGridOpenConnectHolderEllipseMajorAlongX(extent: {
+  x: number
+  y: number
+}): boolean {
+  return extent.x >= extent.y
+}
+
 /** Taper angles in degrees along X and Y, from the vertical. */
 export function openGridOpenConnectHolderTaperAnglesFor(
   taper: Pick<OpenGridOpenConnectHolderBottomTaper, 'slope'>,
@@ -943,9 +955,16 @@ function bottomTaperFitIssuesFor(
     issues.push(issue(fields.x, 'validation.holderBottomTaperTooSmall'))
   }
   if (parameters.compartmentShape !== 'ellipse') return issues
-  const majorAlongX = parameters.compartmentWidth >= parameters.compartmentDepth
-  const bottomMajorAlongX = taper.bottomEnvelope.x >= taper.bottomEnvelope.y
-  const bottomIsRound = taper.bottomEnvelope.x === taper.bottomEnvelope.y
+  const majorAlongX = openGridOpenConnectHolderEllipseMajorAlongX({
+    x: parameters.compartmentWidth,
+    y: parameters.compartmentDepth,
+  })
+  const bottomMajorAlongX = openGridOpenConnectHolderEllipseMajorAlongX(
+    taper.bottomEnvelope,
+  )
+  const bottomIsRound =
+    Math.abs(taper.bottomEnvelope.x - taper.bottomEnvelope.y) <=
+    VALIDATION_TOLERANCE
   if (majorAlongX !== bottomMajorAlongX && !bottomIsRound) {
     issues.push(issue('bottomDepth', 'validation.holderBottomTaperOrientation'))
   }
@@ -954,8 +973,9 @@ function bottomTaperFitIssuesFor(
 
 /**
  * `body` mode limits: printable outer overhangs, a thinned wall that keeps
- * the minimum, and a bottom outer outline that neither collapses nor gets
- * narrower than the two front fillets need.
+ * the minimum, outer faces that never cut under a compartment floor, and a
+ * bottom outer outline that neither collapses nor gets narrower than the two
+ * slanted front fillets need.
  */
 function bodyTaperIssuesFor(
   parameters: OpenGridOpenConnectHolderParameters,
@@ -991,10 +1011,27 @@ function bodyTaperIssuesFor(
   }
   if (footprintIssues.length > 0) return [...issues, ...footprintIssues]
 
+  // At the floor plane an outer face sits one wall outside the compartment
+  // floor outline; below it the face moves in by another slope per mm of
+  // floor, so it must not pass under the floor before the underside.
+  const undercuts = 'validation.holderBodyTaperUndercutsFloor'
+  const undercutLimit = parameters.wallThickness + VALIDATION_TOLERANCE
+  if (taper.slope.x * parameters.bottomThickness > undercutLimit) {
+    issues.push(issue(fields.x, undercuts))
+  }
+  if (taper.slope.y * parameters.bottomThickness > undercutLimit) {
+    issues.push(issue(fields.y, undercuts))
+  }
+
+  // A constant-radius fillet on an edge slanted by θ reaches r / cos θ
+  // across the underside.
   const radius = parameters.frontCornerRadius
+  const widthReach = radius * Math.hypot(1, taper.slope.x)
+  const depthReach = radius * Math.hypot(1, taper.slope.y)
   const fitsWidth =
-    bottomOuterWidth + VALIDATION_TOLERANCE >= 2 * (radius + straight)
-  const fitsDepth = bottomOuterDepth + VALIDATION_TOLERANCE >= radius + straight
+    bottomOuterWidth + VALIDATION_TOLERANCE >= 2 * (widthReach + straight)
+  const fitsDepth =
+    bottomOuterDepth + VALIDATION_TOLERANCE >= depthReach + straight
   if (!fitsWidth || !fitsDepth) {
     issues.push(
       issue(

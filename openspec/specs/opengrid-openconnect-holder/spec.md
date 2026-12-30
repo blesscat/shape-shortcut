@@ -137,7 +137,7 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 
 #### Scenario: Reject front fillets that would overlap on a body-tapered underside
 
-- **WHEN** `bottomTaperMode=body` narrows the bottom outer outline below `2 * (frontCornerRadius + 0.05)` wide or `frontCornerRadius + 0.05` deep while it stays at least 0.1 mm wide and 0.05 mm deep
+- **WHEN** `bottomTaperMode=body` narrows the bottom outer outline below `2 * (frontCornerRadius / cos θx + 0.05)` wide or `frontCornerRadius / cos θy + 0.05` deep while it stays at least 0.1 mm wide and 0.05 mm deep
 - **THEN** validation MUST report a field-specific `frontCornerRadius` error
 
 #### Scenario: Accept the default radius
@@ -742,7 +742,7 @@ While the taper is on, each bottom size MUST NOT exceed the top size on its axis
 
 ### Requirement: Body taper limits
 
-In `body` mode each taper angle `atan(inset / compartmentHeight)` MUST be at most 30 degrees, `wallThickness * cos` of the larger angle MUST be at least 0.5 mm, the bottom outer outline MUST stay at least 0.1 mm wide and 0.05 mm deep, and `frontCornerRadius` MUST fit that outline. Violations MUST be rejected on their field, never clamped; `cavity` mode MUST NOT cap the angle.
+In `body` mode each taper angle `atan(inset / compartmentHeight)` MUST be at most 30 degrees, `wallThickness * cos` of the larger angle MUST be at least 0.5 mm, `slope * bottomThickness` MUST be at most `wallThickness` on each axis, the bottom outer outline MUST stay at least 0.1 mm wide and 0.05 mm deep, and `frontCornerRadius / cos` of each angle MUST fit that outline. Violations MUST be rejected on their field, never clamped; `cavity` mode MUST NOT cap the angle.
 
 #### Scenario: Reject a steep body taper
 
@@ -755,9 +755,15 @@ In `body` mode each taper angle `atan(inset / compartmentHeight)` MUST be at mos
 - **WHEN** `bottomTaperMode=body` with `wallThickness=0.5` and any taper
 - **THEN** validation MUST report a field-specific `wallThickness` error
 
+#### Scenario: Reject a body taper that cuts under the floors
+
+- **WHEN** `bottomTaperMode=body` with `compartmentDepth=10`, `compartmentHeight=10`, `bottomThickness=10`, `frontCornerRadius=0`, `bottomWidth=29`, and `bottomDepth=1`
+- **THEN** validation MUST report field-specific errors on `bottomWidth` and `bottomDepth`
+- **AND** the same snapshot in `cavity` mode MUST be accepted
+
 #### Scenario: Reject a collapsed or overfilleted bottom outline
 
-- **WHEN** `bottomTaperMode=body` and a thick floor with a steep taper leaves no bottom outer outline, or the outline is narrower than `2 * (frontCornerRadius + 0.05)` or shallower than `frontCornerRadius + 0.05`
+- **WHEN** `bottomTaperMode=body` and a thick floor with a steep taper leaves no bottom outer outline, or the outline is narrower than `2 * (frontCornerRadius / cos θx + 0.05)` or shallower than `frontCornerRadius / cos θy + 0.05`
 - **THEN** validation MUST report a field-specific error on the bottom size, or on `frontCornerRadius` when only the radius does not fit
 - **AND** no generation, persistence, or export MUST be accepted
 

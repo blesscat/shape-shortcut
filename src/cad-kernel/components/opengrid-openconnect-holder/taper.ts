@@ -3,19 +3,18 @@ import {
   getOC,
   loft,
   makeEllipseArc,
-  makePolygon,
-  revolution,
   Solid,
   type Edge,
   type Shape3D,
   type Wire,
 } from 'replicad'
-import type {
-  OpenGridOpenConnectHolderBottomTaper,
-  OpenGridOpenConnectHolderLayout,
-  OpenGridOpenConnectHolderParameters,
-  OpenGridOpenConnectHolderPoint2D,
-  OpenGridOpenConnectHolderPoint3D,
+import {
+  openGridOpenConnectHolderEllipseMajorAlongX,
+  type OpenGridOpenConnectHolderBottomTaper,
+  type OpenGridOpenConnectHolderLayout,
+  type OpenGridOpenConnectHolderParameters,
+  type OpenGridOpenConnectHolderPoint2D,
+  type OpenGridOpenConnectHolderPoint3D,
 } from '../../../cad-contract/units'
 import { deleteShape } from '../../lifetime/dispose'
 
@@ -191,15 +190,24 @@ function circleCutter(
     ]),
     [center[0], center[1], last.z],
   ]
-  const face = makePolygon(profile)
-  try {
-    return revolution(face, [center[0], center[1], 0], [0, 0, 1], 360)
-  } finally {
-    deleteShape(face)
-  }
+  const oc = getOC()
+  return withOwned((own) => {
+    const face = planarFaceThrough(oc, profile, own)
+    const origin = own(new oc.gp_Pnt_3(center[0], center[1], 0))
+    const direction = own(new oc.gp_Dir_4(0, 0, 1))
+    const axis = own(new oc.gp_Ax1_2(origin, direction))
+    const revolve = own(
+      new oc.BRepPrimAPI_MakeRevol_1(face, axis, 2 * Math.PI, false),
+    )
+    if (!revolve.IsDone()) {
+      throw new Error('OPENGRID_OPENCONNECT_HOLDER_TAPER_REVOLVE_FAILED')
+    }
+    const revolved = own(revolve.Shape())
+    return new Solid(oc.TopoDS.Solid_1(revolved))
+  })
 }
 
-function ellipseMajorAxisFor(
+function ellipseMajorDirectionFor(
   majorAlongX: boolean,
 ): OpenGridOpenConnectHolderPoint3D {
   if (majorAlongX) return [1, 0, 0]
@@ -218,7 +226,7 @@ function ellipseSectionWire(
 ): Wire {
   const major = (majorAlongX ? section.x : section.y) / 2
   const minor = (majorAlongX ? section.y : section.x) / 2
-  const majorDirection = ellipseMajorAxisFor(majorAlongX)
+  const majorDirection = ellipseMajorDirectionFor(majorAlongX)
   const edges: Edge[] = []
   try {
     for (let quarter = 0; quarter < 4; quarter += 1) {
@@ -240,9 +248,11 @@ function ellipseSectionWire(
   }
 }
 
+// Whether a section shares the top's major axis; a round section shares
+// either.
 function majorAxisKept(section: CutterSection, majorAlongX: boolean): boolean {
-  if (majorAlongX) return section.x >= section.y
-  return section.y >= section.x
+  if (section.x === section.y) return true
+  return openGridOpenConnectHolderEllipseMajorAlongX(section) === majorAlongX
 }
 
 // The ellipse section where the taper's straight sides, continued past the
@@ -264,7 +274,10 @@ function continuedEllipseSectionAt(
 function ellipseMajorAlongXFor(
   parameters: OpenGridOpenConnectHolderParameters,
 ): boolean {
-  return parameters.compartmentWidth >= parameters.compartmentDepth
+  return openGridOpenConnectHolderEllipseMajorAlongX({
+    x: parameters.compartmentWidth,
+    y: parameters.compartmentDepth,
+  })
 }
 
 /**
@@ -340,7 +353,7 @@ function ellipseSectionsFor(
   ]
 }
 
-function ellipseCutter(
+function taperedEllipseCutter(
   parameters: OpenGridOpenConnectHolderParameters,
   sections: readonly CutterSection[],
   center: OpenGridOpenConnectHolderPoint2D,
@@ -365,7 +378,7 @@ export function makeHolderTaperedCompartmentCutter(
   span: { startZ: number; endZ: number },
 ): Shape3D {
   if (parameters.compartmentShape === 'ellipse') {
-    return ellipseCutter(
+    return taperedEllipseCutter(
       parameters,
       ellipseSectionsFor(parameters, taper, span),
       center,

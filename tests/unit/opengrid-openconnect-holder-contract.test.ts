@@ -106,8 +106,8 @@ describe('OpenGrid OpenConnect holder contract', () => {
 
   it.each([
     ['columnCount', 0],
-    ['columnCount', 11],
-    ['rowCount', 11],
+    ['columnCount', OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxCount + 1],
+    ['rowCount', OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxCount + 1],
     ['rowCount', 1.5],
     ['compartmentWidth', 0.5],
     ['compartmentDepth', 300.5],

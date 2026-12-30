@@ -259,6 +259,8 @@ export const messages = {
     '外殼收窄這麼多會產生超過 30° 的懸空。請加大底部尺寸、加高格子，或改為只收窄格子。',
   'validation.holderBodyTaperWallTooThin':
     '傾斜外壁會薄於 0.5 mm，請加厚外壁或減少收窄。',
+  'validation.holderBodyTaperUndercutsFloor':
+    '外殼收窄後會切進格子底部下方，底下留不到設定的底部厚度。請加大底部尺寸、減少底部厚度或加厚外壁。',
   'validation.holderBodyTaperFootprintCollapsed':
     '外殼收窄後底面會消失、無法列印。請加大底部尺寸或減少底部厚度。',
   'validation.holderBodyTaperFrontCornerRadiusTooLarge':

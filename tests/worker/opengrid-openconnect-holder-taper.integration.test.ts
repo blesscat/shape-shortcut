@@ -10,6 +10,7 @@ import {
   openGridOpenConnectHolderFileName,
   openGridOpenConnectHolderLayoutFor,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+  validateOpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderParameters,
 } from '../../src/cad-contract/units'
 import { buildOpenGridOpenConnectHolder } from '../../src/cad-kernel/components/opengrid-openconnect-holder/builder'
@@ -120,11 +121,12 @@ function materialIn(
   max: [number, number, number],
 ): number {
   const probe = makeBox(min, max)
-  const intersection = shape.intersect(probe)
+  let intersection: Shape3D | null = null
   try {
+    intersection = shape.intersect(probe)
     return measureVolume(intersection)
   } finally {
-    intersection.delete()
+    intersection?.delete()
     probe.delete()
   }
 }
@@ -259,6 +261,16 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
     ['bottomless', { bottomThickness: 0 }],
     // Steep enough that the rim overrun is shortened below 0.02 mm.
     ['steep', { compartmentHeight: 1, bottomWidth: 2, bottomDepth: 1 }],
+    // The major axis along Y.
+    [
+      'Y-major',
+      {
+        compartmentWidth: 25,
+        compartmentDepth: 40,
+        bottomWidth: 20,
+        bottomDepth: 32,
+      },
+    ],
     // A round top whose continued section would swap its axes.
     [
       'round-topped',
@@ -297,6 +309,15 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
     ['steep', { compartmentHeight: 1, bottomWidth: 2, bottomDepth: 1 }],
     // A round bottom whose continued section would swap its axes.
     ['round-bottomed', { bottomWidth: 20, bottomDepth: 20 }],
+    [
+      'Y-major',
+      {
+        compartmentWidth: 25,
+        compartmentDepth: 40,
+        bottomWidth: 20,
+        bottomDepth: 32,
+      },
+    ],
   ] as const)(
     'opens a bottomless %s tapered ellipse at exactly its bottom size on the underside',
     async (_name, overrides) => {
@@ -490,6 +511,83 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
         expect(quality.failures).toEqual([])
       })
     }
+  })
+
+  it.each([
+    // The slanted outer front face faces down, so it is never a side.
+    [
+      'a bottomless body taper with a front opening',
+      bodyTapered({ bottomThickness: 0, frontOpeningEnabled: true }),
+    ],
+    // The margin probe stays on the narrowed front face near the underside.
+    [
+      'a wide opening high on a body taper',
+      bodyTapered({
+        bottomWidth: 20,
+        bottomDepth: 20,
+        frontOpeningEnabled: true,
+        frontOpeningWidth: 30,
+        frontOpeningBottomMargin: 30,
+      }),
+    ],
+    // The outer floor-ring probe stays clear of a large front fillet.
+    [
+      'a shallow body taper with a large front radius',
+      bodyTapered({
+        compartmentDepth: 4,
+        frontCornerRadius: 4,
+        bottomDepth: 3.8,
+      }),
+    ],
+    [
+      'a shallow cavity taper with a large front radius',
+      tapered({
+        compartmentDepth: 2,
+        frontCornerRadius: 4,
+        bottomWidth: 39.8,
+        bottomDepth: 2,
+      }),
+    ],
+    // The inner floor-ring probe fits a thin ellipse's narrow end.
+    [
+      'an elongated tapered ellipse',
+      tapered({
+        compartmentShape: 'ellipse',
+        compartmentDepth: 1,
+        bottomWidth: 20,
+        bottomDepth: 1,
+      }),
+    ],
+    // Just inside the slanted-fillet radius limit.
+    [
+      'a body taper at the slanted front radius limit',
+      bodyTapered({
+        compartmentWidth: 26,
+        compartmentHeight: 20,
+        frontCornerRadius: 4.09,
+        bottomWidth: 7.8,
+        bottomDepth: 25,
+      }),
+    ],
+    [
+      'a body taper near 30 degrees on both axes',
+      bodyTapered({
+        compartmentWidth: 20,
+        compartmentDepth: 20,
+        compartmentHeight: 10,
+        frontCornerRadius: 4.09,
+        bottomWidth: 8.92,
+        bottomDepth: 8.92,
+        frontOpeningEnabled: true,
+        frontOpeningWidth: 6,
+        frontOpeningBottomMargin: 3,
+      }),
+    ],
+  ] as const)('passes the gate on %s', async (_name, value) => {
+    expect(validateOpenGridOpenConnectHolderParameters(value).valid).toBe(true)
+    await withBuilt(value, (_shape, quality) => {
+      expect(quality.failures).toEqual([])
+    })
   })
 
   async function gateFailureFor(
