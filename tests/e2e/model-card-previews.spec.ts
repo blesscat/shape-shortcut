@@ -238,6 +238,14 @@ function assertPreviewAsset(
   })
 }
 
+function downloadsBlockedByDefault(
+  definition: (typeof VISIBLE_MODEL_DEFINITIONS)[number],
+): boolean {
+  return Boolean(
+    definition.exportBlockedHintKey?.(definition.defaultParameters),
+  )
+}
+
 test.describe.configure({ mode: 'serial' })
 
 test('visible model previews are captured from ready generators', async ({
@@ -259,9 +267,10 @@ test('visible model previews are captured from ready generators', async ({
         'data-presentation',
         'thumbnail',
       )
-      if (definition.id === 'game-box') {
-        // The game-box assembly intentionally disables downloads, so
-        // readiness is the committed preview, not the STEP button.
+      if (downloadsBlockedByDefault(definition)) {
+        // An assembly default (game box, tilt bin) intentionally disables
+        // downloads, so readiness is the committed preview, not the STEP
+        // button.
         await expect(page.getByTestId('cad-viewport')).toHaveAttribute(
           'data-preview-kind',
           'committed',

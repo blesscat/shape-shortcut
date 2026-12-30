@@ -96,6 +96,64 @@ export const messages = {
     '{columns} columns × {rows} rows of OpenConnect female sockets; {width} × {height} mm interface',
   'panel.openConnectOrganizer.interfaceInvalid':
     'The wall interface cannot be calculated from the current input yet',
+  'panel.tiltBin.description':
+    'Three printed parts: a backplate that locks to the wall board with one OpenConnect slot per cell, a housing that slides onto its dovetail rails, and a bin that slides out on two pins and tilts toward you. The assembly is a preview; pick a part to download it.',
+  'panel.tiltBin.pickPartToDownload':
+    'Select the backplate, housing, or bin to download',
+  'panel.tiltBin.part.assembly': 'Assembly (preview only)',
+  'panel.tiltBin.part.assembly.description':
+    'The three parts in the installed position. Downloads are off; pick a single part to export it.',
+  'panel.tiltBin.part.backplate': 'Backplate',
+  'panel.tiltBin.part.backplate.description':
+    'Prints standing on one plate edge, so every slot keeps its proven attitude. Use a brim.',
+  'panel.tiltBin.part.housing': 'Housing',
+  'panel.tiltBin.part.housing.description':
+    'Prints on the outer face of its back wall, open front up.',
+  'panel.tiltBin.part.bin': 'Bin',
+  'panel.tiltBin.part.bin.description': 'Prints on its bottom, open top up.',
+  'panel.tiltBin.pose.closed': 'Closed',
+  'panel.tiltBin.pose.closed.description':
+    'The bin sits fully inside the housing, its front flush with the housing front.',
+  'panel.tiltBin.pose.slid': 'Slid out',
+  'panel.tiltBin.pose.slid.description':
+    'The bin slides out until its pivot pins reach the pivot pockets.',
+  'panel.tiltBin.pose.tilted': 'Tilted',
+  'panel.tiltBin.pose.tilted.description':
+    'Slid out, then tilted nose-down to the tilt stop.',
+  'panel.tiltBin.pose.assemblyOnly':
+    'The pose only applies to the assembly preview.',
+  'panel.tiltBin.topSurface.flat': 'Flat',
+  'panel.tiltBin.topSurface.flat.description':
+    'A solid top wall as thick as the housing walls. It prints without supports or bridges.',
+  'panel.tiltBin.topSurface.opengrid-lite': 'OpenGrid Lite',
+  'panel.tiltBin.topSurface.opengrid-lite.description':
+    'A native 4 mm OpenGrid Lite board on whole 28 mm cells, so Desk items such as Grid Box and Lite Snap can ride on top. The cells print as horizontal holes whose roofs are bridged, up to about 18 mm; this top is not bridge-free.',
+  'panel.tiltBin.liteTopValue':
+    '{cells} Lite cells, back-aligned; {frontStrip} mm solid strip at the front',
+  'panel.tiltBin.direction.down': 'Down',
+  'panel.tiltBin.direction.down.description':
+    'Slots lock downward, as on the shelf and organizer. The backplate prints on its bottom edge; the housing slides on from the right.',
+  'panel.tiltBin.direction.left': 'Left',
+  'panel.tiltBin.direction.left.description':
+    'Slots lock toward the left, so an upward pull on a top item cannot unseat the plate. The backplate prints on its left edge; the housing is mirrored and slides on from the left.',
+  'panel.tiltBin.direction.right': 'Right',
+  'panel.tiltBin.direction.right.description':
+    'Slots lock toward the right, so an upward pull on a top item cannot unseat the plate. The backplate prints on its right edge; the housing slides on from the right.',
+  'panel.tiltBin.direction.up': 'Up',
+  'panel.tiltBin.direction.up.description':
+    'Slots lock upward. The backplate prints on its top edge; the housing slides on from the right.',
+  'panel.tiltBin.directionPreview':
+    'Backplate seen from the front, with the slot lock direction',
+  'panel.tiltBin.keepOut': 'Swing keep-out when tilted',
+  'panel.tiltBin.keepOutValue':
+    'Drops {drop} mm below the housing and reaches {reach} mm in front of it',
+  'panel.tiltBin.keepOutNote':
+    'Keep this space clear below and in front of the unit. Placement on the wall still uses the closed footprint.',
+  'panel.tiltBin.keepOutInvalid':
+    'The swing envelope cannot be calculated from the current input yet',
+  'panel.tiltBin.firstPrintTitle': 'Print a test unit first.',
+  'panel.tiltBin.firstPrintBody':
+    'The dovetail fit, the snap detents, the lift-over tooth, and the tilt stop have not been print-tested yet. Print a 2 × 2 × 60 mm unit at 0.3 mm clearance, check the slide, the tilt, and the stop, and only then print larger units.',
   'panel.opening.direction.front': 'Front',
   'panel.opening.direction.back': 'Back',
   'panel.opening.direction.left': 'Left',

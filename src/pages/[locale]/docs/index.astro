@@ -7,6 +7,7 @@ import { Card } from '../../../components/starwind/card'
 import DocsChapterNav from '../../../components/docs/DocsChapterNav.astro'
 import ModelPreviewPicture from '../../../components/ModelPreviewPicture.astro'
 import DeskSystemGuide from '../../../components/docs/DeskSystemGuide.astro'
+import TiltBinGuide from '../../../components/docs/TiltBinGuide.astro'
 import {
   SUPPORTED_LOCALES,
   isLocale,
@@ -35,6 +36,10 @@ const openConnectShelfPath = localizedCadPathFor(
 const openConnectOrganizerPath = localizedCadPathFor(
   locale,
   'opengrid-openconnect-organizer',
+)
+const openConnectTiltBinPath = localizedCadPathFor(
+  locale,
+  'opengrid-openconnect-tilt-bin',
 )
 ---
 
@@ -191,6 +196,27 @@ const openConnectOrganizerPath = localizedCadPathFor(
           <Card as="article" size="sm" class="grid gap-3 p-4">
             <ModelPreviewPicture
               class="aspect-[16/10] w-full rounded-img border border-border bg-muted object-cover"
+              src="/model-previews/opengrid-openconnect-tilt-bin-wall.webp"
+              darkSrc="/model-previews/opengrid-openconnect-tilt-bin-wall-dark.webp"
+              width="640"
+              height="400"
+              loading="lazy"
+              alt={t('docs.wall.tiltBin.alt')}
+            />
+            <h3 class="m-0 text-xl font-semibold">
+              {t('docs.wall.tiltBin.title')}
+            </h3>
+            <p class="m-0 leading-normal text-muted-foreground">
+              {t('docs.wall.tiltBin.body')}
+            </p>
+            <a
+              class="inline-flex min-h-11 items-center text-foreground underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-outline"
+              href={openConnectTiltBinPath}>{t('docs.wall.tiltBin.cta')}</a
+            >
+          </Card>
+          <Card as="article" size="sm" class="grid gap-3 p-4">
+            <ModelPreviewPicture
+              class="aspect-[16/10] w-full rounded-img border border-border bg-muted object-cover"
               src="/model-previews/opengrid-openconnect-tissue-box-wall.webp"
               darkSrc="/model-previews/opengrid-openconnect-tissue-box-wall-dark.webp"
               width="640"
@@ -211,6 +237,7 @@ const openConnectOrganizerPath = localizedCadPathFor(
             >
           </Card>
         </div>
+        <TiltBinGuide {locale} />
       </section>
 
       <section

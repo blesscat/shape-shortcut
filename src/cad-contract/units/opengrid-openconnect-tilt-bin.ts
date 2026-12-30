@@ -177,18 +177,22 @@ export const OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS: OpenGridOpenConne
       OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.defaultDirection,
   }
 
-const PARAMETER_KEYS: readonly OpenGridOpenConnectTiltBinParameterKey[] = [
-  'part',
-  'assemblyPose',
-  'cols',
-  'rows',
-  'depth',
-  'wallThickness',
-  'clearance',
-  'tiltAngle',
-  'topSurface',
-  'openConnectDirection',
-]
+/** Every flat model parameter, in panel and persistence order. */
+export const OPENGRID_OPENCONNECT_TILT_BIN_PARAMETER_KEYS: readonly OpenGridOpenConnectTiltBinParameterKey[] =
+  [
+    'part',
+    'assemblyPose',
+    'cols',
+    'rows',
+    'depth',
+    'wallThickness',
+    'clearance',
+    'tiltAngle',
+    'topSurface',
+    'openConnectDirection',
+  ]
+
+const PARAMETER_KEYS = OPENGRID_OPENCONNECT_TILT_BIN_PARAMETER_KEYS
 
 const STEP_TOLERANCE = 1e-6
 const FLOOR_TOLERANCE = 1e-9
@@ -927,6 +931,111 @@ export function boundsForOpenGridOpenConnectTiltBin(
       )
     case 'bin':
       return roundedBounds(binLocalCorners(layout))
+  }
+}
+
+const CLOSED_POSE: OpenGridOpenConnectTiltBinBinPose = {
+  slide: 0,
+  tiltDegrees: 0,
+}
+
+/**
+ * Bounds of a part in the installed frame, for wall display and occupancy:
+ * the assembly in its closed pose whatever `assemblyPose` is (the swing
+ * envelope is a disclosure, not occupancy), and the bin seated closed in the
+ * housing.
+ */
+export function openGridOpenConnectTiltBinInstalledBoundsFor(
+  parameters: OpenGridOpenConnectTiltBinParameters,
+): OpenGridOpenConnectTiltBinBounds {
+  const normalized = validatedParameters(parameters)
+  const layout = openGridOpenConnectTiltBinLayoutForUnchecked(normalized)
+  switch (normalized.part) {
+    case 'assembly':
+      return openGridOpenConnectTiltBinAssemblyBoundsFor(
+        normalized,
+        CLOSED_POSE,
+      )
+    case 'backplate':
+      return roundedBounds(installedBackplateCorners(layout))
+    case 'housing':
+      return roundedBounds(installedHousingCorners(layout))
+    case 'bin':
+      return roundedBounds(
+        binLocalCorners(layout).map((point) =>
+          openGridOpenConnectTiltBinInstalledBinPointFor(
+            layout,
+            CLOSED_POSE,
+            point,
+          ),
+        ),
+      )
+  }
+}
+
+/**
+ * Rigid map from a part's print frame (its exported geometry) to the
+ * installed frame: a rotation about +X, then a rotation about the installed
+ * wall normal (+Y), then a translation.
+ */
+export type OpenGridOpenConnectTiltBinPrintToInstalled = {
+  rotXDegrees: number
+  rotNormalDegrees: number
+  translation: OpenGridOpenConnectTiltBinPoint3D
+}
+
+// Rotation about +Y with the D1 convention (x, z) → (x cos θ + z sin θ,
+// −x sin θ + z cos θ).
+function rotatedAboutPlateNormal(
+  point: OpenGridOpenConnectTiltBinPoint3D,
+  degrees: number,
+): OpenGridOpenConnectTiltBinPoint3D {
+  const angle = radians(degrees)
+  return [
+    point[0] * Math.cos(angle) + point[2] * Math.sin(angle),
+    point[1],
+    -point[0] * Math.sin(angle) + point[2] * Math.cos(angle),
+  ]
+}
+
+/** The inverse of each part's print orientation; the assembly is built installed. */
+export function openGridOpenConnectTiltBinPrintToInstalledFor(
+  parameters: OpenGridOpenConnectTiltBinParameters,
+): OpenGridOpenConnectTiltBinPrintToInstalled {
+  const normalized = validatedParameters(parameters)
+  const layout = openGridOpenConnectTiltBinLayoutForUnchecked(normalized)
+  switch (normalized.part) {
+    case 'assembly':
+      return { rotXDegrees: 0, rotNormalDegrees: 0, translation: [0, 0, 0] }
+    case 'backplate': {
+      // The installed origin's print image, turned back, must land on the
+      // origin; the translation is what remains.
+      const turned = rotatedAboutPlateNormal(
+        openGridOpenConnectTiltBinBackplatePrintPointFor(layout, [0, 0, 0]),
+        layout.slotRotationDegrees,
+      )
+      return {
+        rotXDegrees: 0,
+        rotNormalDegrees: layout.slotRotationDegrees,
+        translation: [0 - turned[0], 0 - turned[1], 0 - turned[2]],
+      }
+    }
+    case 'housing':
+      // Print (x, z, −y − g) of installed (x, y, z), undone by RotX(+90°).
+      return {
+        rotXDegrees: 90,
+        rotNormalDegrees: 0,
+        translation: [0, -layout.g, 0],
+      }
+    case 'bin':
+      return {
+        rotXDegrees: 0,
+        rotNormalDegrees: 0,
+        translation: openGridOpenConnectTiltBinBinPlacementFor(
+          layout,
+          CLOSED_POSE,
+        ).translation,
+      }
   }
 }
 

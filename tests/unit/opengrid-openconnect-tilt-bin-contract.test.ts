@@ -10,9 +10,11 @@ import {
   openGridOpenConnectTiltBinDerivedIssues,
   openGridOpenConnectTiltBinFileName,
   openGridOpenConnectTiltBinInstalledBinPointFor,
+  openGridOpenConnectTiltBinInstalledBoundsFor,
   openGridOpenConnectTiltBinLayoutFor,
   openGridOpenConnectTiltBinMaximumCornerRise,
   openGridOpenConnectTiltBinPoseFor,
+  openGridOpenConnectTiltBinPrintToInstalledFor,
   openGridOpenConnectTiltBinSlotOriginsFor,
   openGridOpenConnectTiltBinSlotRotationDegreesFor,
   openGridOpenConnectTiltBinStlFileName,
@@ -585,5 +587,99 @@ describe('OpenGrid OpenConnect tilt bin file names', () => {
     expect(() =>
       openGridOpenConnectTiltBinFileName(parameters({ part: 'assembly' })),
     ).toThrow('OPENGRID_OPENCONNECT_TILT_BIN_ASSEMBLY_EXPORT_FORBIDDEN')
+  })
+})
+
+type Point = readonly [number, number, number]
+
+/** Right-handed rotations: about +X takes +Y to +Z, about +Y takes +Z to +X. */
+function rotatedX([x, y, z]: Point, degrees: number): Point {
+  const angle = (degrees * Math.PI) / 180
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  return [x, y * c - z * s, y * s + z * c]
+}
+
+function rotatedY([x, y, z]: Point, degrees: number): Point {
+  const angle = (degrees * Math.PI) / 180
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  return [x * c + z * s, y, -x * s + z * c]
+}
+
+function boundsOf(points: readonly Point[]) {
+  return {
+    min: [0, 1, 2].map((axis) => Math.min(...points.map((p) => p[axis]!))),
+    max: [0, 1, 2].map((axis) => Math.max(...points.map((p) => p[axis]!))),
+  }
+}
+
+describe('OpenGrid OpenConnect tilt bin print-to-installed map', () => {
+  it('carries every part from its print bounds onto its closed installed bounds', () => {
+    for (const part of ['assembly', 'backplate', 'housing', 'bin'] as const) {
+      for (const openConnectDirection of [
+        'down',
+        'left',
+        'right',
+        'up',
+      ] as const) {
+        for (const assemblyPose of ['closed', 'tilted'] as const) {
+          const value = parameters({
+            part,
+            openConnectDirection,
+            assemblyPose,
+            cols: 3,
+            depth: 80,
+          })
+          const print = boundsForOpenGridOpenConnectTiltBin(value)
+          const map = openGridOpenConnectTiltBinPrintToInstalledFor(value)
+          const corners: Point[] = []
+          for (const x of [print.min[0], print.max[0]])
+            for (const y of [print.min[1], print.max[1]])
+              for (const z of [print.min[2], print.max[2]]) {
+                const turned = rotatedY(
+                  rotatedX([x, y, z], map.rotXDegrees),
+                  map.rotNormalDegrees,
+                )
+                corners.push([
+                  turned[0] + map.translation[0],
+                  turned[1] + map.translation[1],
+                  turned[2] + map.translation[2],
+                ])
+              }
+          if (part === 'assembly' && assemblyPose === 'tilted') {
+            // The posed assembly is built installed; only its pose differs.
+            expect(map).toEqual({
+              rotXDegrees: 0,
+              rotNormalDegrees: 0,
+              translation: [0, 0, 0],
+            })
+            continue
+          }
+          const mapped = boundsOf(corners)
+          const installed = openGridOpenConnectTiltBinInstalledBoundsFor(value)
+          for (let axis = 0; axis < 3; axis++) {
+            expect(mapped.min[axis]).toBeCloseTo(installed.min[axis], 6)
+            expect(mapped.max[axis]).toBeCloseTo(installed.max[axis], 6)
+          }
+        }
+      }
+    }
+  })
+
+  it('puts the plate wall face at the rear thickness with the closed footprint', () => {
+    for (const part of ['assembly', 'backplate'] as const) {
+      const value = parameters({
+        part,
+        assemblyPose: 'tilted',
+        cols: 3,
+        rows: 2,
+      })
+      const layout = openGridOpenConnectTiltBinLayoutFor(value)
+      const installed = openGridOpenConnectTiltBinInstalledBoundsFor(value)
+      expect(installed.max[1]).toBeCloseTo(
+        OPENGRID_OPENCONNECT_TILT_BIN_CONFIGURATION.rearThickness,
+        9,
+      )
+      expect(installed.max[0] - installed.min[0]).toBeCloseTo(layout.W, 9)
+    }
   })
 })

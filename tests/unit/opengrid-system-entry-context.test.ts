@@ -167,6 +167,7 @@ describe('OpenGrid system entry context', () => {
       'opengrid-snap',
       'opengrid-openconnect-shelf',
       'opengrid-openconnect-organizer',
+      'opengrid-openconnect-tilt-bin',
       'opengrid-openconnect-tissue-box',
       'opengrid-wall-cover',
       'opengrid-label-card',

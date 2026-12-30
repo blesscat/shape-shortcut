@@ -101,6 +101,54 @@ export const messages = {
     '直接掛牆的收納格：孔數、孔距、孔形、前傾角都能調。',
   'docs.wall.organizer.cta': '去玩收納格 →',
   'docs.wall.organizer.alt': 'OpenGrid OpenConnect 壁掛收納格預覽',
+  'docs.wall.tiltBin.title': 'OpenConnect 傾斜抽屜盒',
+  'docs.wall.tiltBin.body':
+    '可拉出並朝你傾倒的壁掛收納盒。背板、外殼、盒子分三件列印；外殼頂面可選 OpenGrid Lite 板，放 Desk 配件。',
+  'docs.wall.tiltBin.cta': '去玩傾斜抽屜盒 →',
+  'docs.wall.tiltBin.alt': 'OpenGrid OpenConnect 可滑出傾斜的壁掛收納盒預覽',
+  'docs.tiltBin.title': '傾斜抽屜盒：列印與安裝',
+  'docs.tiltBin.intro':
+    '傾斜抽屜盒共有三個列印零件。背板以每格一個 OpenConnect 鎖孔鎖在牆板上，外殼從側面沿背板的鳩尾滑軌套入並卡定，盒子靠四根銷運動：先滑出，再向前下方傾倒到止擋。除了下方列出的橋接外，每個零件都不需要支撐。',
+  'docs.tiltBin.orientation.heading': '列印方向',
+  'docs.tiltBin.orientation.down':
+    '背板，鎖定方向「向下」：以下緣立著列印。3.2 mm 的板邊是唯一的接觸面，建議加 brim。',
+  'docs.tiltBin.orientation.left':
+    '背板，鎖定方向「向左」：以左緣立著列印並加 brim。滑軌端面貼在列印床上；搭配的外殼為鏡像版，從左側滑入。',
+  'docs.tiltBin.orientation.right':
+    '背板，鎖定方向「向右」：以右緣立著列印並加 brim。滑軌端面貼在列印床上。',
+  'docs.tiltBin.orientation.up':
+    '背板，鎖定方向「向上」：以上緣立著列印並加 brim。',
+  'docs.tiltBin.orientation.housing':
+    '外殼：以背牆外側面貼床，開口朝上。鳩尾滑槽與 50° 山形讓位不需支撐。',
+  'docs.tiltBin.orientation.bin':
+    '盒子：以盒底貼床，開口朝上。銷為 50° 錐台，底面不需支撐。',
+  'docs.tiltBin.keepOut.heading': '擺動淨空',
+  'docs.tiltBin.keepOut.body':
+    '傾斜時，盒子會擺到外殼下方與前方。面板會依你的設定顯示落下與伸出距離；此表以 {tiltAngle}° 止擋角、{wallThickness} mm 壁厚、{clearance} mm 間隙計算。',
+  'docs.tiltBin.keepOut.depth': '盒子深度（mm）',
+  'docs.tiltBin.keepOut.drop': '向下落下（mm）',
+  'docs.tiltBin.keepOut.reachFlat': '向前伸出，平頂（mm）',
+  'docs.tiltBin.keepOut.reachLite': '向前伸出，Lite 頂（mm）',
+  'docs.tiltBin.keepOut.note':
+    '請讓這個空間不要放其他物品。遊樂場仍以收合時的範圍擺放，也不會阻止你把東西放進擺動範圍。',
+  'docs.tiltBin.lite.heading': 'OpenGrid Lite 頂面與橋接',
+  'docs.tiltBin.lite.body':
+    'OpenGrid Lite 頂面是以整格 28 mm 排列的原生 Lite 板，靠外殼背側對齊，前方留一條實心條。以背牆朝下列印時，Lite 格孔是水平孔，孔頂需要橋接，最長約 18 mm。這個頂面不是零橋接；平頂沒有橋接。背板的 OpenConnect 鎖孔本身也有最長 9 mm 的短孔頂。',
+  'docs.tiltBin.checklist.heading': '首次列印檢查清單',
+  'docs.tiltBin.checklist.intro':
+    '配合尺寸還沒有實印驗證。請先以 0.3 mm 間隙印一個 2 × 2 × 60 mm 的組合，逐項確認後再印較大的尺寸。',
+  'docs.tiltBin.checklist.dovetail':
+    '鳩尾滑軌：50° 滑軌斜面與山形頂印出來不下垂，外殼能用手順暢滑入，不卡也不晃。',
+  'docs.tiltBin.checklist.pins':
+    '銷與導軌：銷的底面印得乾淨，銷能沿導軌滑動，越過齒能卡住，傾斜止擋撐得住，收合卡點能卡到位又不會卡死。',
+  'docs.tiltBin.checklist.backplate':
+    '背板：立著印的板邊平整不翹，滑軌筆直，鎖孔能卡上真正的 OpenGrid 牆板並承重。',
+  'docs.tiltBin.checklist.housing':
+    '外殼：能在止擋端齊平就位，卡扣能卡住也能拆下，Grid Box、Lite Snap 等 Desk 配件能放在 Lite 格孔上。',
+  'docs.tiltBin.checklist.bin':
+    '盒子：能在整個行程中滑動與傾斜，裝約 150 g 時止擋撐得住，傾到止擋時內容物不會掉出。間隙較大時，也請把盒子壓向一側再確認滑動與傾斜。',
+  'docs.tiltBin.checklist.record':
+    '記下需要調整的地方，例如間隙、越過齒或卡點手感，再決定是否改預設值。',
   'docs.modelReference.title': '目前模型與系統',
   'docs.modelReference.body':
     '模型選擇頁是目前所有可用產生器的入口。以下用系統情境整理主要模型；實際參數、範圍與匯出格式請以模型詳情和 CAD 工作區為準。',
@@ -108,7 +156,7 @@ export const messages = {
   'docs.modelReference.desk.body': '桌面 Board、Snap、定位方式與收納盒。',
   'docs.modelReference.wall.title': 'Wall System',
   'docs.modelReference.wall.body':
-    '牆面 Board、Snap、Wall Cover、OpenConnect 層架、收納格與面紙盒。',
+    '牆面 Board、Snap、Wall Cover、OpenConnect 層架、收納格、傾斜抽屜盒與面紙盒。',
   'docs.modelReference.other.title': '其他元件',
   'docs.modelReference.other.body':
     '不屬於單一系統、但適合獨立使用的 CAD component，例如六角蜂巢。',

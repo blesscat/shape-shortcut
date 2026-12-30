@@ -117,8 +117,16 @@ export type WallDisplayPlan = {
   /** Print-frame to installed-frame rotation about +X, in degrees. */
   printToInstalledRotXDegrees: (parameters: ModelParameterValues) => number
   /**
+   * Rotation about the installed wall normal (+Y), in degrees, applied after
+   * the rotation about +X, for a piece printed a quarter-turn away from its
+   * installed attitude. Defaults to no rotation.
+   */
+  printToInstalledRotNormalDegrees?: (
+    parameters: ModelParameterValues,
+  ) => number
+  /**
    * Installed-frame translation applied after the print-to-installed
-   * rotation, for pieces whose installed frame is shifted relative to the
+   * rotations, for pieces whose installed frame is shifted relative to the
    * print origin. Defaults to no translation.
    */
   printToInstalledTranslationFor?: (
