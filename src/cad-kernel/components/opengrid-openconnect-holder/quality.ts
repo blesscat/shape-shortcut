@@ -177,12 +177,8 @@ type SideFaceExpectation = {
 
 const SIDE_FACE_EXPECTATIONS = {
   rectangle: { surfaceType: 'PLANE', count: 4, normalZ: { x: 0, y: 0 } },
-  circle: { surfaceType: 'CYLINDRE', count: 1, normalZ: { x: 0, y: 0 } },
-  ellipse: {
-    surfaceType: 'EXTRUSION_SURFACE',
-    count: 1,
-    normalZ: { x: 0, y: 0 },
-  },
+  circle: { surfaceType: 'CYLINDRE', count: 1, normalZ: null },
+  ellipse: { surfaceType: 'EXTRUSION_SURFACE', count: 1, normalZ: null },
 } as const satisfies Record<
   OpenGridOpenConnectHolderParameters['compartmentShape'],
   SideFaceExpectation
@@ -219,6 +215,9 @@ function sideNormalMatches(
   const [normalX, normalY, normalZ] = record.normal
   const facesAlongX = Math.abs(normalX) >= Math.abs(normalY)
   const expected = facesAlongX ? accepted.x : accepted.y
+  // A tapered side faces up; the sign alone excludes downward outer faces
+  // even when a shallow taper puts both inside the tolerance.
+  if (expected > 0 && normalZ <= 0) return false
   return Math.abs(normalZ - expected) <= SIDE_FACE_NORMAL_TOLERANCE
 }
 
@@ -709,15 +708,6 @@ type FloorRingProbes = {
 }
 
 /**
- * Probes just above the floor on the positive side of the probed axis. The
- * tapered side moves outward going up, so the inner probe ends just inside
- * it at the probe bottom and the outer one starts just outside it at the
- * probe top. The outer probe reaches only a probe depth into the wall, so a
- * front corner fillet cannot clip it, and a curved side narrows the inner
- * probe to the section's width where it ends. A missing or wrong taper
- * leaves material inside or a gap outside.
- */
-/**
  * How far across the probed axis the inner probe may reach and stay inside
  * the compartment where it ends, `clearance` inside the side at height `z`.
  * A rectangle side is straight; a circle or ellipse narrows towards the end
@@ -749,6 +739,15 @@ function innerProbeHalfWidthFor(
   )
 }
 
+/**
+ * Probes just above the floor on the positive side of the probed axis. The
+ * tapered side moves outward going up, so the inner probe ends just inside
+ * it at the probe bottom and the outer one starts just outside it at the
+ * probe top. The outer probe reaches only a probe depth into the wall, so a
+ * front corner fillet cannot clip it, and a curved side narrows the inner
+ * probe to the section's width where it ends. A missing or wrong taper
+ * leaves material inside or a gap outside.
+ */
 function floorRingProbesFor(
   { parameters, layout }: HolderGateGeometry,
   taper: OpenGridOpenConnectHolderBottomTaper,

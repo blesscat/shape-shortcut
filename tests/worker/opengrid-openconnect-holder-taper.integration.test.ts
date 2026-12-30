@@ -9,6 +9,7 @@ import {
   openGridOpenConnectHolderBottomTaperFor,
   openGridOpenConnectHolderFileName,
   openGridOpenConnectHolderLayoutFor,
+  openGridOpenConnectHolderTaperInsetAt,
   OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   validateOpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectHolderParameters,
@@ -197,6 +198,43 @@ function openingExtentOnPlane(
 }
 
 // A prismatoid with linearly varying sections: exact for these frustums.
+const CORNER_PROBE_SIZE = 0.02
+
+/**
+ * Material in a small box just outside the floor or side corner of the
+ * front-row compartment at +X, at height `z`: the wall the slanted front
+ * fillet comes closest to. Below the floor the compartment keeps its bottom
+ * outline; above it the outline follows the taper.
+ */
+function cornerWallMaterialAt(
+  shape: Shape3D,
+  value: OpenGridOpenConnectHolderParameters,
+  z: number,
+): { actual: number; expected: number } {
+  const layout = openGridOpenConnectHolderLayoutFor(value)
+  const taper = openGridOpenConnectHolderBottomTaperFor(value)!
+  const outlineZ = Math.max(z + CORNER_PROBE_SIZE, value.bottomThickness)
+  const inset = openGridOpenConnectHolderTaperInsetAt(
+    taper,
+    layout.bodyThickness,
+    outlineZ,
+  )
+  const centers = layout.compartmentCenters
+  const outerX = Math.max(...centers.map(([x]) => x))
+  const frontY = Math.min(...centers.map(([, y]) => y))
+  const cornerX = outerX + layout.compartmentEnvelope.x / 2 - inset.x
+  const cornerY = frontY - layout.compartmentEnvelope.y / 2 + inset.y
+  const size = CORNER_PROBE_SIZE
+  return {
+    actual: materialIn(
+      shape,
+      [cornerX, cornerY - size, z],
+      [cornerX + size, cornerY, z + size],
+    ),
+    expected: size ** 3,
+  }
+}
+
 function frustumVolume(
   height: number,
   areaAt: (fraction: number) => number,
@@ -496,8 +534,11 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
   })
 
   it('accepts the steepest body taper and the widest cavity taper', async () => {
+    // A 1 mm radius, so the slanted fillets clear the thinner underside
+    // walls of a near-30 degree taper on both axes.
     const steepBody = bodyTapered({
       compartmentHeight: 20,
+      frontCornerRadius: 1,
       bottomWidth: 17,
       bottomDepth: 2,
     })
@@ -535,7 +576,7 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
       'a shallow body taper with a large front radius',
       bodyTapered({
         compartmentDepth: 4,
-        frontCornerRadius: 4,
+        frontCornerRadius: 3.8,
         bottomDepth: 3.8,
       }),
     ],
@@ -558,13 +599,13 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
         bottomDepth: 1,
       }),
     ],
-    // Just inside the slanted-fillet radius limit.
+    // Just inside the slanted-fillet radius limits.
     [
       'a body taper at the slanted front radius limit',
       bodyTapered({
         compartmentWidth: 26,
         compartmentHeight: 20,
-        frontCornerRadius: 4.09,
+        frontCornerRadius: 2.98,
         bottomWidth: 7.8,
         bottomDepth: 25,
       }),
@@ -589,6 +630,60 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
       expect(quality.failures).toEqual([])
     })
   })
+
+  // Each case is 0.2 mm under its corner limit, so a small box just outside
+  // the compartment corner stays clear of the fillet if the limit is right.
+  it.each([
+    // X taper only, floored: the underside walls bind (limit 2.99 mm).
+    [
+      'an X-only floored taper',
+      bodyTapered({
+        compartmentWidth: 26,
+        compartmentHeight: 20,
+        frontCornerRadius: 2.78,
+        bottomWidth: 7.8,
+        bottomDepth: 25,
+      }),
+    ],
+    // X taper only, bottomless: the thinned side wall binds (limit 3.82 mm).
+    [
+      'an X-only bottomless taper',
+      bodyTapered({
+        compartmentHeight: 20,
+        bottomThickness: 0,
+        frontCornerRadius: 3.62,
+        bottomWidth: 17.2,
+        bottomDepth: 25,
+      }),
+    ],
+    // Both axes near 30 degrees with a wide side wall, at the Phase 1
+    // 4.097 mm cap (corner limit 5.04 mm).
+    [
+      'a two-axis taper',
+      bodyTapered({
+        compartmentWidth: 20,
+        compartmentDepth: 20,
+        compartmentHeight: 10,
+        frontCornerRadius: 4.09,
+        bottomWidth: 8.92,
+        bottomDepth: 8.92,
+      }),
+    ],
+  ] as const)(
+    'keeps the wall at the front-row compartment corner for %s near the radius limit',
+    async (_name, value) => {
+      expect(validateOpenGridOpenConnectHolderParameters(value).valid).toBe(
+        true,
+      )
+      const layout = openGridOpenConnectHolderLayoutFor(value)
+      await withBuilt(value, (shape) => {
+        for (const z of [0.02, layout.bodyThickness / 2]) {
+          const { actual, expected } = cornerWallMaterialAt(shape, value, z)
+          expect(actual).toBeCloseTo(expected, 9)
+        }
+      })
+    },
+  )
 
   async function gateFailureFor(
     built: OpenGridOpenConnectHolderParameters,

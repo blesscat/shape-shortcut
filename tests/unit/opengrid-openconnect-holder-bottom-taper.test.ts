@@ -182,6 +182,12 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
     expect(
       issueFieldsFor(tapered({ ...ellipse, bottomWidth: 20, bottomDepth: 20 })),
     ).toEqual([])
+    // Only an exactly round bottom may differ from the top's orientation.
+    expect(
+      issueFieldsFor(
+        tapered({ ...ellipse, bottomWidth: 20, bottomDepth: 20.0000000001 }),
+      ),
+    ).toEqual(['bottomDepth'])
   })
 
   it('ignores the fit of a disabled taper', () => {
@@ -191,7 +197,13 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
   })
 
   it('caps the body taper angle but leaves a cavity taper uncapped', () => {
-    const height = { compartmentHeight: 10, compartmentDepth: 25 }
+    // A 1 mm radius, so the slanted fillets clear the thinner underside
+    // walls of a 30 degree taper.
+    const height = {
+      compartmentHeight: 10,
+      compartmentDepth: 25,
+      frontCornerRadius: 1,
+    }
     const atCap = bottomExtentAt(40, 10, configuration.maxBodyTaperAngle)
     expect(
       issueFieldsFor(bodyTapered({ ...height, bottomWidth: atCap + 0.01 })),
@@ -276,6 +288,54 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
     ).toEqual(['bottomWidth'])
   })
 
+  it('keeps the front-row compartment corners inside the slanted fillets', () => {
+    // A 0.455 X slope over a 1.2 mm floor leaves 0.65 mm of side wall at the
+    // underside, so the fillet may be at most about 2.99 mm.
+    const value = bodyTapered({
+      compartmentWidth: 26,
+      compartmentHeight: 20,
+      bottomWidth: 7.8,
+      bottomDepth: 25,
+    })
+    const tooLarge = 'validation.holderBodyTaperFrontCornerRadiusTooLarge'
+    expect(issueFieldsFor({ ...value, frontCornerRadius: 2.98 })).toEqual([])
+    expect(issuesFor({ ...value, frontCornerRadius: 3.05 })).toEqual([
+      { field: 'frontCornerRadius', messageId: tooLarge },
+    ])
+    expect(issuesFor({ ...value, frontCornerRadius: 4.09 })).toEqual([
+      { field: 'frontCornerRadius', messageId: tooLarge },
+    ])
+    // The Phase 1 limit still holds for the same top in cavity mode.
+    expect(
+      issueFieldsFor(
+        tapered({
+          compartmentWidth: 26,
+          compartmentHeight: 20,
+          bottomWidth: 7.8,
+          bottomDepth: 25,
+          frontCornerRadius: 4.09,
+        }),
+      ),
+    ).toEqual([])
+    // A thick floor at the undercut limit leaves no side wall under the
+    // outer floor corners, so a large radius would cut into the floor.
+    expect(
+      issuesFor(
+        bodyTapered({
+          columnCount: 2,
+          compartmentWidth: 12,
+          compartmentDepth: 10,
+          compartmentHeight: 10,
+          wallThickness: 2,
+          bottomThickness: 4,
+          frontCornerRadius: 6.5,
+          bottomWidth: 2,
+          bottomDepth: 1,
+        }),
+      ),
+    ).toEqual([{ field: 'frontCornerRadius', messageId: tooLarge }])
+  })
+
   it('widens the front fillet reach by the slant of its edge', () => {
     // A 4.09 mm radius on a 0.47 slope reaches 4.52 mm across the underside,
     // more than the 8.47 mm wide outline leaves either side.
@@ -292,7 +352,9 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
         messageId: 'validation.holderBodyTaperFrontCornerRadiusTooLarge',
       },
     ])
-    expect(issueFieldsFor({ ...value, bottomWidth: 7.8 })).toEqual([])
+    expect(
+      issueFieldsFor({ ...value, bottomWidth: 7.8, frontCornerRadius: 2.98 }),
+    ).toEqual([])
   })
 
   it('rejects, without clamping, a corner radius the bottom outline cannot hold', () => {

@@ -962,9 +962,9 @@ function bottomTaperFitIssuesFor(
   const bottomMajorAlongX = openGridOpenConnectHolderEllipseMajorAlongX(
     taper.bottomEnvelope,
   )
-  const bottomIsRound =
-    Math.abs(taper.bottomEnvelope.x - taper.bottomEnvelope.y) <=
-    VALIDATION_TOLERANCE
+  // Exactly round only: a bottom that is a hair longer across the top's major
+  // axis would give the cutter a minor radius above its major one.
+  const bottomIsRound = taper.bottomEnvelope.x === taper.bottomEnvelope.y
   if (majorAlongX !== bottomMajorAlongX && !bottomIsRound) {
     issues.push(issue('bottomDepth', 'validation.holderBottomTaperOrientation'))
   }
@@ -1032,7 +1032,8 @@ function bodyTaperIssuesFor(
     bottomOuterWidth + VALIDATION_TOLERANCE >= 2 * (widthReach + straight)
   const fitsDepth =
     bottomOuterDepth + VALIDATION_TOLERANCE >= depthReach + straight
-  if (!fitsWidth || !fitsDepth) {
+  const keepsCorners = bodyTaperFilletKeepsCorners(parameters, layout, taper)
+  if (!fitsWidth || !fitsDepth || !keepsCorners) {
     issues.push(
       issue(
         'frontCornerRadius',
@@ -1041,6 +1042,34 @@ function bodyTaperIssuesFor(
     )
   }
   return issues
+}
+
+/**
+ * Whether the slanted front fillets keep each front-row corner compartment's
+ * floor corner inside the body. A fillet on an edge slanted by θ cuts every
+ * horizontal section as an ellipse quadrant reaching `r / cos θ` along each
+ * axis. The walls around that corner are thinnest at the underside, where
+ * the outer faces have moved in by `slope · bottomThickness` past the floor,
+ * so the corner must lie inside the quadrant there. With no taper this is
+ * the Phase 1 limit `r ≤ wall · (2 + √2)`.
+ */
+function bodyTaperFilletKeepsCorners(
+  parameters: OpenGridOpenConnectHolderParameters,
+  layout: OpenGridOpenConnectHolderLayout,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+): boolean {
+  const radius = parameters.frontCornerRadius
+  if (radius <= 0) return true
+  const reachX = radius * Math.hypot(1, taper.slope.x)
+  const reachY = radius * Math.hypot(1, taper.slope.y)
+  const sideWall = (layout.bodyWidth - layout.spanX) / 2
+  const wallX = sideWall - taper.slope.x * parameters.bottomThickness
+  const wallY =
+    parameters.wallThickness - taper.slope.y * parameters.bottomThickness
+  if (wallX >= reachX || wallY >= reachY) return true
+  const across = (reachX - wallX) / reachX
+  const along = (reachY - wallY) / reachY
+  return across * across + along * along <= 1 + VALIDATION_TOLERANCE
 }
 
 // The taper rules run only while the taper is enabled, so a hidden control

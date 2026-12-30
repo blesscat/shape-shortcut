@@ -121,7 +121,7 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 
 ### Requirement: Front corner radius is validated against the body
 
-`frontCornerRadius` MUST be a finite value from 0 through 25 mm that does not exceed `min(wallThickness * (2 + sqrt(2)), bodyDepth - 0.05 mm, outerWidth / 2 - 0.05 mm)`, so the two front fillets never overlap. In `body` taper mode it MUST also fit the bottom outer outline.
+`frontCornerRadius` MUST be a finite value from 0 through 25 mm that does not exceed `min(wallThickness * (2 + sqrt(2)), bodyDepth - 0.05 mm, outerWidth / 2 - 0.05 mm)`, so the two front fillets never overlap. In `body` taper mode it MUST also fit the bottom outer outline, and each slanted fillet, reaching `frontCornerRadius / cos θ` across a horizontal section, MUST keep the front-row corner compartments' floor corners inside the body down to the underside.
 
 #### Scenario: Reject an out-of-range front corner radius
 
@@ -139,6 +139,12 @@ Every numeric parameter MUST be finite and within the range given in the scenari
 
 - **WHEN** `bottomTaperMode=body` narrows the bottom outer outline below `2 * (frontCornerRadius / cos θx + 0.05)` wide or `frontCornerRadius / cos θy + 0.05` deep while it stays at least 0.1 mm wide and 0.05 mm deep
 - **THEN** validation MUST report a field-specific `frontCornerRadius` error
+
+#### Scenario: Reject slanted fillets that cut into a corner compartment
+
+- **WHEN** `bottomTaperMode=body` with `compartmentWidth=26`, `compartmentHeight=20`, `bottomWidth=7.8`, `bottomDepth=25`, and `frontCornerRadius=3.05`
+- **THEN** validation MUST report a field-specific `frontCornerRadius` error
+- **AND** the same snapshot with `frontCornerRadius=2.98` MUST be accepted
 
 #### Scenario: Accept the default radius
 
