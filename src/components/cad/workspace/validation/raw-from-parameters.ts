@@ -11,6 +11,7 @@ import {
   OPENGRID_STACKABLE_CYLINDER_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_CYLINDER_OPENING_PARAMETER_KEYS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_TILT_BIN_PARAMETER_KEYS,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
   OPENGRID_LABEL_CARD_CONFIGURATION,
   OPENGRID_WALL_COVER_CONFIGURATION,
@@ -33,6 +34,16 @@ export function rawFromParameters(
   parameters: ModelParameterValues,
 ): RawParameters {
   if (Object.keys(parameters).length === 0) return {}
+
+  // Only the tilt bin carries both an assembly pose and a lock direction.
+  if ('assemblyPose' in parameters && 'openConnectDirection' in parameters) {
+    return Object.fromEntries(
+      OPENGRID_OPENCONNECT_TILT_BIN_PARAMETER_KEYS.map((key) => [
+        key,
+        String(parameters[key]),
+      ]),
+    ) as RawParameters
+  }
 
   if ('module1Type' in parameters) {
     // The six module groups are written out from the contract key list so

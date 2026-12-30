@@ -107,6 +107,55 @@ export const messages = {
     'Hangs straight onto the wall: hole count, spacing, hole shape, and tilt are yours to set.',
   'docs.wall.organizer.cta': 'Try the Organizer →',
   'docs.wall.organizer.alt': 'OpenGrid OpenConnect wall organizer preview',
+  'docs.wall.tiltBin.title': 'OpenConnect Tilt Bin',
+  'docs.wall.tiltBin.body':
+    'A wall bin that slides out and tilts toward you. Print the backplate, housing, and bin as three parts; the housing top can carry an OpenGrid Lite board for Desk items.',
+  'docs.wall.tiltBin.cta': 'Try the Tilt Bin →',
+  'docs.wall.tiltBin.alt':
+    'OpenGrid OpenConnect slide-and-tilt wall bin preview',
+  'docs.tiltBin.title': 'Tilt Bin: printing and installing',
+  'docs.tiltBin.intro':
+    "The tilt bin has three printed parts. The backplate locks to the wall board with one OpenConnect slot per cell, the housing slides sideways onto the backplate's dovetail rails and snaps into place, and the bin rides on four pins: it slides out, then tilts nose-down to a stop. Every part prints without supports except the named bridges below.",
+  'docs.tiltBin.orientation.heading': 'Print orientation',
+  'docs.tiltBin.orientation.down':
+    'Backplate, lock direction Down: stands on its bottom edge. A brim is recommended, because the 3.2 mm edge is the only contact with the bed.',
+  'docs.tiltBin.orientation.left':
+    'Backplate, lock direction Left: stands on its left edge with a brim. The entry end of each rail lies on the bed, and the matching housing is mirrored so it slides on from the left.',
+  'docs.tiltBin.orientation.right':
+    'Backplate, lock direction Right: stands on its right edge with a brim. The entry end of each rail lies on the bed.',
+  'docs.tiltBin.orientation.up':
+    'Backplate, lock direction Up: stands on its top edge with a brim.',
+  'docs.tiltBin.orientation.housing':
+    'Housing: lies on the outer face of its back wall, open front up. The dovetail groove and its 50° gable relief print without supports.',
+  'docs.tiltBin.orientation.bin':
+    'Bin: stands on its bottom, open top up. The pins are 50° cones, so their undersides print without supports.',
+  'docs.tiltBin.keepOut.heading': 'Swing keep-out',
+  'docs.tiltBin.keepOut.body':
+    'When tilted, the bin swings below and in front of the housing. The panel shows the drop and reach for your settings; this table uses a {tiltAngle}° tilt stop, {wallThickness} mm walls, and {clearance} mm clearance.',
+  'docs.tiltBin.keepOut.depth': 'Bin depth (mm)',
+  'docs.tiltBin.keepOut.drop': 'Drop below (mm)',
+  'docs.tiltBin.keepOut.reachFlat': 'Reach, flat top (mm)',
+  'docs.tiltBin.keepOut.reachLite': 'Reach, Lite top (mm)',
+  'docs.tiltBin.keepOut.note':
+    'Keep this space free of other items. The playground still places the unit by its closed footprint and does not block placement inside the swing.',
+  'docs.tiltBin.lite.heading': 'OpenGrid Lite top and bridges',
+  'docs.tiltBin.lite.body':
+    "The OpenGrid Lite top is a native Lite board on whole 28 mm cells, aligned to the back of the housing, with a solid strip at the front. Printed with the back wall down, the Lite cells are horizontal holes whose roofs are bridged, up to about 18 mm. This top is not bridge-free; the flat top has no bridges. The backplate's OpenConnect slots also keep their own short roofs of up to 9 mm.",
+  'docs.tiltBin.checklist.heading': 'First-print checklist',
+  'docs.tiltBin.checklist.intro':
+    'The fit has not been print-tested yet. Start with a 2 × 2 × 60 mm unit at 0.3 mm clearance and check each item before you print larger units.',
+  'docs.tiltBin.checklist.dovetail':
+    'Dovetail: the 50° rail flanks and the gable roof print without sag, and the housing slides on by hand without binding or wobble.',
+  'docs.tiltBin.checklist.pins':
+    'Pins and tracks: the pin undersides print cleanly, the pins ride the tracks, the lift-over tooth catches, the tilt stop holds, and the closed detent clicks without sticking.',
+  'docs.tiltBin.checklist.backplate':
+    'Backplate: the edge prints flat without warping, the rails are straight, and the slots engage a real OpenGrid board and hold under load.',
+  'docs.tiltBin.checklist.housing':
+    'Housing: it seats flush at the blind stop, the snap detents hold and release, and Desk items such as Grid Box and Lite Snap seat on the Lite cells.',
+  'docs.tiltBin.checklist.bin':
+    'Bin: it slides and tilts through the full range, the stop holds with about 150 g inside, and the contents stay in at the stop. At large clearances, also check the slide and tilt with the bin pressed against one side.',
+  'docs.tiltBin.checklist.record':
+    'Write down what needed adjusting, such as clearance, tooth, or detent feel, before changing the defaults.',
   'docs.modelReference.title': 'Current models and systems',
   'docs.modelReference.body':
     'The model chooser is the entry point for every currently available generator. These groups organize the main models by use case; use each model detail view and CAD workspace for exact parameters, ranges, and export formats.',
@@ -115,7 +164,7 @@ export const messages = {
     'Desk Boards, Snaps, locating methods, and containers.',
   'docs.modelReference.wall.title': 'Wall System',
   'docs.modelReference.wall.body':
-    'Wall Boards, Snaps, Wall Covers, OpenConnect shelves, organizers, and the tissue box.',
+    'Wall Boards, Snaps, Wall Covers, OpenConnect shelves, organizers, the tilt bin, and the tissue box.',
   'docs.modelReference.other.title': 'Other components',
   'docs.modelReference.other.body':
     'CAD components that can be useful outside one system, such as the hexagonal honeycomb.',

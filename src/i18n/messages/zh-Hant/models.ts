@@ -145,6 +145,14 @@ export const messages = {
     '直接掛牆的收納格：孔數、孔距、孔形、前傾角都能調。',
   'models.model.opengrid-openconnect-organizer.alt':
     'OpenGrid OpenConnect 壁掛前傾收納方格預覽',
+  'models.model.opengrid-openconnect-tilt-bin.name':
+    'OpenGrid OpenConnect 傾斜抽屜盒',
+  'models.model.opengrid-openconnect-tilt-bin.selection':
+    'OpenConnect 傾斜抽屜盒（Tilt Bin）',
+  'models.model.opengrid-openconnect-tilt-bin.description':
+    '可拉出並朝你傾倒的壁掛收納盒：鎖在牆上的背板、以鳩尾滑軌套上的外殼（頂面可選 OpenGrid Lite），以及可抽出的盒子。',
+  'models.model.opengrid-openconnect-tilt-bin.alt':
+    'OpenGrid OpenConnect 可滑出傾斜的壁掛收納盒預覽',
   'models.model.opengrid-label-slot-test.name':
     'OpenGrid Label Slot Test (標籤卡槽測試件)',
   'models.model.opengrid-label-slot-test.selection':

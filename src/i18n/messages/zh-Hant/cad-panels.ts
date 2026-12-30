@@ -93,6 +93,57 @@ export const messages = {
   'panel.openConnectOrganizer.interfaceValue':
     '{columns} 欄 × {rows} 列 OpenConnect 母座；介面 {width} × {height} mm',
   'panel.openConnectOrganizer.interfaceInvalid': '目前輸入尚無法計算掛牆介面',
+  'panel.tiltBin.description':
+    '共三個列印零件：以每格一個 OpenConnect 鎖孔鎖在牆板上的背板、沿背板鳩尾滑軌套上的外殼，以及靠兩側各兩根銷滑出、再朝你傾倒的盒子。組合只供預覽；請選擇單一零件下載。',
+  'panel.tiltBin.pickPartToDownload': '請選擇背板、外殼或盒子以下載',
+  'panel.tiltBin.part.assembly': '組合（僅預覽）',
+  'panel.tiltBin.part.assembly.description':
+    '三個零件在安裝位置的組合。此時無法下載；請選擇單一零件匯出。',
+  'panel.tiltBin.part.backplate': '背板',
+  'panel.tiltBin.part.backplate.description':
+    '以板邊立在列印床上，讓每個鎖孔維持驗證過的列印姿態。建議加 brim。',
+  'panel.tiltBin.part.housing': '外殼',
+  'panel.tiltBin.part.housing.description': '以背牆外側面貼床，開口朝上列印。',
+  'panel.tiltBin.part.bin': '盒子',
+  'panel.tiltBin.part.bin.description': '以盒底貼床，開口朝上列印。',
+  'panel.tiltBin.pose.closed': '收合',
+  'panel.tiltBin.pose.closed.description':
+    '盒子完全收在外殼內，正面與外殼正面齊平。',
+  'panel.tiltBin.pose.slid': '滑出',
+  'panel.tiltBin.pose.slid.description': '盒子滑出，直到樞軸銷到達樞軸凹槽。',
+  'panel.tiltBin.pose.tilted': '傾斜',
+  'panel.tiltBin.pose.tilted.description': '滑出後再向前下方傾倒到止擋角。',
+  'panel.tiltBin.pose.assemblyOnly': '姿態只影響組合預覽。',
+  'panel.tiltBin.topSurface.flat': '平頂',
+  'panel.tiltBin.topSurface.flat.description':
+    '與外殼壁同厚的實心頂板，列印時不需支撐也沒有橋接。',
+  'panel.tiltBin.topSurface.opengrid-lite': 'OpenGrid Lite',
+  'panel.tiltBin.topSurface.opengrid-lite.description':
+    '以整格 28 mm 排列的原生 4 mm OpenGrid Lite 板，Grid Box、Lite Snap 等 Desk 配件可放在上面。格孔是水平孔，孔頂需要橋接，最長約 18 mm；這個頂面不是零橋接。',
+  'panel.tiltBin.liteTopValue':
+    '{cells} 格 Lite 格孔靠背側排列；前方 {frontStrip} mm 為實心條',
+  'panel.tiltBin.direction.down': '向下',
+  'panel.tiltBin.direction.down.description':
+    '鎖孔向下鎖定，與層架、收納格相同。背板以下緣立著列印；外殼從右側滑入。',
+  'panel.tiltBin.direction.left': '向左',
+  'panel.tiltBin.direction.left.description':
+    '鎖孔向左鎖定，往上拉頂面配件時背板不會脫出。背板以左緣立著列印；外殼為鏡像版，從左側滑入。',
+  'panel.tiltBin.direction.right': '向右',
+  'panel.tiltBin.direction.right.description':
+    '鎖孔向右鎖定，往上拉頂面配件時背板不會脫出。背板以右緣立著列印；外殼從右側滑入。',
+  'panel.tiltBin.direction.up': '向上',
+  'panel.tiltBin.direction.up.description':
+    '鎖孔向上鎖定。背板以上緣立著列印；外殼從右側滑入。',
+  'panel.tiltBin.directionPreview': '從正面看背板，箭頭為鎖孔鎖定方向',
+  'panel.tiltBin.keepOut': '傾斜時的擺動淨空',
+  'panel.tiltBin.keepOutValue':
+    '向外殼下方落下 {drop} mm，向外殼前方伸出 {reach} mm',
+  'panel.tiltBin.keepOutNote':
+    '請讓外殼下方與前方保留這個空間。牆面擺放仍以收合時的範圍計算。',
+  'panel.tiltBin.keepOutInvalid': '目前輸入尚無法計算擺動範圍',
+  'panel.tiltBin.firstPrintTitle': '請先印一個測試件。',
+  'panel.tiltBin.firstPrintBody':
+    '鳩尾滑軌配合、卡扣、越過齒與傾斜止擋都還沒有實印驗證。請先以 0.3 mm 間隙印一個 2 × 2 × 60 mm 的組合，確認滑動、傾斜與止擋後，再印較大的尺寸。',
   'panel.opening.direction.front': '前方',
   'panel.opening.direction.back': '後方',
   'panel.opening.direction.left': '左方',

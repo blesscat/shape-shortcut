@@ -1570,6 +1570,9 @@ export function createPlaygroundStore(): PlaygroundStore {
         return false
       }
       const definition = getModelDefinition(instance.modelId)
+      // A preview-only part (a multi-part assembly) has no export file name;
+      // its definition names the hint the panel shows instead.
+      if (definition?.exportBlockedHintKey?.(instance.parameters)) return false
       const index = instances.findIndex((entry) => entry.id === instanceId) + 1
       const baseName =
         format === 'step'

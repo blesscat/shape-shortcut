@@ -145,6 +145,14 @@ export const messages = {
     'Hangs straight onto the wall via its back sockets: hole count, spacing, hole shape and tilt are yours to set.',
   'models.model.opengrid-openconnect-organizer.alt':
     'OpenGrid OpenConnect forward-tilted wall organizer preview',
+  'models.model.opengrid-openconnect-tilt-bin.name':
+    'OpenGrid OpenConnect Tilt Bin',
+  'models.model.opengrid-openconnect-tilt-bin.selection':
+    'OpenConnect Tilt Bin',
+  'models.model.opengrid-openconnect-tilt-bin.description':
+    'A wall bin that slides out and tilts toward you: a backplate locked to the wall, a dovetailed housing with an optional OpenGrid Lite top, and a pull-out bin.',
+  'models.model.opengrid-openconnect-tilt-bin.alt':
+    'OpenGrid OpenConnect slide-and-tilt wall bin preview',
   'models.model.opengrid-label-slot-test.name': 'OpenGrid Label Slot Test',
   'models.model.opengrid-label-slot-test.selection': 'Label Slot Test',
   'models.model.opengrid-label-slot-test.description':

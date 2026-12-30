@@ -138,6 +138,31 @@ const OPENGRID_ATTRIBUTION_BY_MODEL_ID = {
     ],
     modificationKey: 'cad.attribution.openConnectOrganizer.modified',
   },
+  'opengrid-openconnect-tilt-bin': {
+    summaryKey: 'cad.attribution.openConnectShelf.summary',
+    creditsKey: 'cad.attribution.openConnectShelf.credits',
+    authors: [
+      DAVID_D_AUTHOR,
+      {
+        label: 'mitufy',
+        roleKey: 'cad.attribution.author.openConnectRole',
+        url: OPENCONNECT_AUTHOR_PROFILE_URL,
+      },
+      {
+        label: 'OpenConnect project',
+        roleKey: 'cad.attribution.author.openConnectProjectRole',
+        url: OPENCONNECT_PROJECT_URL,
+      },
+    ],
+    licenses: [
+      ...STANDARD_OPENGRID_LICENSES,
+      {
+        labelKey: 'cad.attribution.openConnectSocketLicense',
+        url: OPENCONNECT_LICENSE_URL,
+      },
+    ],
+    modificationKey: 'cad.attribution.openConnectTiltBin.modified',
+  },
   'opengrid-openconnect-tissue-box': {
     summaryKey: 'cad.attribution.openConnectShelf.summary',
     creditsKey: 'cad.attribution.openConnectShelf.credits',
@@ -169,6 +194,7 @@ const OPENGRID_ATTRIBUTION_BY_MODEL_ID = {
     | 'opengrid-snap'
     | 'opengrid-openconnect-shelf'
     | 'opengrid-openconnect-organizer'
+    | 'opengrid-openconnect-tilt-bin'
     | 'opengrid-openconnect-tissue-box',
     OpenGridAttribution
   >
@@ -182,7 +208,8 @@ export function getOpenGridAttribution(
     modelId !== 'opengrid-snap' &&
     modelId !== 'opengrid-openconnect-shelf' &&
     modelId !== 'opengrid-openconnect-tissue-box' &&
-    modelId !== 'opengrid-openconnect-organizer'
+    modelId !== 'opengrid-openconnect-organizer' &&
+    modelId !== 'opengrid-openconnect-tilt-bin'
   ) {
     return null
   }

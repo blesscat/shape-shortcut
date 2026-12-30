@@ -41,6 +41,29 @@ function rotationXMatrix(degrees: number): WallDisplayMatrix {
   return [1, 0, 0, 0, cosine, -sine, 0, sine, cosine]
 }
 
+// Right-handed rotation about +Y: (x, z) → (x cos θ + z sin θ, −x sin θ + z cos θ).
+function rotationYMatrix(degrees: number): WallDisplayMatrix {
+  const radians = (degrees * Math.PI) / 180
+  const cosine = Math.cos(radians)
+  const sine = Math.sin(radians)
+  return [cosine, 0, sine, 0, 1, 0, -sine, 0, cosine]
+}
+
+/**
+ * The print-to-installed rotation: about +X, then, only when the plan
+ * declares one, about the installed wall normal. A plan without the normal
+ * rotation gets exactly the +X matrix it always had.
+ */
+function printToInstalledMatrix(
+  plan: WallDisplayPlan,
+  parameters: ModelParameterValues,
+): WallDisplayMatrix {
+  const aboutX = rotationXMatrix(plan.printToInstalledRotXDegrees(parameters))
+  const normalDegreesFor = plan.printToInstalledRotNormalDegrees
+  if (!normalDegreesFor) return aboutX
+  return multiplyMatrices(rotationYMatrix(normalDegreesFor(parameters)), aboutX)
+}
+
 function rotationZMatrix(degrees: number): WallDisplayMatrix {
   const radians = (degrees * Math.PI) / 180
   const cosine = Math.cos(radians)
@@ -110,9 +133,7 @@ export function wallDisplayRotationMatrix(
   plan: WallDisplayPlan,
   parameters: ModelParameterValues,
 ): WallDisplayMatrix {
-  const printToInstalled = rotationXMatrix(
-    plan.printToInstalledRotXDegrees(parameters),
-  )
+  const printToInstalled = printToInstalledMatrix(plan, parameters)
   const installedToReady = axisAngleMatrix(
     plan.wallReadyRotation.axis,
     plan.wallReadyRotation.degrees,

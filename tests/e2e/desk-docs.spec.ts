@@ -134,10 +134,10 @@ for (const locale of locales) {
       page.locator(
         '[data-testid="docs-wall-system"] img[src$=".webp"]:not([src$="-dark.webp"])',
       ),
-    ).toHaveCount(6)
+    ).toHaveCount(7)
     await expect(
       page.locator('[data-testid="docs-wall-system"] img[src$="-dark.webp"]'),
-    ).toHaveCount(6)
+    ).toHaveCount(7)
     const diagramLabelPatterns = [
       ['direct-placement', /Board/],
       ['snap-fixing', /Board/],

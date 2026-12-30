@@ -39,6 +39,7 @@
     'opengrid-organizer-box': 'panel.organizerBox.description',
     'opengrid-openconnect-organizer': 'panel.openConnectOrganizer.description',
     'opengrid-openconnect-shelf': 'panel.openConnectShelf.description',
+    'opengrid-openconnect-tilt-bin': 'panel.tiltBin.description',
     'opengrid-openconnect-tissue-box': 'panel.tissueBox.help',
     'opengrid-open-shelf': 'panel.openShelf.description',
   }
@@ -49,6 +50,16 @@
   )
 
   let definition = $derived(getModelDefinition(instance.modelId))
+  // A preview-only part (a multi-part assembly) cannot be exported; the
+  // definition names the hint that says which part to pick instead.
+  let exportBlockedHintKey = $derived(
+    definition?.exportBlockedHintKey?.(instance.parameters) ?? null,
+  )
+  let exportDisabled = $derived(
+    instance.meshState !== 'ready' ||
+      instance.exportWorking ||
+      exportBlockedHintKey !== null,
+  )
 
   // Data-derived equivalent of the workspace's `hasParameterControlsFor`:
   // typed-parameter components advertise an adjustable presentation, every
@@ -217,7 +228,7 @@
       <button
         class="rounded-lg border border-border-card bg-panel px-[0.8rem] py-[0.6rem] text-base text-ink hover:bg-page disabled:cursor-not-allowed disabled:opacity-50"
         data-testid="playground-export-step"
-        disabled={instance.meshState !== 'ready' || instance.exportWorking}
+        disabled={exportDisabled}
         onclick={() => store.exportInstance(instance.id, 'step')}
       >
         {translate(locale, 'playground.export.step')}
@@ -226,11 +237,19 @@
     <button
       class="rounded-lg border border-border-card bg-panel px-[0.8rem] py-[0.6rem] text-base text-ink hover:bg-page disabled:cursor-not-allowed disabled:opacity-50"
       data-testid="playground-export-stl"
-      disabled={instance.meshState !== 'ready' || instance.exportWorking}
+      disabled={exportDisabled}
       onclick={() => store.exportInstance(instance.id, 'stl')}
     >
       {translate(locale, 'playground.export.stl')}
     </button>
+    {#if exportBlockedHintKey}
+      <span
+        class="text-sm text-muted-foreground"
+        data-testid="playground-export-hint"
+      >
+        {translate(locale, exportBlockedHintKey)}
+      </span>
+    {/if}
     {#if instance.exportWorking}
       <span class="text-sm text-muted-foreground" aria-live="polite">
         {translate(locale, 'playground.export.working')}

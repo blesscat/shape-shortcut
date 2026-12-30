@@ -1,0 +1,105 @@
+---
+import { translate, type Locale } from '../../i18n'
+import {
+  TILT_BIN_KEEP_OUT_ASSUMPTIONS,
+  tiltBinKeepOutRows,
+} from '../../features/docs/tilt-bin-guide'
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+const t = (key: string, values?: Record<string, string | number>) =>
+  translate(locale, key, values)
+const orientationKeys = [
+  'docs.tiltBin.orientation.down',
+  'docs.tiltBin.orientation.left',
+  'docs.tiltBin.orientation.right',
+  'docs.tiltBin.orientation.up',
+  'docs.tiltBin.orientation.housing',
+  'docs.tiltBin.orientation.bin',
+]
+const checklistKeys = [
+  'docs.tiltBin.checklist.dovetail',
+  'docs.tiltBin.checklist.pins',
+  'docs.tiltBin.checklist.backplate',
+  'docs.tiltBin.checklist.housing',
+  'docs.tiltBin.checklist.bin',
+  'docs.tiltBin.checklist.record',
+]
+const keepOutRows = tiltBinKeepOutRows()
+---
+
+<section
+  class="grid gap-4"
+  aria-labelledby="docs-tilt-bin-title"
+  data-testid="docs-tilt-bin-guide"
+>
+  <h3 class="m-0 text-2xl font-semibold leading-tight" id="docs-tilt-bin-title">
+    {t('docs.tiltBin.title')}
+  </h3>
+  <p class="m-0 max-w-3xl leading-normal">{t('docs.tiltBin.intro')}</p>
+
+  <h4 class="m-0 text-lg font-semibold">
+    {t('docs.tiltBin.orientation.heading')}
+  </h4>
+  <ul
+    class="m-0 grid gap-2 pl-5 leading-normal"
+    data-testid="docs-tilt-bin-orientation"
+  >
+    {orientationKeys.map((key) => <li>{t(key)}</li>)}
+  </ul>
+
+  <h4 class="m-0 text-lg font-semibold">{t('docs.tiltBin.keepOut.heading')}</h4>
+  <p class="m-0 max-w-3xl leading-normal">
+    {t('docs.tiltBin.keepOut.body', TILT_BIN_KEEP_OUT_ASSUMPTIONS)}
+  </p>
+  <table
+    class="w-full max-w-xl border-collapse text-left text-sm"
+    data-testid="docs-tilt-bin-keep-out"
+  >
+    <thead>
+      <tr class="border-b border-border">
+        <th scope="col" class="pb-2 pr-2">{t('docs.tiltBin.keepOut.depth')}</th>
+        <th scope="col" class="pb-2 pr-2">{t('docs.tiltBin.keepOut.drop')}</th>
+        <th scope="col" class="pb-2 pr-2">
+          {t('docs.tiltBin.keepOut.reachFlat')}
+        </th>
+        <th scope="col" class="pb-2">{t('docs.tiltBin.keepOut.reachLite')}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        keepOutRows.map((row) => (
+          <tr class="border-b border-border font-mono tabular-nums last:border-0">
+            <th scope="row" class="py-2 pr-2 font-semibold">
+              {row.depth}
+            </th>
+            <td class="py-2 pr-2">{row.drop}</td>
+            <td class="py-2 pr-2">{row.reachFlat}</td>
+            <td class="py-2">{row.reachLite}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <p class="m-0 max-w-3xl text-sm leading-normal text-muted-foreground">
+    {t('docs.tiltBin.keepOut.note')}
+  </p>
+
+  <h4 class="m-0 text-lg font-semibold">{t('docs.tiltBin.lite.heading')}</h4>
+  <p class="m-0 max-w-3xl leading-normal">{t('docs.tiltBin.lite.body')}</p>
+
+  <h4 class="m-0 text-lg font-semibold">
+    {t('docs.tiltBin.checklist.heading')}
+  </h4>
+  <p class="m-0 max-w-3xl leading-normal">
+    {t('docs.tiltBin.checklist.intro')}
+  </p>
+  <ol
+    class="m-0 grid gap-2 pl-5 leading-normal"
+    data-testid="docs-tilt-bin-checklist"
+  >
+    {checklistKeys.map((key) => <li>{t(key)}</li>)}
+  </ol>
+</section>

@@ -1,4 +1,15 @@
-## ADDED Requirements
+# OpenGrid OpenConnect Tilt Bin Specification
+
+## Purpose
+
+Provide a Wall-only OpenGrid component `opengrid-openconnect-tilt-bin`: a
+backplate that locks to the wall board with OpenConnect slots in one of four
+directions, a housing that slides onto the backplate's dovetail rails, and a
+bin that slides out on pins and tilts toward the user to a stop, with an
+optional OpenGrid Lite top for Desk items. Each part prints without supports
+apart from named bridge exceptions; the assembly is a preview only.
+
+## Requirements
 
 ### Requirement: Stable wall-only tilt-bin component identity
 
