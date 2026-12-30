@@ -11,11 +11,14 @@ import {
   type Solid,
 } from 'replicad'
 import {
+  openGridOpenConnectHolderBottomTaperFor,
+  openGridOpenConnectHolderEllipseMajorAlongX,
   openGridOpenConnectHolderFrontOpeningFor,
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderSlotOriginsFor,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   validateOpenGridOpenConnectHolderParameters,
+  type OpenGridOpenConnectHolderBottomTaper,
   type OpenGridOpenConnectHolderFrontOpening,
   type OpenGridOpenConnectHolderLayout,
   type OpenGridOpenConnectHolderParameters,
@@ -34,6 +37,11 @@ import {
   openConnectWallBodyYieldAtSafeBoundary,
   type OpenConnectWallBodyBuildContext,
 } from '../shared/openconnect-wall-body'
+import {
+  holderBodyTaperWedgesFor,
+  makeHolderBodyTaperWedge,
+  makeHolderTaperedCompartmentCutter,
+} from './taper'
 
 export type OpenGridOpenConnectHolderBuildContext =
   OpenConnectWallBodyBuildContext & {
@@ -90,26 +98,103 @@ function isFrontVerticalBodyEdge(
   return isVertical && spansBody && isAtSide && isAtFront
 }
 
-// Flat body with only the two front vertical corners rounded.
-function makeHolderBody(
+// The slanted front edge of a `body` taper: from the inset underside corner
+// up to the untapered rim corner on one side.
+function isSlantedFrontBodyEdge(
+  edge: Edge,
   layout: OpenGridOpenConnectHolderLayout,
-  frontCornerRadius: number,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+): boolean {
+  if (edge.geomType !== 'LINE') return false
+  const start = edgePointTuple(edge.startPoint)
+  const end = edgePointTuple(edge.endPoint)
+  const [lower, upper] = start[2] <= end[2] ? [start, end] : [end, start]
+  const spansBody =
+    coordinatesMatch(lower[2], 0) &&
+    coordinatesMatch(upper[2], layout.bodyThickness)
+  const halfWidth = layout.bodyWidth / 2
+  const upperAtCorner =
+    coordinatesMatch(Math.abs(upper[0]), halfWidth) &&
+    coordinatesMatch(upper[1], -layout.bodyDepth)
+  const lowerAtCorner =
+    coordinatesMatch(Math.abs(lower[0]), halfWidth - taper.bodyInset.x) &&
+    coordinatesMatch(lower[1], -layout.bodyDepth + taper.bodyInset.y)
+  const sameSide = Math.sign(lower[0]) === Math.sign(upper[0])
+  return spansBody && upperAtCorner && lowerAtCorner && sameSide
+}
+
+function filletOwnedBody(
+  body: Shape3D,
+  radius: number,
+  isFrontEdge: (edge: Edge) => boolean,
 ): Shape3D {
-  const body = makeBox(
-    [-layout.bodyWidth / 2, -layout.bodyDepth, 0],
-    [layout.bodyWidth / 2, 0, layout.bodyThickness],
-  )
-  if (frontCornerRadius <= 0) return body
+  if (radius <= 0) return body
   try {
-    const rounded = body.fillet((edge) =>
-      isFrontVerticalBodyEdge(edge, layout) ? frontCornerRadius : null,
-    )
+    const rounded = body.fillet((edge) => (isFrontEdge(edge) ? radius : null))
     if (rounded !== body) deleteShape(body)
     return rounded
   } catch (error) {
     deleteShape(body)
     throw error
   }
+}
+
+function makeFlatBodyBox(layout: OpenGridOpenConnectHolderLayout): Shape3D {
+  return makeBox(
+    [-layout.bodyWidth / 2, -layout.bodyDepth, 0],
+    [layout.bodyWidth / 2, 0, layout.bodyThickness],
+  )
+}
+
+// Flat body with only the two front vertical corners rounded.
+function makeHolderBody(
+  layout: OpenGridOpenConnectHolderLayout,
+  frontCornerRadius: number,
+): Shape3D {
+  return filletOwnedBody(makeFlatBodyBox(layout), frontCornerRadius, (edge) =>
+    isFrontVerticalBodyEdge(edge, layout),
+  )
+}
+
+/**
+ * The `body` taper: the flat box is cut to the slanted left, right and front
+ * planes one wedge at a time, then the slanted front edges are rounded.
+ * Rounding after the cut keeps a constant radius along each edge.
+ */
+async function makeTaperedHolderBody(
+  layout: OpenGridOpenConnectHolderLayout,
+  frontCornerRadius: number,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+  context: OpenGridOpenConnectHolderBuildContext,
+): Promise<Shape3D> {
+  const tapered = await openConnectWallBodyCutInBatches(
+    makeFlatBodyBox(layout),
+    holderBodyTaperWedgesFor(layout, taper),
+    1,
+    (batch) => batch.map(makeHolderBodyTaperWedge),
+    context,
+  )
+  return filletOwnedBody(tapered, frontCornerRadius, (edge) =>
+    isSlantedFrontBodyEdge(edge, layout, taper),
+  )
+}
+
+// The flat body, narrowed first when a `body` taper is on.
+async function makeBodyFor(
+  layout: OpenGridOpenConnectHolderLayout,
+  parameters: OpenGridOpenConnectHolderParameters,
+  taper: OpenGridOpenConnectHolderBottomTaper | null,
+  context: OpenGridOpenConnectHolderBuildContext,
+): Promise<Shape3D> {
+  if (taper?.mode !== 'body') {
+    return makeHolderBody(layout, parameters.frontCornerRadius)
+  }
+  return makeTaperedHolderBody(
+    layout,
+    parameters.frontCornerRadius,
+    taper,
+    context,
+  )
 }
 
 type CutterSpan = { startZ: number; height: number }
@@ -131,7 +216,9 @@ function ellipseMajorAxisFor(
   width: number,
   depth: number,
 ): [number, number, number] {
-  if (width >= depth) return [1, 0, 0]
+  if (openGridOpenConnectHolderEllipseMajorAlongX({ x: width, y: depth })) {
+    return [1, 0, 0]
+  }
   return [0, 1, 0]
 }
 
@@ -169,8 +256,15 @@ function ellipseCutter(
 function compartmentCutterFor(
   parameters: OpenGridOpenConnectHolderParameters,
   center: OpenGridOpenConnectHolderPoint2D,
+  taper: OpenGridOpenConnectHolderBottomTaper | null,
 ): Shape3D {
   const span = cutterSpanFor(parameters)
+  if (taper) {
+    return makeHolderTaperedCompartmentCutter(parameters, taper, center, {
+      startZ: span.startZ,
+      endZ: span.startZ + span.height,
+    })
+  }
   if (parameters.compartmentShape === 'circle') {
     return makeCylinder(parameters.compartmentDiameter / 2, span.height, [
       center[0],
@@ -194,13 +288,23 @@ function compartmentCutterFor(
   )
 }
 
+type CompartmentCutterFactory = (
+  parameters: OpenGridOpenConnectHolderParameters,
+  center: OpenGridOpenConnectHolderPoint2D,
+) => Shape3D
+
+// The taper is derived once per batch rather than once per compartment.
+function compartmentCutterFactoryFor(
+  parameters: OpenGridOpenConnectHolderParameters,
+): CompartmentCutterFactory {
+  const taper = openGridOpenConnectHolderBottomTaperFor(parameters)
+  return (value, center) => compartmentCutterFor(value, center, taper)
+}
+
 export function createOpenGridOpenConnectHolderOwnedCompartmentCutters(
   parameters: OpenGridOpenConnectHolderParameters,
   centers: readonly OpenGridOpenConnectHolderPoint2D[],
-  factory: (
-    parameters: OpenGridOpenConnectHolderParameters,
-    center: OpenGridOpenConnectHolderPoint2D,
-  ) => Shape3D = compartmentCutterFor,
+  factory: CompartmentCutterFactory = compartmentCutterFactoryFor(parameters),
 ): Shape3D[] {
   const cutters: Shape3D[] = []
   try {
@@ -279,9 +383,11 @@ export async function buildOpenGridOpenConnectHolder(
     })
   }
 
-  let current: Shape3D | null = makeHolderBody(
+  let current: Shape3D | null = await makeBodyFor(
     layout,
-    normalized.frontCornerRadius,
+    normalized,
+    openGridOpenConnectHolderBottomTaperFor(normalized),
+    context,
   )
   try {
     current = await openConnectWallBodyCutInBatches(

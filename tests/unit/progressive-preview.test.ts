@@ -441,6 +441,44 @@ describe('additional component shapes', () => {
     expect(opened!.bounds).toEqual(closed.bounds)
   })
 
+  it('steps a tapered holder compartment down toward its bottom size', () => {
+    const base = { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
+    const p = { ...base, bottomTaperEnabled: true }
+    const [[x, y]] = openGridOpenConnectHolderLayoutFor(p).compartmentCenters
+    const mesh = createSimplifiedMesh('opengrid-openconnect-holder', p)!
+    expect(Math.max(...verticalHits(mesh, x, y))).toBeCloseTo(p.bottomThickness)
+    // 17 mm off-centre lies inside the 40 mm top but outside the lowest
+    // step, which ends a third of the way up the compartment.
+    const lowestStepTop = p.bottomThickness + p.compartmentHeight / 3
+    expect(Math.max(...verticalHits(mesh, x + 17, y))).toBeCloseTo(
+      lowestStepTop,
+    )
+    const untapered = createSimplifiedMesh('opengrid-openconnect-holder', base)!
+    expect(Math.max(...verticalHits(untapered, x + 17, y))).toBeCloseTo(
+      p.bottomThickness,
+    )
+  })
+
+  it('narrows only the outer body of a body-tapered holder preview', () => {
+    const base = {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      bottomTaperEnabled: true,
+    }
+    const l = openGridOpenConnectHolderLayoutFor(base)
+    const nearSide = [l.bodyWidth / 2 - 0.5, -l.bodyDepth / 2] as const
+    const cavity = createSimplifiedMesh('opengrid-openconnect-holder', base)!
+    const body = createSimplifiedMesh('opengrid-openconnect-holder', {
+      ...base,
+      bottomTaperMode: 'body',
+    })!
+    expect(Math.max(...verticalHits(cavity, ...nearSide))).toBeCloseTo(
+      l.bodyThickness,
+    )
+    expect(verticalHits(body, ...nearSide)).toEqual([])
+    // The rear plate keeps the full width.
+    expect(body.bounds.max[0] - body.bounds.min[0]).toBeCloseTo(l.bodyWidth)
+  })
+
   it('centers asymmetric divider arms and retains empty quadrants', () => {
     const d = modelDefinitions.find((d) => d.id === 'opengrid-divider')!
     const p = {

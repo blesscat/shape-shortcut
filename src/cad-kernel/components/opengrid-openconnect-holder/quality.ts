@@ -14,12 +14,15 @@ import type {
 } from 'replicad-opencascadejs'
 import {
   boundsForOpenGridOpenConnectHolder,
+  openGridOpenConnectHolderBottomTaperFor,
   openGridOpenConnectHolderFrontOpeningFor,
   openGridOpenConnectHolderLayoutFor,
   openGridOpenConnectHolderSlotOriginsFor,
   openGridOpenConnectHolderSlotSkinFor,
+  openGridOpenConnectHolderTaperInsetAt,
   OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
   type ModelBounds,
+  type OpenGridOpenConnectHolderBottomTaper,
   type OpenGridOpenConnectHolderFrontOpening,
   type OpenGridOpenConnectHolderLayout,
   type OpenGridOpenConnectHolderParameters,
@@ -30,6 +33,7 @@ import { deleteShape } from '../../lifetime/dispose'
 import { countSolids, isBRepValid } from '../../shape-query/solids'
 import { placeOpenGridOpenConnectShelfLockedSlot } from '../opengrid-openconnect-shelf/slot'
 import { openConnectWallBodyOrientForPrint } from '../shared/openconnect-wall-body'
+import { makeHolderRectangleStack } from './taper'
 
 type MeshLike = { bounds: { min: number[]; max: number[] } }
 
@@ -48,6 +52,18 @@ type HolderGateGeometry = {
   layout: OpenGridOpenConnectHolderLayout
   /** The front-opening cut, or null when the opening is disabled. */
   opening: OpenGridOpenConnectHolderFrontOpening | null
+  /** The bottom taper, or null when it is disabled. */
+  taper: OpenGridOpenConnectHolderBottomTaper | null
+}
+
+/** Probe results for an enabled bottom taper, in the print frame. */
+export type OpenGridOpenConnectHolderBottomTaperChecks = {
+  /** Every compartment is open just inside its bottom size above the floor. */
+  floorOpen: boolean
+  /** Material fills the ring between the bottom and top sizes there. */
+  floorRing: boolean
+  /** In `body` mode, nothing lies just outside the bottom outer outline. */
+  bodyOutline: boolean | null
 }
 
 /** Probe results for an enabled front opening, in the print frame. */
@@ -82,6 +98,8 @@ export type OpenGridOpenConnectHolderQualityReport = {
   printUndersideAtZero: boolean
   /** Front-opening probe results, or null when the opening is disabled. */
   frontOpening: OpenGridOpenConnectHolderFrontOpeningChecks | null
+  /** Bottom-taper probe results, or null when the taper is disabled. */
+  bottomTaper: OpenGridOpenConnectHolderBottomTaperChecks | null
   /**
    * Measured outward normal of the plate's wall-facing face in the print
    * frame, or null when no such face is found. Compartments stand along +Z
@@ -125,14 +143,83 @@ const WALL_FACE_MIN_NORMAL_Y =
 // The wall face leans back in print, so its normal never points upward.
 const WALL_FACE_MAX_NORMAL_Z = 0.01
 
+// A plane side's normal may lean from horizontal by at most this much.
+const SIDE_FACE_NORMAL_TOLERANCE = 0.01
+// Taper probes sit this far from the surface they test, so a curved section
+// never grazes them, and are judged on their share of the expected volume.
+const TAPER_PROBE_CLEARANCE = 0.02
+const TAPER_PROBE_HALF_WIDTH = 0.05
+const TAPER_PROBE_DEPTH = 0.1
+const TAPER_PROBE_FLOOR_GAP = 0.05
+const TAPER_PROBE_MAX_HEIGHT = 0.2
+// Probes are axis-aligned boxes: each is kept short enough that the tapered
+// face it tests moves at most this far over its height, and is placed on the
+// tested side of the face at every height.
+const TAPER_PROBE_MAX_FACE_SHIFT = 0.05
+const TAPER_PROBE_RELATIVE_TOLERANCE = 0.01
+// The share of a curved section's width at the inner probe's end it may use.
+const TAPER_PROBE_CURVED_WIDTH_SHARE = 0.5
+const BODY_OUTLINE_PROBE_Z: [number, number] = [0.02, 0.07]
+const BODY_OUTLINE_PROBE_HALF_WIDTH = 0.2
+
+type SideFaceExpectation = {
+  surfaceType: string
+  count: number
+  /**
+   * The signed normal Z a planar side must have, for sides facing along X
+   * and along Y, or null when the surface type alone identifies the side. A
+   * tapered compartment side faces into the compartment and up, so it is
+   * `+sin θ` of its own axis; a `body` taper's outer faces face down and
+   * never match.
+   */
+  normalZ: { x: number; y: number } | null
+}
+
 const SIDE_FACE_EXPECTATIONS = {
-  rectangle: { surfaceType: 'PLANE', count: 4 },
-  circle: { surfaceType: 'CYLINDRE', count: 1 },
-  ellipse: { surfaceType: 'EXTRUSION_SURFACE', count: 1 },
+  rectangle: { surfaceType: 'PLANE', count: 4, normalZ: { x: 0, y: 0 } },
+  circle: { surfaceType: 'CYLINDRE', count: 1, normalZ: null },
+  ellipse: { surfaceType: 'EXTRUSION_SURFACE', count: 1, normalZ: null },
 } as const satisfies Record<
   OpenGridOpenConnectHolderParameters['compartmentShape'],
-  { surfaceType: string; count: number }
+  SideFaceExpectation
 >
+
+// A tapered rectangle keeps four planes tilted by its X and Y angles, a
+// circle becomes one cone and an ellipse the four faces of its quarter-arc
+// ruled loft.
+function sideFaceExpectationFor({
+  parameters,
+  taper,
+}: Pick<HolderGateGeometry, 'parameters' | 'taper'>): SideFaceExpectation {
+  if (!taper) return SIDE_FACE_EXPECTATIONS[parameters.compartmentShape]
+  if (parameters.compartmentShape === 'circle') {
+    return { surfaceType: 'CONE', count: 1, normalZ: null }
+  }
+  if (parameters.compartmentShape === 'ellipse') {
+    return { surfaceType: 'BSPLINE_SURFACE', count: 4, normalZ: null }
+  }
+  const sine = (slope: number) => slope / Math.hypot(1, slope)
+  return {
+    surfaceType: 'PLANE',
+    count: 4,
+    normalZ: { x: sine(taper.slope.x), y: sine(taper.slope.y) },
+  }
+}
+
+function sideNormalMatches(
+  record: FaceRecord,
+  expectation: SideFaceExpectation,
+): boolean {
+  const accepted = expectation.normalZ
+  if (!accepted || !record.normal) return true
+  const [normalX, normalY, normalZ] = record.normal
+  const facesAlongX = Math.abs(normalX) >= Math.abs(normalY)
+  const expected = facesAlongX ? accepted.x : accepted.y
+  // A tapered side faces up; the sign alone excludes downward outer faces
+  // even when a shallow taper puts both inside the tolerance.
+  if (expected > 0 && normalZ <= 0) return false
+  return Math.abs(normalZ - expected) <= SIDE_FACE_NORMAL_TOLERANCE
+}
 
 function assertGenerationCurrent(
   context: OpenGridOpenConnectHolderQualityContext,
@@ -158,16 +245,26 @@ function closeEnough(
   return Math.abs(first - second) <= tolerance
 }
 
+// Exact bounds: the loose box of a B-spline or slanted fillet face can sit
+// half a millimetre outside the shape, which would fail the bounds and
+// underside checks of a tapered holder.
 function boundsOf(shape: Shape3D): ModelBounds {
-  const boundingBox = shape.boundingBox
+  const oc = getOC()
+  const box = new oc.Bnd_Box_1()
+  let min: ReturnType<typeof box.CornerMin> | null = null
+  let max: ReturnType<typeof box.CornerMax> | null = null
   try {
-    const [min, max] = boundingBox.bounds as [
-      OpenGridOpenConnectHolderPoint3D,
-      OpenGridOpenConnectHolderPoint3D,
-    ]
-    return { min: [...min], max: [...max] }
+    oc.BRepBndLib.AddOptimal(shape.wrapped, box, false, false)
+    min = box.CornerMin()
+    max = box.CornerMax()
+    return {
+      min: [min.X(), min.Y(), min.Z()],
+      max: [max.X(), max.Y(), max.Z()],
+    }
   } finally {
-    boundingBox.delete()
+    min?.delete()
+    max?.delete()
+    box.delete()
   }
 }
 
@@ -381,9 +478,9 @@ function isCompartmentSide(
   center: OpenGridOpenConnectHolderPoint2D,
 ): boolean {
   const { parameters, layout } = geometry
-  const expectation = SIDE_FACE_EXPECTATIONS[parameters.compartmentShape]
+  const expectation = sideFaceExpectationFor(geometry)
   if (record.surfaceType !== expectation.surfaceType) return false
-  if (record.normal && Math.abs(record.normal[2]) > 0.01) return false
+  if (!sideNormalMatches(record, expectation)) return false
   const spansHeight =
     record.max[2] - record.min[2] >=
       parameters.compartmentHeight - GEOMETRY_TOLERANCE &&
@@ -451,6 +548,25 @@ function floorProbeFor(
 }
 
 /**
+ * Half the compartment width at the opening's lowest point. A taper makes
+ * the compartment narrowest there, so a cut that spans it there leaves no
+ * full-height front face.
+ */
+function compartmentHalfXAtOpeningBottomFor(
+  { layout, taper }: HolderGateGeometry,
+  opening: OpenGridOpenConnectHolderFrontOpening,
+): number {
+  const halfX = layout.compartmentEnvelope.x / 2
+  if (!taper) return halfX
+  const inset = openGridOpenConnectHolderTaperInsetAt(
+    taper,
+    layout.bodyThickness,
+    opening.min[2],
+  )
+  return halfX - inset.x
+}
+
+/**
  * Full-height side faces a compartment keeps. A front-row rectangle whose
  * whole X extent lies inside the front opening loses its front face above
  * the bottom margin; a curved side stays one face, held together by the band
@@ -461,13 +577,12 @@ function expectedSideCountFor(
   geometry: HolderGateGeometry,
 ): number {
   const { parameters, layout, opening } = geometry
-  const phaseOneCount =
-    SIDE_FACE_EXPECTATIONS[parameters.compartmentShape].count
+  const phaseOneCount = sideFaceExpectationFor(geometry).count
   if (!opening || parameters.compartmentShape !== 'rectangle') {
     return phaseOneCount
   }
   if (!isFrontRowCenter(center, geometry)) return phaseOneCount
-  const halfX = layout.compartmentEnvelope.x / 2
+  const halfX = compartmentHalfXAtOpeningBottomFor(geometry, opening)
   const coversCompartment =
     opening.min[0] <= center[0] - halfX + FRONT_OPENING_COVER_TOLERANCE &&
     opening.max[0] >= center[0] + halfX - FRONT_OPENING_COVER_TOLERANCE
@@ -545,6 +660,236 @@ async function inspectCompartments(
   }
 }
 
+type TaperAxis = 'x' | 'y'
+
+// The taper is probed along its more strongly tapered axis, which an enabled
+// taper insets by at least the minimum.
+function taperProbeAxisFor(
+  taper: OpenGridOpenConnectHolderBottomTaper,
+): TaperAxis {
+  return taper.inset.x >= taper.inset.y ? 'x' : 'y'
+}
+
+// An axis-aligned probe spanning `along` on the probed axis and `across`
+// either side of `center` on the other axis.
+function axisProbe(
+  axis: TaperAxis,
+  center: number,
+  across: number,
+  along: [number, number],
+  z: [number, number],
+): Shape3D {
+  if (axis === 'x') {
+    return makeBox(
+      [along[0], center - across, z[0]],
+      [along[1], center + across, z[1]],
+    )
+  }
+  return makeBox(
+    [center - across, along[0], z[0]],
+    [center + across, along[1], z[1]],
+  )
+}
+
+function isFilledShare(probe: ProbeVolume): boolean {
+  return (
+    probe.expected > 0 &&
+    probe.actual >= probe.expected * (1 - TAPER_PROBE_RELATIVE_TOLERANCE)
+  )
+}
+
+function isEmptyShare(probe: ProbeVolume): boolean {
+  return probe.actual <= probe.expected * TAPER_PROBE_RELATIVE_TOLERANCE
+}
+
+type FloorRingProbes = {
+  inner: (center: OpenGridOpenConnectHolderPoint2D) => Shape3D
+  outer: (center: OpenGridOpenConnectHolderPoint2D) => Shape3D
+}
+
+/**
+ * How far across the probed axis the inner probe may reach and stay inside
+ * the compartment where it ends, `clearance` inside the side at height `z`.
+ * A rectangle side is straight; a circle or ellipse narrows towards the end
+ * of its axis, so the probe takes a share of the section's width there.
+ */
+function innerProbeHalfWidthFor(
+  parameters: OpenGridOpenConnectHolderParameters,
+  layout: OpenGridOpenConnectHolderLayout,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+  axis: TaperAxis,
+  z: number,
+): number {
+  if (parameters.compartmentShape === 'rectangle') {
+    return TAPER_PROBE_HALF_WIDTH
+  }
+  const other: TaperAxis = axis === 'x' ? 'y' : 'x'
+  const inset = openGridOpenConnectHolderTaperInsetAt(
+    taper,
+    layout.bodyThickness,
+    z,
+  )
+  const alongRadius = layout.compartmentEnvelope[axis] / 2 - inset[axis]
+  const acrossRadius = layout.compartmentEnvelope[other] / 2 - inset[other]
+  const end = (alongRadius - TAPER_PROBE_CLEARANCE) / alongRadius
+  const sectionHalfWidth = acrossRadius * Math.sqrt(1 - end * end)
+  return Math.min(
+    TAPER_PROBE_HALF_WIDTH,
+    sectionHalfWidth * TAPER_PROBE_CURVED_WIDTH_SHARE,
+  )
+}
+
+/**
+ * Probes just above the floor on the positive side of the probed axis. The
+ * tapered side moves outward going up, so the inner probe ends just inside
+ * it at the probe bottom and the outer one starts just outside it at the
+ * probe top. The outer probe reaches only a probe depth into the wall, so a
+ * front corner fillet cannot clip it, and a curved side narrows the inner
+ * probe to the section's width where it ends. A missing or wrong taper
+ * leaves material inside or a gap outside.
+ */
+function floorRingProbesFor(
+  { parameters, layout }: HolderGateGeometry,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+): FloorRingProbes {
+  const axis = taperProbeAxisFor(taper)
+  const topHalf = layout.compartmentEnvelope[axis] / 2
+  const edgeAt = (z: number) =>
+    topHalf -
+    openGridOpenConnectHolderTaperInsetAt(taper, layout.bodyThickness, z)[axis]
+  const lowZ = parameters.bottomThickness + TAPER_PROBE_FLOOR_GAP
+  const height = Math.min(
+    TAPER_PROBE_MAX_HEIGHT,
+    parameters.compartmentHeight / 10,
+    TAPER_PROBE_MAX_FACE_SHIFT / taper.slope[axis],
+  )
+  const z: [number, number] = [lowZ, lowZ + height]
+  const lowEdge = edgeAt(z[0])
+  const highEdge = edgeAt(z[1])
+  const clearance = TAPER_PROBE_CLEARANCE
+  const innerHalfWidth = innerProbeHalfWidthFor(
+    parameters,
+    layout,
+    taper,
+    axis,
+    z[0],
+  )
+  const along = (center: OpenGridOpenConnectHolderPoint2D) =>
+    axis === 'x' ? center[0] : center[1]
+  const across = (center: OpenGridOpenConnectHolderPoint2D) =>
+    axis === 'x' ? center[1] : center[0]
+  return {
+    inner: (center) =>
+      axisProbe(
+        axis,
+        across(center),
+        innerHalfWidth,
+        [
+          along(center) + lowEdge - clearance - TAPER_PROBE_DEPTH,
+          along(center) + lowEdge - clearance,
+        ],
+        z,
+      ),
+    outer: (center) =>
+      axisProbe(
+        axis,
+        across(center),
+        TAPER_PROBE_HALF_WIDTH,
+        [
+          along(center) + highEdge + clearance,
+          along(center) +
+            Math.min(
+              highEdge + clearance + TAPER_PROBE_DEPTH,
+              lowEdge + parameters.wallThickness - clearance,
+            ),
+        ],
+        z,
+      ),
+  }
+}
+
+/**
+ * A probe just outside the `body` taper's outer face near the underside:
+ * the left side at mid-depth, or the front face at mid-width when the depth
+ * tapers more. The face moves outward going up, so the probe ends just
+ * outside it at the probe top; it stays inside the untapered box, so an
+ * untapered outer face would fill it.
+ */
+function bodyOutlineProbeFor(
+  layout: OpenGridOpenConnectHolderLayout,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+): Shape3D {
+  const axis = taperProbeAxisFor(taper)
+  const z = BODY_OUTLINE_PROBE_Z
+  const clearance = TAPER_PROBE_CLEARANCE
+  const inset = openGridOpenConnectHolderTaperInsetAt(
+    taper,
+    layout.bodyThickness,
+    z[1],
+  )[axis]
+  const depth = Math.min(TAPER_PROBE_DEPTH, inset - 2 * clearance)
+  if (axis === 'x') {
+    const face = -layout.bodyWidth / 2 + inset
+    return axisProbe(
+      'x',
+      -layout.bodyDepth / 2,
+      BODY_OUTLINE_PROBE_HALF_WIDTH,
+      [face - clearance - depth, face - clearance],
+      z,
+    )
+  }
+  const face = -layout.bodyDepth + inset
+  return axisProbe(
+    'y',
+    0,
+    BODY_OUTLINE_PROBE_HALF_WIDTH,
+    [face - clearance - depth, face - clearance],
+    z,
+  )
+}
+
+/** Probes the tapered floor ring of every compartment and the body outline. */
+async function inspectBottomTaper(
+  shape: Shape3D,
+  geometry: HolderGateGeometry,
+  taper: OpenGridOpenConnectHolderBottomTaper,
+  failures: string[],
+  context: OpenGridOpenConnectHolderQualityContext,
+): Promise<OpenGridOpenConnectHolderBottomTaperChecks> {
+  const probes = floorRingProbesFor(geometry, taper)
+  const centers = geometry.layout.compartmentCenters
+  let floorOpen = true
+  let floorRing = true
+  for (let start = 0; start < centers.length; start += QUALITY_BATCH_SIZE) {
+    const batch = centers.slice(start, start + QUALITY_BATCH_SIZE)
+    const inner = volumeInOwnedProbes(
+      shape,
+      createOwnedShapes(batch, probes.inner),
+    )
+    if (!isEmptyShare(inner)) {
+      floorOpen = false
+      failures.push(`bottom-taper-floor-open-batch-${start}`)
+    }
+    const outer = volumeInOwnedProbes(
+      shape,
+      createOwnedShapes(batch, probes.outer),
+    )
+    if (!isFilledShare(outer)) {
+      floorRing = false
+      failures.push(`bottom-taper-floor-ring-batch-${start}`)
+    }
+    await yieldAtQualityBoundary(context)
+  }
+  if (taper.mode !== 'body') return { floorOpen, floorRing, bodyOutline: null }
+  const outline = volumeInOwnedProbes(shape, [
+    bodyOutlineProbeFor(geometry.layout, taper),
+  ])
+  const bodyOutline = isEmptyShare(outline)
+  if (!bodyOutline) failures.push('bottom-taper-body-outline')
+  await yieldAtQualityBoundary(context)
+  return { floorOpen, floorRing, bodyOutline }
+}
+
 type ProbeBox = {
   min: OpenGridOpenConnectHolderPoint3D
   max: OpenGridOpenConnectHolderPoint3D
@@ -558,14 +903,52 @@ function probeBox(
   return { min: [x[0], y[0], z[0]], max: [x[1], y[1], z[1]] }
 }
 
+function makeProbeBox(box: ProbeBox): Shape3D {
+  return makeBox(box.min, box.max)
+}
+
 function probeVolumeFor(
   shape: Shape3D,
   boxes: readonly ProbeBox[],
+  makeProbe: (box: ProbeBox) => Shape3D = makeProbeBox,
 ): ProbeVolume {
-  return volumeInOwnedProbes(
-    shape,
-    createOwnedShapes(boxes, (box) => makeBox(box.min, box.max)),
-  )
+  return volumeInOwnedProbes(shape, createOwnedShapes(boxes, makeProbe))
+}
+
+/**
+ * Front-wall probes follow the front face. A `body` taper slants it back
+ * toward the underside and narrows it, so each probe is sheared by the face
+ * inset at its bottom and top and kept on the flat part of the face between
+ * the slanted fillets at each height; otherwise the front face is vertical
+ * and a box fits.
+ */
+function frontWallProbeMakerFor({
+  parameters,
+  layout,
+  taper,
+}: HolderGateGeometry): (box: ProbeBox) => Shape3D {
+  if (taper?.mode !== 'body') return makeProbeBox
+  const insetAt = (z: number) =>
+    openGridOpenConnectHolderTaperInsetAt(taper, layout.bodyThickness, z)
+  const filletReach =
+    parameters.frontCornerRadius * Math.hypot(1, taper.slope.x)
+  // The flat part of the narrowed front face at height `z`, centred on X = 0.
+  const flatHalfWidthAt = (z: number) =>
+    layout.bodyWidth / 2 - insetAt(z).x - filletReach - TAPER_PROBE_CLEARANCE
+  return (box) =>
+    makeHolderRectangleStack(
+      [box.min[2], box.max[2]].map((z) => {
+        const flatHalfWidth = flatHalfWidthAt(z)
+        return {
+          z,
+          min: [
+            Math.max(box.min[0], -flatHalfWidth),
+            box.min[1] + insetAt(z).y,
+          ],
+          max: [Math.min(box.max[0], flatHalfWidth), box.max[1] + insetAt(z).y],
+        }
+      }),
+    )
 }
 
 /**
@@ -575,10 +958,12 @@ function probeVolumeFor(
  */
 function inspectFrontOpening(
   shape: Shape3D,
-  { parameters, layout }: HolderGateGeometry,
+  geometry: HolderGateGeometry,
   opening: OpenGridOpenConnectHolderFrontOpening,
   failures: string[],
 ): OpenGridOpenConnectHolderFrontOpeningChecks {
+  const { parameters, layout } = geometry
+  const frontWallProbe = frontWallProbeMakerFor(geometry)
   const inset = FRONT_OPENING_PROBE_INSET
   const wall = parameters.wallThickness
   const cutX: [number, number] = [
@@ -603,15 +988,29 @@ function inspectFrontOpening(
   const sideEnd = opening.max[0] + FRONT_OPENING_SIDE_PROBE_END
 
   const checks: OpenGridOpenConnectHolderFrontOpeningChecks = {
-    cut: isEmpty(probeVolumeFor(shape, [probeBox(cutX, frontWallY, openZ)])),
+    cut: isEmpty(
+      probeVolumeFor(
+        shape,
+        [probeBox(cutX, frontWallY, openZ)],
+        frontWallProbe,
+      ),
+    ),
     bottomMargin: isFilled(
-      probeVolumeFor(shape, [probeBox(cutX, frontWallY, marginZ)]),
+      probeVolumeFor(
+        shape,
+        [probeBox(cutX, frontWallY, marginZ)],
+        frontWallProbe,
+      ),
     ),
     sideMargins: isFilled(
-      probeVolumeFor(shape, [
-        probeBox([sideStart, sideEnd], frontWallY, openZ),
-        probeBox([-sideEnd, -sideStart], frontWallY, openZ),
-      ]),
+      probeVolumeFor(
+        shape,
+        [
+          probeBox([sideStart, sideEnd], frontWallY, openZ),
+          probeBox([-sideEnd, -sideStart], frontWallY, openZ),
+        ],
+        frontWallProbe,
+      ),
     ),
     rearRowsClosed: isFilled(
       probeVolumeFor(shape, [probeBox(cutX, behindFrontRowY, openZ)]),
@@ -780,6 +1179,7 @@ function invalidBRepReport(
     outerWidthIsTileMultiple: false,
     printUndersideAtZero: false,
     frontOpening: null,
+    bottomTaper: null,
     wallFaceNormal: null,
   }
 }
@@ -802,6 +1202,7 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
     parameters,
     layout,
     opening: openGridOpenConnectHolderFrontOpeningFor(parameters),
+    taper: openGridOpenConnectHolderBottomTaperFor(parameters),
   }
   const failures: string[] = []
   const expectedBounds = boundsForOpenGridOpenConnectHolder(parameters)
@@ -827,6 +1228,17 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
   )
   if (compartments.compartmentCount !== layout.compartmentCenters.length) {
     failures.push('compartment-count')
+  }
+
+  let bottomTaper: OpenGridOpenConnectHolderBottomTaperChecks | null = null
+  if (geometry.taper) {
+    bottomTaper = await inspectBottomTaper(
+      shape,
+      geometry,
+      geometry.taper,
+      failures,
+      context,
+    )
   }
 
   let frontOpening: OpenGridOpenConnectHolderFrontOpeningChecks | null = null
@@ -896,6 +1308,7 @@ export async function inspectOpenGridOpenConnectHolderShapeQuality(
     outerWidthIsTileMultiple,
     printUndersideAtZero,
     frontOpening,
+    bottomTaper,
     wallFaceNormal,
   }
 }

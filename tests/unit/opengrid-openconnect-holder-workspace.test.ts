@@ -17,6 +17,10 @@ import {
 import { initialCadState } from '../../src/features/cad/state'
 import {
   HOLDER_FRONT_OPENING_FIELD_KEYS,
+  holderBottomTaperEnabledForRawParameters,
+  holderBottomTaperFieldKeysForRawParameters,
+  holderBottomTaperModeForRawParameters,
+  holderBottomTaperSeedForRawParameters,
   holderFieldFor,
   holderFrontOpeningEnabledForRawParameters,
   holderLayoutForRawParameters,
@@ -42,6 +46,14 @@ function holder(
 ): OpenGridOpenConnectHolderParameters {
   return { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS, ...overrides }
 }
+
+const TAPER_KEYS = [
+  'bottomTaperEnabled',
+  'bottomTaperMode',
+  'bottomWidth',
+  'bottomDepth',
+  'bottomDiameter',
+] as const
 
 function parseHolder(raw: Record<string, string>) {
   return parseRawParameters(raw, 'opengrid-openconnect-holder')
@@ -83,6 +95,11 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
       frontOpeningEnabled: 'false',
       frontOpeningWidth: '20',
       frontOpeningBottomMargin: '10',
+      bottomTaperEnabled: 'false',
+      bottomTaperMode: 'cavity',
+      bottomWidth: '32',
+      bottomDepth: '20',
+      bottomDiameter: '24',
     })
     expect(parseHolder(raw)).toEqual({ valid: true, value })
     expect(
@@ -198,6 +215,112 @@ describe('OpenGrid OpenConnect holder workspace integration', () => {
       expect(parseHolder(raw)).toEqual({ valid: true, value: expected })
     },
   )
+
+  it('round-trips an enabled body taper', () => {
+    const value = holder({
+      bottomTaperEnabled: true,
+      bottomTaperMode: 'body',
+      bottomWidth: 30.5,
+      bottomDepth: 19,
+    })
+    const raw = rawFromParameters(value)
+    expect(raw).toMatchObject({
+      bottomTaperEnabled: 'true',
+      bottomTaperMode: 'body',
+      bottomWidth: '30.5',
+      bottomDepth: '19',
+    })
+    expect(parseHolder(raw)).toEqual({ valid: true, value })
+  })
+
+  it('reads raw input without the taper keys as a disabled taper', () => {
+    const raw: Record<string, string> = rawFromParameters(holder())
+    for (const key of TAPER_KEYS) delete raw[key]
+    expect(parseHolder(raw)).toEqual({ valid: true, value: holder() })
+  })
+
+  it('writes the default, disabled taper for a Phase 2 snapshot', () => {
+    const phaseTwo: Record<string, unknown> = { ...holder() }
+    for (const key of TAPER_KEYS) delete phaseTwo[key]
+    expect(rawFromParameters(phaseTwo as never)).toEqual(
+      rawFromParameters(holder()),
+    )
+  })
+
+  it.each([
+    ['bottomTaperEnabled', 'yes'],
+    ['bottomTaperMode', 'wall'],
+    ['bottomWidth', ''],
+    // Wider than the 40 mm top.
+    ['bottomWidth', '41'],
+  ])(
+    'rejects an enabled taper with %s = %j on its own field',
+    (field, value) => {
+      const raw = rawFromParameters(holder({ bottomTaperEnabled: true }))
+      expect(parseHolder({ ...raw, [field]: value })).toMatchObject({
+        valid: false,
+        field,
+      })
+    },
+  )
+
+  it.each([
+    ['bottomTaperMode', ''],
+    ['bottomWidth', ''],
+    ['bottomDepth', 'abc'],
+    [
+      'bottomDiameter',
+      String(OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxBottomExtent + 1),
+    ],
+  ] as const)(
+    'never blocks generation on the hidden %s = %j of a disabled taper',
+    (field, value) => {
+      const saved = holder({ bottomWidth: 30, bottomDepth: 18 })
+      const expected = holder({
+        ...saved,
+        [field]: OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS[field],
+      })
+      const raw = { ...rawFromParameters(saved), [field]: value }
+      expect(parseHolder(raw)).toEqual({ valid: true, value: expected })
+    },
+  )
+
+  it('never blocks an enabled taper on the bottom size of another shape', () => {
+    const rectangle = holder({ bottomTaperEnabled: true })
+    expect(
+      parseHolder({ ...rawFromParameters(rectangle), bottomDiameter: '' }),
+    ).toEqual({ valid: true, value: rectangle })
+    const circle = holder({
+      bottomTaperEnabled: true,
+      compartmentShape: 'circle',
+    })
+    expect(
+      parseHolder({ ...rawFromParameters(circle), bottomWidth: 'abc' }),
+    ).toEqual({ valid: true, value: circle })
+  })
+
+  it('restores a saved Phase 2 snapshot with the taper disabled', () => {
+    const storage = createMemoryStorage()
+    const saved = holder({ frontOpeningEnabled: true, tiltAngle: 20 })
+    const store = createComponentParameterStore({
+      storage,
+      systemContext: 'wall',
+    })
+    expect(store.set('opengrid-openconnect-holder', saved)).toBe(true)
+    store.dispose()
+
+    const stored = JSON.parse(storage.getItem(COMPONENT_PARAMETER_STORAGE_KEY)!)
+    const entry = stored.values.wall['opengrid-openconnect-holder']
+    for (const key of TAPER_KEYS) delete entry[key]
+    storage.setItem(COMPONENT_PARAMETER_STORAGE_KEY, JSON.stringify(stored))
+
+    const restored = createComponentParameterStore({
+      storage,
+      systemContext: 'wall',
+    })
+    expect(restored.get('opengrid-openconnect-holder')).toEqual(saved)
+    restored.dispose()
+  })
 
   it('rejects a radius the walls cannot hold on the radius field', () => {
     expect(
@@ -317,4 +440,68 @@ describe('OpenGrid OpenConnect holder front-opening panel helpers', () => {
       expect(holderFrontOpeningEnabledForRawParameters(raw)).toBe(enabled)
     },
   )
+})
+
+describe('OpenGrid OpenConnect holder bottom-taper panel helpers', () => {
+  it('reads the taper toggle and mode from raw input', () => {
+    const raw = rawFromParameters(
+      holder({ bottomTaperEnabled: true, bottomTaperMode: 'body' }),
+    )
+    expect(holderBottomTaperEnabledForRawParameters(raw)).toBe(true)
+    expect(holderBottomTaperModeForRawParameters(raw)).toBe('body')
+    const unknown = { ...raw, bottomTaperEnabled: 'yes', bottomTaperMode: '' }
+    expect(holderBottomTaperEnabledForRawParameters(unknown)).toBe(false)
+    expect(holderBottomTaperModeForRawParameters(unknown)).toBe('cavity')
+  })
+
+  it('shows only the bottom sizes of the selected shape', () => {
+    expect(
+      holderBottomTaperFieldKeysForRawParameters(rawFromParameters(holder())),
+    ).toEqual(['bottomWidth', 'bottomDepth'])
+    expect(
+      holderBottomTaperFieldKeysForRawParameters(
+        rawFromParameters(holder({ compartmentShape: 'circle' })),
+      ),
+    ).toEqual(['bottomDiameter'])
+    for (const key of ['bottomWidth', 'bottomDepth', 'bottomDiameter']) {
+      expect(holderFieldFor(key as never)).toMatchObject({ key, unit: 'mm' })
+    }
+  })
+
+  it('seeds the shown bottom sizes with 80 % of the top size', () => {
+    const raw = rawFromParameters(
+      holder({ compartmentWidth: 50, compartmentDepth: 30 }),
+    )
+    expect(holderBottomTaperSeedForRawParameters(raw)).toEqual([
+      ['bottomWidth', '40'],
+      ['bottomDepth', '24'],
+    ])
+    expect(
+      holderBottomTaperSeedForRawParameters(
+        rawFromParameters(
+          holder({ compartmentShape: 'circle', compartmentDiameter: 33.3 }),
+        ),
+      ),
+    ).toEqual([['bottomDiameter', '26.64']])
+  })
+
+  it('seeds a tiny top with the smallest valid bottom size', () => {
+    const raw = rawFromParameters(
+      holder({ compartmentWidth: 1.2, compartmentDepth: 1 }),
+    )
+    const minimum = String(
+      OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.minBottomExtent,
+    )
+    expect(holderBottomTaperSeedForRawParameters(raw)).toEqual([
+      ['bottomWidth', minimum],
+      ['bottomDepth', minimum],
+    ])
+  })
+
+  it('leaves a bottom size unseeded while its top size does not parse', () => {
+    const raw = { ...rawFromParameters(holder()), compartmentWidth: '' }
+    expect(holderBottomTaperSeedForRawParameters(raw)).toEqual([
+      ['bottomDepth', '20'],
+    ])
+  })
 })

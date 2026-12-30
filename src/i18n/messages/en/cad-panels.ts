@@ -105,6 +105,13 @@ export const messages = {
   'panel.openConnectHolder.widthMode.tileMultiple': 'Tile multiple',
   'panel.openConnectHolder.widthMode.tileMultipleDescription':
     'The outer width rounds up to whole 28 mm tiles; the extra width is added equally to the left and right walls.',
+  'panel.openConnectHolder.bottomTaperMode': 'Taper',
+  'panel.openConnectHolder.bottomTaperMode.cavity': 'Compartments only',
+  'panel.openConnectHolder.bottomTaperMode.cavityDescription':
+    'Only the compartments narrow toward the floor; the outer body keeps its straight walls.',
+  'panel.openConnectHolder.bottomTaperMode.body': 'Compartments and body',
+  'panel.openConnectHolder.bottomTaperMode.bodyDescription':
+    'The left, right and front outer walls follow the compartments inward at up to 30°, saving material. The rear plate and wall interface stay unchanged.',
   'panel.openConnectHolder.printOrientation':
     'Print orientation: the flat body underside lies on the bed (Z=0) with the compartments opening upward; at a positive tilt the rear plate leans back by the tilt angle.',
   'panel.opening.direction.front': 'Front',

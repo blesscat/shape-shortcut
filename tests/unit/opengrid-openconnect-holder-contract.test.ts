@@ -48,6 +48,11 @@ describe('OpenGrid OpenConnect holder contract', () => {
       frontOpeningEnabled: false,
       frontOpeningWidth: 20,
       frontOpeningBottomMargin: 10,
+      bottomTaperEnabled: false,
+      bottomTaperMode: 'cavity',
+      bottomWidth: 32,
+      bottomDepth: 20,
+      bottomDiameter: 24,
       openConnectHorizontalAlignment: 'center',
       openConnectVerticalAlignment: 'top',
     })
@@ -101,7 +106,8 @@ describe('OpenGrid OpenConnect holder contract', () => {
 
   it.each([
     ['columnCount', 0],
-    ['columnCount', 21],
+    ['columnCount', OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxCount + 1],
+    ['rowCount', OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION.maxCount + 1],
     ['rowCount', 1.5],
     ['compartmentWidth', 0.5],
     ['compartmentDepth', 300.5],
@@ -121,7 +127,8 @@ describe('OpenGrid OpenConnect holder contract', () => {
   })
 
   it.each([
-    ['columnCount', { columnCount: 20, compartmentWidth: 10 }],
+    ['columnCount', { columnCount: 10, compartmentWidth: 10 }],
+    ['rowCount', { rowCount: 10, compartmentDepth: 10 }],
     ['compartmentWidth', { compartmentWidth: 1 }],
     ['compartmentHeight', { compartmentHeight: 500, bottomThickness: 0 }],
     ['wallThickness', { wallThickness: 0.5, frontCornerRadius: 0 }],
@@ -169,8 +176,8 @@ describe('OpenGrid OpenConnect holder contract', () => {
   })
 
   it.each([
-    ['columnCount', { columnCount: 20, compartmentWidth: 30 }],
-    ['rowCount', { rowCount: 20, compartmentDepth: 30 }],
+    ['columnCount', { columnCount: 10, compartmentWidth: 50 }],
+    ['rowCount', { rowCount: 10, compartmentDepth: 50 }],
     ['compartmentHeight', { compartmentHeight: 500, bottomThickness: 10 }],
   ] as const)('reports a layout over 500 mm on %s', (field, overrides) => {
     expect(issueFieldsFor(holder(overrides))).toContain(field)

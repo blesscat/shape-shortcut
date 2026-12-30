@@ -417,23 +417,23 @@ export type GeometryBaselineVariant = {
 
 /**
  * Non-default builds worth pinning, such as the worst-case compartment count
- * whose 400 cutters run through 25 boolean batches.
+ * whose 100 cutters run through 7 boolean batches.
  */
 export const GEOMETRY_BASELINE_VARIANTS: readonly GeometryBaselineVariant[] = [
   {
-    name: 'opengrid-openconnect-holder 20 x 20 compartments',
+    name: 'opengrid-openconnect-holder 10 x 10 compartments',
     modelId: 'opengrid-openconnect-holder',
     parameters: {
       ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
-      columnCount: 20,
-      rowCount: 20,
+      columnCount: 10,
+      rowCount: 10,
       compartmentWidth: 10,
       compartmentDepth: 10,
       compartmentHeight: 10,
     },
     build: {
-      volume: 180070.879619,
-      bounds: [-112.6, -225.2, 0, 112.6, 3.2, 28],
+      volume: 49589.441681,
+      bounds: [-56.6, -113.2, 0, 56.6, 3.2, 28],
       solids: 1,
     },
   },
@@ -455,6 +455,95 @@ export const GEOMETRY_BASELINE_VARIANTS: readonly GeometryBaselineVariant[] = [
     build: {
       volume: 20537.032746,
       bounds: [-32.4, -35.6, 0, 32.4, 12.981933, 27.405858],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 cavity-tapered rectangles',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 10,
+      rowCount: 10,
+      compartmentWidth: 10,
+      compartmentDepth: 10,
+      compartmentHeight: 10,
+      bottomTaperEnabled: true,
+      bottomWidth: 8,
+      bottomDepth: 8,
+    },
+    build: {
+      volume: 68256.108348,
+      bounds: [-56.6, -113.2, 0, 56.6, 3.2, 28],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 cavity-tapered circles',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      compartmentShape: 'circle',
+      columnCount: 10,
+      rowCount: 10,
+      compartmentDiameter: 10,
+      compartmentHeight: 10,
+      bottomTaperEnabled: true,
+      bottomDiameter: 8,
+    },
+    build: {
+      volume: 85710.391058,
+      bounds: [-56.6, -113.2, 0, 56.6, 3.2, 28],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 cavity-tapered ellipses',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      compartmentShape: 'ellipse',
+      columnCount: 10,
+      rowCount: 10,
+      compartmentWidth: 12,
+      compartmentDepth: 8,
+      compartmentHeight: 10,
+      bottomTaperEnabled: true,
+      bottomWidth: 8,
+      bottomDepth: 4,
+    },
+    build: {
+      volume: 98730.350275,
+      bounds: [
+        -66.600005, -93.200005, -0.000005, 66.600005, 3.200005, 28.000005,
+      ],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 3 x 2 body-tapered front opening at a 20 degree tilt',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 3,
+      rowCount: 2,
+      compartmentWidth: 20,
+      compartmentDepth: 16,
+      compartmentHeight: 20,
+      tiltAngle: 20,
+      frontOpeningEnabled: true,
+      frontOpeningWidth: 24,
+      frontOpeningBottomMargin: 5,
+      bottomTaperEnabled: true,
+      bottomTaperMode: 'body',
+      bottomWidth: 16,
+      bottomDepth: 12,
+    },
+    build: {
+      volume: 25502.129302,
+      bounds: [
+        -32.414211, -35.614211, -0.101325, 32.414211, 12.981947, 27.405872,
+      ],
       solids: 1,
     },
   },

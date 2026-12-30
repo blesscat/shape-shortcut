@@ -51,6 +51,26 @@ function extentField(
   } as const satisfies ParameterField
 }
 
+function bottomExtentField(
+  key: 'bottomWidth' | 'bottomDepth' | 'bottomDiameter',
+  label: string,
+  axis: string,
+) {
+  return {
+    key,
+    label,
+    axis,
+    unit: 'mm',
+    control: 'range-text',
+    defaultValue: defaults[key],
+    min: configuration.minBottomExtent,
+    max: configuration.maxBottomExtent,
+    step: 0.5,
+    sliderMin: configuration.minBottomExtent,
+    sliderMax: 150,
+  } as const satisfies ParameterField
+}
+
 const OPENGRID_OPENCONNECT_HOLDER_PARAMETER_SCHEMA: ReadonlyArray<ParameterField> =
   [
     countField('columnCount', 'X'),
@@ -151,6 +171,9 @@ const OPENGRID_OPENCONNECT_HOLDER_PARAMETER_SCHEMA: ReadonlyArray<ParameterField
       sliderMin: configuration.minFrontOpeningBottomMargin,
       sliderMax: 100,
     },
+    bottomExtentField('bottomWidth', 'parameter.holderBottomWidth', 'X'),
+    bottomExtentField('bottomDepth', 'parameter.holderBottomDepth', 'Y'),
+    bottomExtentField('bottomDiameter', 'parameter.holderBottomDiameter', 'D'),
   ]
 
 function validateDefinitionParameters(value: unknown) {

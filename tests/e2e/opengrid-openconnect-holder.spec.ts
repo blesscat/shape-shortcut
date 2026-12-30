@@ -302,3 +302,90 @@ test('the front opening toggle shows its controls, generates, persists and names
     'opengrid-openconnect-holder-x1-y1-rectangle-w40-d25-h40-b1.2-t1.2-fr2.5-minimum-a0-ohcenter-ovtop.step',
   )
 })
+
+test('the bottom taper toggle seeds its sizes, switches mode, persists and names the export', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(300_000)
+  skipHeadlessFirefoxWithoutWebGL(browserName)
+  await page.goto(HOLDER_PATH)
+  await waitForCadReady(page, 90_000)
+
+  const toggle = page.getByRole('checkbox', { name: '底部收窄' })
+  const bottomWidth = page.getByRole('textbox', { name: '底部寬度（X）' })
+  const bottomDepth = page.getByRole('textbox', { name: '底部深度（Y）' })
+  const cavityMode = page.getByRole('radio', { name: '只收窄格子' })
+  const bodyMode = page.getByRole('radio', { name: '格子與外殼一起收窄' })
+  await expect(toggle).not.toBeChecked()
+  await expect(bottomWidth).toHaveCount(0)
+  await expect(bodyMode).toHaveCount(0)
+
+  // Turning the taper on seeds the bottom with 80 % of the 50 x 30 top.
+  await page.getByRole('textbox', { name: '格寬（X）' }).fill('50')
+  await page.getByRole('textbox', { name: '格深（Y）' }).fill('30')
+  let revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await toggle.check()
+  await expect(bottomWidth).toHaveValue('40')
+  await expect(bottomDepth).toHaveValue('24')
+  await expect(cavityMode).toBeChecked()
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toContain(
+    '-ovtop-taper-cavity-w40-d24.step',
+  )
+
+  await bottomWidth.fill('51')
+  await expect(bottomWidth).toHaveAttribute('aria-invalid', 'true')
+  await expect(
+    page.getByRole('alert').filter({ hasText: '底部尺寸不能大於' }),
+  ).toBeVisible()
+
+  revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await bottomWidth.fill('44')
+  await expect(bottomWidth).not.toHaveAttribute('aria-invalid', 'true')
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toContain(
+    '-ovtop-taper-cavity-w44-d24.step',
+  )
+
+  revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await bodyMode.check()
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toContain(
+    '-ovtop-taper-body-w44-d24.step',
+  )
+
+  const persisted = await page.evaluate((storageKey) => {
+    const raw = localStorage.getItem(storageKey)
+    return raw ? JSON.parse(raw) : null
+  }, COMPONENT_PARAMETER_STORAGE_KEY)
+  expect(
+    persisted?.values?.wall?.['opengrid-openconnect-holder'],
+  ).toMatchObject({
+    bottomTaperEnabled: true,
+    bottomTaperMode: 'body',
+    bottomWidth: 44,
+    bottomDepth: 24,
+  })
+
+  await page.reload()
+  await waitForCadReady(page, 90_000)
+  await expect(toggle).toBeChecked()
+  await expect(bodyMode).toBeChecked()
+  await expect(bottomWidth).toHaveValue('44')
+
+  revision = await page
+    .getByTestId('cad-viewport')
+    .getAttribute('data-model-revision')
+  await toggle.uncheck()
+  await expect(bottomWidth).toHaveCount(0)
+  await expect(bodyMode).toHaveCount(0)
+  await waitForNewRevision(page, revision)
+  expect(await downloadStepName(page)).toMatch(/-ovtop\.step$/)
+})

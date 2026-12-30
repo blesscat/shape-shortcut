@@ -109,7 +109,7 @@ export const messages = {
   'docs.wall.organizer.alt': 'OpenGrid OpenConnect wall organizer preview',
   'docs.wall.holder.title': 'OpenConnect General Holder',
   'docs.wall.holder.body':
-    'An item-sized wall pocket: set each compartment to the item, choose the tilt, optionally round the width to whole tiles, and add a front opening. It prints with the flat body underside on the bed and the openings facing up.',
+    'An item-sized wall pocket: set each compartment to the item, choose the tilt, optionally round the width to whole tiles, add a front opening, and taper the compartments toward the floor. It prints with the flat body underside on the bed and the openings facing up.',
   'docs.wall.holder.cta': 'Try the General Holder →',
   'docs.wall.holder.alt': 'OpenGrid OpenConnect general wall holder preview',
   'docs.modelReference.title': 'Current models and systems',

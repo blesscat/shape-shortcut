@@ -264,6 +264,22 @@ export const messages = {
     'The front opening is too wide: each side must keep at least the wall thickness and stay clear of the front corner radius. Narrow the opening or widen the holder.',
   'validation.holderFrontOpeningTooLow':
     'The wall below the opening leaves less than 1 mm of opening. Lower the margin or raise the compartments.',
+  'validation.holderBottomTaperLargerThanTop':
+    'The bottom size cannot be larger than the compartment top size. Reduce the bottom size.',
+  'validation.holderBottomTaperTooSmall':
+    'The bottom must be at least 0.2 mm smaller than the top on one axis for a taper. Reduce the bottom size or turn the taper off.',
+  'validation.holderBottomTaperOrientation':
+    'An elliptical bottom must keep the long axis of the top. Swap the bottom width and depth.',
+  'validation.holderBodyTaperTooSteep':
+    'Tapering the body this much would overhang more than 30°. Enlarge the bottom size, raise the compartments, or taper only the compartments.',
+  'validation.holderBodyTaperWallTooThin':
+    'The slanted outer walls would be thinner than 0.5 mm. Thicken the walls or reduce the taper.',
+  'validation.holderBodyTaperUndercutsFloor':
+    'The tapered body would cut under the compartment floors and leave less than the bottom thickness beneath them. Enlarge the bottom size, reduce the bottom thickness, or thicken the walls.',
+  'validation.holderBodyTaperFootprintCollapsed':
+    'The tapered body would leave no underside to print on. Enlarge the bottom size or reduce the bottom thickness.',
+  'validation.holderBodyTaperFrontCornerRadiusTooLarge':
+    'The front corner radius does not fit the narrowed body underside, or its slanted rounding would cut into a corner compartment. Reduce the radius or enlarge the bottom size.',
   'validation.holderExceedsWorkspace':
     'The holder would exceed the 500 mm workspace. Reduce the compartment count or size.',
   'validation.labelSlotDoesNotFit':

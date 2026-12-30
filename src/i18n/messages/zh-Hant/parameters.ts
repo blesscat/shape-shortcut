@@ -93,6 +93,12 @@ export const messages = {
   'parameter.holderFrontOpeningBottomMargin': '開口下方保留高度',
   'parameter.holderFrontOpeningHelp':
     '從前牆頂緣向下切出一個置中的開口；多列時只切開最前排。開口兩側至少保留一個壁厚，並避開前方圓角。',
+  'parameter.holderBottomTaperEnabled': '底部收窄',
+  'parameter.holderBottomWidth': '底部寬度（X）',
+  'parameter.holderBottomDepth': '底部深度（Y）',
+  'parameter.holderBottomDiameter': '底部直徑',
+  'parameter.holderBottomTaperHelp':
+    '每個格子從頂緣的尺寸直線收窄到底部的尺寸。底部尺寸預設為頂部的 80%。',
   'parameter.gridUnits': '標籤格數',
   'parameter.screwMode': '卡片模式',
   'parameter.screwHead': '頭型',

@@ -93,6 +93,12 @@ export const messages = {
   'parameter.holderFrontOpeningBottomMargin': 'Wall below the opening',
   'parameter.holderFrontOpeningHelp':
     'Cuts one centred notch down from the rim of the front wall. With several rows, only the front row is opened. Each side keeps at least the wall thickness and stays clear of the front corner radius.',
+  'parameter.holderBottomTaperEnabled': 'Bottom taper',
+  'parameter.holderBottomWidth': 'Bottom width (X)',
+  'parameter.holderBottomDepth': 'Bottom depth (Y)',
+  'parameter.holderBottomDiameter': 'Bottom diameter',
+  'parameter.holderBottomTaperHelp':
+    'Each compartment narrows in a straight line from its top size at the rim to the bottom size at the floor. The bottom size starts at 80% of the top size.',
   'parameter.gridUnits': 'Label units',
   'parameter.screwMode': 'Card mode',
   'parameter.screwHead': 'Head type',
