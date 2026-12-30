@@ -279,7 +279,7 @@ export const messages = {
   'validation.holderBodyTaperFootprintCollapsed':
     'The tapered body would leave no underside to print on. Enlarge the bottom size or reduce the bottom thickness.',
   'validation.holderBodyTaperFrontCornerRadiusTooLarge':
-    'The front corner radius does not fit the narrowed body underside. Reduce the radius or enlarge the bottom size.',
+    'The front corner radius does not fit the narrowed body underside, or its slanted rounding would cut into a corner compartment. Reduce the radius or enlarge the bottom size.',
   'validation.holderExceedsWorkspace':
     'The holder would exceed the 500 mm workspace. Reduce the compartment count or size.',
   'validation.labelSlotDoesNotFit':

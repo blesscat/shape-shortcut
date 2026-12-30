@@ -317,6 +317,19 @@ describe('OpenGrid OpenConnect holder bottom taper contract', () => {
         }),
       ),
     ).toEqual([])
+    // A 0.5 slope on both axes leaves 0.6 mm walls on both sides of the
+    // corner at the underside, so the limit drops to about 1.83 mm.
+    const twoAxis = bodyTapered({
+      compartmentWidth: 26,
+      compartmentDepth: 26,
+      compartmentHeight: 12,
+      bottomWidth: 14,
+      bottomDepth: 14,
+    })
+    expect(issueFieldsFor({ ...twoAxis, frontCornerRadius: 1.8 })).toEqual([])
+    expect(issuesFor({ ...twoAxis, frontCornerRadius: 1.86 })).toEqual([
+      { field: 'frontCornerRadius', messageId: tooLarge },
+    ])
     // A thick floor at the undercut limit leaves no side wall under the
     // outer floor corners, so a large radius would cut into the floor.
     expect(

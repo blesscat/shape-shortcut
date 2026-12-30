@@ -264,7 +264,7 @@ export const messages = {
   'validation.holderBodyTaperFootprintCollapsed':
     '外殼收窄後底面會消失、無法列印。請加大底部尺寸或減少底部厚度。',
   'validation.holderBodyTaperFrontCornerRadiusTooLarge':
-    '前方圓角放不進收窄後的本體底面，請縮小圓角或加大底部尺寸。',
+    '前方圓角放不進收窄後的本體底面，或傾斜的圓角會切進角落的格子，請縮小圓角或加大底部尺寸。',
   'validation.holderExceedsWorkspace':
     '收納架會超出 500 mm 工作範圍，請減少格數或縮小格子。',
   'validation.labelSlotDoesNotFit':

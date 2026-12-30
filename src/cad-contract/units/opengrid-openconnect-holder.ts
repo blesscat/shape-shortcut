@@ -1062,8 +1062,7 @@ function bodyTaperFilletKeepsCorners(
   if (radius <= 0) return true
   const reachX = radius * Math.hypot(1, taper.slope.x)
   const reachY = radius * Math.hypot(1, taper.slope.y)
-  const sideWall = (layout.bodyWidth - layout.spanX) / 2
-  const wallX = sideWall - taper.slope.x * parameters.bottomThickness
+  const wallX = layout.edgeWallX - taper.slope.x * parameters.bottomThickness
   const wallY =
     parameters.wallThickness - taper.slope.y * parameters.bottomThickness
   if (wallX >= reachX || wallY >= reachY) return true

@@ -656,6 +656,19 @@ describe('OpenGrid OpenConnect holder bottom taper', () => {
         bottomDepth: 25,
       }),
     ],
+    // Both axes at a 0.5 slope with thin walls on both sides of the corner
+    // (limit 1.83 mm).
+    [
+      'a two-axis taper with thin walls',
+      bodyTapered({
+        compartmentWidth: 26,
+        compartmentDepth: 26,
+        compartmentHeight: 12,
+        frontCornerRadius: 1.63,
+        bottomWidth: 14,
+        bottomDepth: 14,
+      }),
+    ],
     // Both axes near 30 degrees with a wide side wall, at the Phase 1
     // 4.097 mm cap (corner limit 5.04 mm).
     [
