@@ -31,6 +31,7 @@ vi.mock('../../src/features/cad/worker-client', () => {
 
 import {
   OPENGRID_OPENCONNECT_TILT_BIN_DEFAULT_PARAMETERS,
+  openGridOpenConnectTiltBinStlFileName,
   type OpenGridOpenConnectTiltBinParameters,
 } from '../../src/cad-contract/units'
 import { createPlaygroundStore } from '../../src/features/cad/playground/store'
@@ -159,6 +160,21 @@ describe('playground store with a tilt bin', () => {
     expect(next.getSnapshot().instances[0]?.exportWorking).toBe(false)
 
     expect(next.exportInstance(second!.id, 'stl')).toBe(true)
+    await vi.runOnlyPendingTimersAsync()
+    const partStem = openGridOpenConnectTiltBinStlFileName(backplate).replace(
+      /\.stl$/,
+      '',
+    )
+    expect(exportCommands()).toEqual([
+      expect.objectContaining({
+        kind: 'scene.instance.export.stl',
+        instanceId: second!.id,
+        parameters: backplate,
+        file: expect.objectContaining({
+          name: expect.stringMatching(new RegExp(`^${partStem}-.+\\.stl$`)),
+        }),
+      }),
+    ])
   })
 
   it.each(['closed', 'tilted'] as const)(
