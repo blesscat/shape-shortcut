@@ -24,6 +24,7 @@ import { opengridPillarDefinition as rawOpengridPillarDefinition } from './compo
 import { opengridOpenShelfDefinition as rawOpengridOpenShelfDefinition } from './components/opengrid-open-shelf'
 import { opengridOpenConnectShelfDefinition as rawOpengridOpenConnectShelfDefinition } from './components/opengrid-openconnect-shelf'
 import { opengridOpenConnectOrganizerDefinition as rawOpengridOpenConnectOrganizerDefinition } from './components/opengrid-openconnect-organizer'
+import { opengridOpenConnectTiltBinDefinition as rawOpengridOpenConnectTiltBinDefinition } from './components/opengrid-openconnect-tilt-bin'
 import { opengridLabelCardDefinition as rawOpengridLabelCardDefinition } from './components/opengrid-label-card'
 import type {
   ModelDefinition,
@@ -105,6 +106,8 @@ export const tissueBoxDefinition = withDerivedDarkPreview(
 
 export const opengridOpenConnectOrganizerDefinition: ModelDefinition<ModelPreviewImage> =
   withDerivedDarkPreview(rawOpengridOpenConnectOrganizerDefinition)
+export const opengridOpenConnectTiltBinDefinition: ModelDefinition<ModelPreviewImage> =
+  withDerivedDarkPreview(rawOpengridOpenConnectTiltBinDefinition)
 export const opengridLabelCardDefinition: ModelDefinition<ModelPreviewImage> =
   withDerivedDarkPreview(rawOpengridLabelCardDefinition)
 
@@ -155,6 +158,7 @@ export const modelDefinitions: ReadonlyArray<
   opengridOpenShelfDefinition,
   opengridOpenConnectShelfDefinition,
   opengridOpenConnectOrganizerDefinition,
+  opengridOpenConnectTiltBinDefinition,
   tissueBoxDefinition,
   openGridSnapRemoverDefinition,
   opengridPillarDefinition,

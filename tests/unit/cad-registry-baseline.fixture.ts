@@ -84,6 +84,11 @@ export const KERNEL_MODEL_GOLDEN_ENTRIES: Readonly<
     invalidParametersError:
       'MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-organizer',
   },
+  'opengrid-openconnect-tilt-bin': {
+    id: 'opengrid-openconnect-tilt-bin',
+    invalidParametersError:
+      'MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-tilt-bin',
+  },
   'opengrid-label-card': {
     id: 'opengrid-label-card',
     invalidParametersError: 'MODEL_PARAMETERS_MISMATCH:opengrid-label-card',
@@ -224,6 +229,12 @@ export const ERROR_RULE_GOLDEN_CASES: readonly ErrorRuleGoldenCase[] = [
   {
     rule: 'MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-organizer',
     message: 'MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-organizer',
+    code: 'INVALID_INPUT',
+    stageOnGenerate: 'building',
+  },
+  {
+    rule: 'MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-tilt-bin',
+    message: 'MODEL_PARAMETERS_MISMATCH:opengrid-openconnect-tilt-bin',
     code: 'INVALID_INPUT',
     stageOnGenerate: 'building',
   },
@@ -396,6 +407,12 @@ export const ERROR_RULE_GOLDEN_CASES: readonly ErrorRuleGoldenCase[] = [
     stageOnGenerate: 'meshing',
   },
   {
+    rule: 'OPENGRID_OPENCONNECT_TILT_BIN_QUALITY_FAILED',
+    message: 'OPENGRID_OPENCONNECT_TILT_BIN_QUALITY_FAILED',
+    code: 'OPENGRID_QUALITY_INVALID',
+    stageOnGenerate: 'meshing',
+  },
+  {
     rule: 'OPENGRID_BREP_INVALID',
     message: 'OPENGRID_BREP_INVALID',
     code: 'OPENGRID_QUALITY_INVALID',
@@ -543,6 +560,7 @@ export const ERROR_STAGE_RULE_NAMES: readonly string[] = [
   'OPENGRID_QUALITY_INVALID',
   'OPENGRID_OPENCONNECT_SHELF_QUALITY_FAILED',
   'OPENGRID_OPENCONNECT_ORGANIZER_QUALITY_FAILED',
+  'OPENGRID_OPENCONNECT_TILT_BIN_QUALITY_FAILED',
   'OPENGRID_STACKABLE_BOX_',
   'OPENGRID_ORGANIZER_BOX_',
   'OPENGRID_DIVIDER_QUALITY_INVALID',

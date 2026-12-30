@@ -26,6 +26,7 @@
   import OpenGridOpenShelfComponentPanel from './opengrid-open-shelf/OpenGridOpenShelfComponentPanel.svelte'
   import OpenGridOpenConnectShelfComponentPanel from './opengrid-openconnect-shelf/OpenGridOpenConnectShelfComponentPanel.svelte'
   import OpenGridOpenConnectOrganizerComponentPanel from './opengrid-openconnect-organizer/OpenGridOpenConnectOrganizerComponentPanel.svelte'
+  import OpenGridOpenConnectTiltBinComponentPanel from './opengrid-openconnect-tilt-bin/OpenGridOpenConnectTiltBinComponentPanel.svelte'
   import OpenGridWallCoverComponentPanel from './opengrid-wall-cover/OpenGridWallCoverComponentPanel.svelte'
   import OpenGridLabelCardComponentPanel from './opengrid-label-card/OpenGridLabelCardComponentPanel.svelte'
   import type { ComponentPanelProps } from './types'
@@ -165,6 +166,13 @@
     />
   {:else if modelId === 'opengrid-openconnect-organizer'}
     <OpenGridOpenConnectOrganizerComponentPanel
+      {locale}
+      {rawParameters}
+      {fieldErrors}
+      {onInputChange}
+    />
+  {:else if modelId === 'opengrid-openconnect-tilt-bin'}
+    <OpenGridOpenConnectTiltBinComponentPanel
       {locale}
       {rawParameters}
       {fieldErrors}

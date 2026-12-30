@@ -533,9 +533,9 @@ describe('playground wall socket anchoring', () => {
   })
 
   it('composes the organizer builder pivot into the wall display plan', () => {
-    // Regression: the builder's print frame is orientForPrint of the
+    // Regression: the builder's print frame is openConnectWallBodyOrientForPrint of the
     // installed frame — RotX(-tilt) after removing the installedBodyPivotZ
-    // rise that placeBodyInInstalledCoordinates applies. The plan must
+    // rise that openConnectWallBodyPlaceInInstalledCoordinates applies. The plan must
     // reproduce exactly that transform, or the mounted mesh rides
     // rearThickness*tan(tilt) off its installed position on the board.
     const plan = wallDisplayPlanFor(

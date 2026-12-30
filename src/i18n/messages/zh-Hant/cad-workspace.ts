@@ -51,6 +51,8 @@ export const messages = {
     '產生器以附帶的鎖定孔 STEP 作為減法模板，並建立原生 OpenGrid Full 層板、支撐與列印朝向。',
   'cad.attribution.openConnectOrganizer.modified':
     '產生器以附帶的鎖定孔 STEP 作為減法模板，並建立單件收納本體、向使用者前傾的孔軸與平行牆面的整合式後方母座。',
+  'cad.attribution.openConnectTiltBin.modified':
+    '產生器在背板上以附帶的鎖定孔 STEP 作為減法模板，並原生建立鳩尾滑軌與滑槽、帶導軌的外殼、由 OpenGrid 產生器建立的 OpenGrid Lite 頂面，以及可抽出的盒子。',
   'cad.attribution.licenseLabel': '授權',
   'cad.attribution.sourceCodeLicense': '上游程式碼：CC BY-NC-SA 4.0',
   'cad.attribution.derivedPartsLicense': '衍生／產生零件：CC BY 4.0',

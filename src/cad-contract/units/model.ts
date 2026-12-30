@@ -175,6 +175,15 @@ import {
   type OpenGridOpenConnectOrganizerParameters,
 } from './opengrid-openconnect-organizer'
 
+import {
+  boundsForOpenGridOpenConnectTiltBin,
+  openGridOpenConnectTiltBinFileName,
+  openGridOpenConnectTiltBinStlFileName,
+  validateOpenGridOpenConnectTiltBinParameters,
+  type OpenGridOpenConnectTiltBinParameterKey,
+  type OpenGridOpenConnectTiltBinParameters,
+} from './opengrid-openconnect-tilt-bin'
+
 export type ModelParameterKey =
   | DimensionKey
   | GridParameterKey
@@ -190,6 +199,7 @@ export type ModelParameterKey =
   | OpenGridOpenConnectShelfParameterKey
   | TissueBoxParameterKey
   | OpenGridOpenConnectOrganizerParameterKey
+  | OpenGridOpenConnectTiltBinParameterKey
   | OpenGridWallCoverParameterKey
   | OpenGridLabelCardParameterKey
   | GameBoxParameterKey
@@ -218,6 +228,7 @@ export type ModelId =
   | 'opengrid-openconnect-shelf'
   | 'opengrid-openconnect-tissue-box'
   | 'opengrid-openconnect-organizer'
+  | 'opengrid-openconnect-tilt-bin'
   | 'opengrid-label-card'
   | 'opengrid-label-slot-test'
   | 'opengrid-label-ledge-test'
@@ -276,6 +287,10 @@ export type ModelParameters =
   | {
       modelId: 'opengrid-openconnect-organizer'
       parameters: OpenGridOpenConnectOrganizerParameters
+    }
+  | {
+      modelId: 'opengrid-openconnect-tilt-bin'
+      parameters: OpenGridOpenConnectTiltBinParameters
     }
   | { modelId: 'opengrid-label-card'; parameters: OpenGridLabelCardParameters }
   | {
@@ -533,6 +548,12 @@ export function validateModelParameters(
     return { valid: true, value: { modelId, parameters: validation.value } }
   }
 
+  if (modelId === 'opengrid-openconnect-tilt-bin') {
+    const validation = validateOpenGridOpenConnectTiltBinParameters(value)
+    if (!validation.valid) return validation
+    return { valid: true, value: { modelId, parameters: validation.value } }
+  }
+
   if (modelId === 'game-box') {
     const validation = validateGameBoxParameters(value)
     if (!validation.valid) {
@@ -709,6 +730,8 @@ export function boundsForModel(model: ModelParameters): ModelBounds {
       return tissueBoxBounds(model.parameters)
     case 'opengrid-openconnect-organizer':
       return boundsForOpenGridOpenConnectOrganizer(model.parameters)
+    case 'opengrid-openconnect-tilt-bin':
+      return boundsForOpenGridOpenConnectTiltBin(model.parameters)
     case 'opengrid-label-card':
       return boundsForOpenGridLabelCard(model.parameters)
     case 'opengrid-label-slot-test':
@@ -756,6 +779,8 @@ export function modelFileName(model: ModelParameters): string {
       return tissueBoxFileName(model.parameters, 'step')
     case 'opengrid-openconnect-organizer':
       return openGridOpenConnectOrganizerFileName(model.parameters)
+    case 'opengrid-openconnect-tilt-bin':
+      return openGridOpenConnectTiltBinFileName(model.parameters)
     case 'opengrid-label-card':
       return openGridLabelCardFileName(model.parameters)
     case 'opengrid-label-slot-test':
@@ -803,6 +828,8 @@ export function modelStlFileName(model: ModelParameters): string {
       return tissueBoxFileName(model.parameters, 'stl')
     case 'opengrid-openconnect-organizer':
       return openGridOpenConnectOrganizerStlFileName(model.parameters)
+    case 'opengrid-openconnect-tilt-bin':
+      return openGridOpenConnectTiltBinStlFileName(model.parameters)
     case 'opengrid-label-card':
       return openGridLabelCardStlFileName(model.parameters)
     case 'opengrid-label-slot-test':

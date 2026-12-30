@@ -56,6 +56,7 @@ describe('CAD component catalog', () => {
       'opengrid-snap',
       'opengrid-openconnect-shelf',
       'opengrid-openconnect-organizer',
+      'opengrid-openconnect-tilt-bin',
       'opengrid-openconnect-tissue-box',
       'opengrid-wall-cover',
       'opengrid-label-card',
@@ -123,6 +124,7 @@ describe('CAD component catalog', () => {
       'opengrid-snap',
       'opengrid-openconnect-shelf',
       'opengrid-openconnect-organizer',
+      'opengrid-openconnect-tilt-bin',
       'opengrid-openconnect-tissue-box',
       'opengrid-wall-cover',
       'opengrid-label-card',
@@ -169,6 +171,10 @@ describe('CAD component catalog', () => {
         'opengrid-openconnect-organizer',
         'models.model.opengrid-openconnect-organizer.selection',
       ],
+      [
+        'opengrid-openconnect-tilt-bin',
+        'models.model.opengrid-openconnect-tilt-bin.selection',
+      ],
       ['hsw-cell', 'models.model.hsw-cell.selection'],
     ] as const
 
@@ -201,6 +207,7 @@ describe('CAD component catalog', () => {
       'opengrid-open-shelf',
       'opengrid-openconnect-shelf',
       'opengrid-openconnect-organizer',
+      'opengrid-openconnect-tilt-bin',
       'opengrid-openconnect-tissue-box',
       'opengrid-snap-remover',
       'opengrid-pillar',
@@ -1213,6 +1220,7 @@ describe('CAD component catalog', () => {
     expect(wallZones.containers.map((definition) => definition.id)).toEqual([
       'opengrid-openconnect-shelf',
       'opengrid-openconnect-organizer',
+      'opengrid-openconnect-tilt-bin',
       'opengrid-openconnect-tissue-box',
     ])
     expect(wallZones.tools.map((definition) => definition.id)).toEqual([

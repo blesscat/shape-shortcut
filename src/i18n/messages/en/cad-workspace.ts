@@ -56,6 +56,8 @@ export const messages = {
     'The generator uses the supplied locked-socket STEP as a subtractive template and builds the OpenGrid Full shelf, support structure, and print orientation natively.',
   'cad.attribution.openConnectOrganizer.modified':
     'The generator uses the supplied locked-socket STEP as a subtractive template and natively builds the one-piece organizer body, user-facing cavity tilt, and integrated rear female interface parallel to the wall.',
+  'cad.attribution.openConnectTiltBin.modified':
+    'The generator uses the supplied locked-socket STEP as a subtractive template on the backplate and natively builds the dovetail rails and grooves, the housing with its guide tracks, the OpenGrid Lite top from the OpenGrid generator, and the pull-out bin.',
   'cad.attribution.licenseLabel': 'Licenses',
   'cad.attribution.sourceCodeLicense': 'Upstream source code: CC BY-NC-SA 4.0',
   'cad.attribution.derivedPartsLicense': 'Derived/generated parts: CC BY 4.0',
