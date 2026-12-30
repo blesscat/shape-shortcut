@@ -1,5 +1,6 @@
 export * from './openconnect-wall-body'
 export * from './opengrid-openconnect-tissue-box'
+export * from './opengrid-openconnect-tilt-bin'
 export {
   OPENGRID_CONFIGURATION,
   OPENGRID_PREVIEW_CONFIGURATION,
