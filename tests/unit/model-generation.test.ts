@@ -11,6 +11,7 @@ import {
   GAME_BOX_CONFIGURATION,
   OPENGRID_CONFIGURATION,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS,
   OPENGRID_PREVIEW_CONFIGURATION,
@@ -52,6 +53,9 @@ function defaultInputForModel(modelId: ModelId): ModelParameterValues {
   }
   if (modelId === 'opengrid-openconnect-organizer') {
     return { ...OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS }
+  }
+  if (modelId === 'opengrid-openconnect-holder') {
+    return { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
   }
   if (modelId === 'opengrid-snap') {
     return {
@@ -236,9 +240,61 @@ describe('CAD model generation debounce', () => {
     )
   })
 
+  it('dispatches the exact OpenConnect holder snapshot to generation', () => {
+    const initial = {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      compartmentShape: 'circle' as const,
+      tiltAngle: 15,
+    }
+    const { send, context } = createRuntimeContext(
+      'opengrid-openconnect-holder',
+      initial,
+    )
+    const handlers = createModelGenerationHandlers(context)
+
+    handlers.handleInputChange('compartmentDiameter', '32.5')
+    vi.advanceTimersByTime(PROTOTYPE_CONFIGURATION.inputDebounceMs)
+
+    expect(send).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        kind: 'model.generate',
+        modelId: 'opengrid-openconnect-holder',
+        parameters: { ...initial, compartmentDiameter: 32.5 },
+      }),
+    )
+  })
+
+  it.each([
+    ['frontCornerRadius', '30'],
+    ['compartmentShape', 'hexagon'],
+    ['tiltAngle', '12.5'],
+  ] as const)(
+    'rejects an invalid holder %s of %s without scheduling generation or persisting',
+    (key, value) => {
+      const { send, context } = createRuntimeContext(
+        'opengrid-openconnect-holder',
+      )
+      const handlers = createModelGenerationHandlers(context)
+
+      handlers.handleInputChange(key, value)
+      vi.advanceTimersByTime(PROTOTYPE_CONFIGURATION.inputDebounceMs)
+
+      expect(context.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'input-invalid' }),
+      )
+      expect(context.setPersistedParameters).not.toHaveBeenCalled()
+      expect(
+        send.mock.calls.filter(
+          ([command]) => command.kind === 'model.generate',
+        ),
+      ).toHaveLength(0)
+    },
+  )
+
   it.each([
     'opengrid-openconnect-shelf',
     'opengrid-openconnect-organizer',
+    'opengrid-openconnect-holder',
     'opengrid-openconnect-tissue-box',
   ] as const)(
     'sends selected rear-grid alignment to the %s Worker candidate',
@@ -576,6 +632,33 @@ describe('CAD model generation debounce', () => {
       parameters: {
         ...OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
         tiltAngle: 30,
+      },
+    })
+  })
+
+  it('generates only the latest rapid OpenConnect holder snapshot', () => {
+    const { send, context } = createRuntimeContext(
+      'opengrid-openconnect-holder',
+    )
+    const handlers = createModelGenerationHandlers(context)
+
+    handlers.handleInputChange('tiltAngle', '10')
+    handlers.handleInputChange('tiltAngle', '20')
+    handlers.handleInputChange('widthMode', 'tile-multiple')
+
+    vi.advanceTimersByTime(PROTOTYPE_CONFIGURATION.inputDebounceMs)
+
+    const generateCalls = send.mock.calls.filter(
+      ([command]) => command.kind === 'model.generate',
+    )
+    expect(generateCalls).toHaveLength(1)
+    expect(generateCalls[0]?.[0]).toMatchObject({
+      modelId: 'opengrid-openconnect-holder',
+      generation: 3,
+      parameters: {
+        ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+        tiltAngle: 20,
+        widthMode: 'tile-multiple',
       },
     })
   })

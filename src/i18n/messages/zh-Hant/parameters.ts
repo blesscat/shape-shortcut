@@ -74,6 +74,31 @@ export const messages = {
   'parameter.organizerForwardTilt': '開口前傾角',
   'parameter.organizerForwardTiltHelp':
     '角度增加時，收納孔開口上方會朝使用者移動，底部仍較靠近牆面。',
+  'parameter.holderCompartmentCount': '格數',
+  'parameter.holderCompartmentShape': '格子形狀',
+  'parameter.holderCompartmentWidth': '格寬（X）',
+  'parameter.holderCompartmentDepth': '格深（Y）',
+  'parameter.holderCompartmentDiameter': '格子直徑',
+  'parameter.holderCompartmentHeight': '格子高度',
+  'parameter.holderWallThickness': '壁厚',
+  'parameter.holderBottomThickness': '底部厚度',
+  'parameter.holderFrontCornerRadius': '前方圓角半徑',
+  'parameter.holderThicknessHelp':
+    '壁厚同時用於外壁與格間隔牆。底部厚度設為 0 mm 即為無底套筒。前方圓角只會圓化朝向使用者的兩個角。',
+  'parameter.holderForwardTilt': '開口前傾角',
+  'parameter.holderForwardTiltHelp':
+    '角度增加時，格子開口會朝使用者移動，背板仍垂直貼牆。',
+  'parameter.holderFrontOpeningEnabled': '前方開口',
+  'parameter.holderFrontOpeningWidth': '開口寬度',
+  'parameter.holderFrontOpeningBottomMargin': '開口下方保留高度',
+  'parameter.holderFrontOpeningHelp':
+    '從前牆頂緣向下切出一個置中的開口；多列時只切開最前排。開口兩側至少保留一個壁厚，並避開前方圓角。',
+  'parameter.holderBottomTaperEnabled': '底部收窄',
+  'parameter.holderBottomWidth': '底部寬度（X）',
+  'parameter.holderBottomDepth': '底部深度（Y）',
+  'parameter.holderBottomDiameter': '底部直徑',
+  'parameter.holderBottomTaperHelp':
+    '每個格子從頂緣的尺寸直線收窄到底部的尺寸。底部尺寸預設為頂部的 80%。',
   'parameter.gridUnits': '標籤格數',
   'parameter.screwMode': '卡片模式',
   'parameter.screwHead': '頭型',

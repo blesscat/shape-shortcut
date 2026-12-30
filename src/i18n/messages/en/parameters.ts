@@ -74,6 +74,31 @@ export const messages = {
   'parameter.organizerForwardTilt': 'Opening forward tilt',
   'parameter.organizerForwardTiltHelp':
     'Increasing the angle moves the cavity openings toward the user while the bottom remains closer to the wall.',
+  'parameter.holderCompartmentCount': 'Compartment count',
+  'parameter.holderCompartmentShape': 'Compartment shape',
+  'parameter.holderCompartmentWidth': 'Compartment width (X)',
+  'parameter.holderCompartmentDepth': 'Compartment depth (Y)',
+  'parameter.holderCompartmentDiameter': 'Compartment diameter',
+  'parameter.holderCompartmentHeight': 'Compartment height',
+  'parameter.holderWallThickness': 'Wall thickness',
+  'parameter.holderBottomThickness': 'Bottom thickness',
+  'parameter.holderFrontCornerRadius': 'Front corner radius',
+  'parameter.holderThicknessHelp':
+    'Wall thickness is used for the outer walls and between compartments. Set bottom thickness to 0 mm for open-bottom sleeves. The front corner radius rounds only the two corners facing you.',
+  'parameter.holderForwardTilt': 'Opening forward tilt',
+  'parameter.holderForwardTiltHelp':
+    'Increasing the angle moves the compartment openings toward you while the rear plate stays vertical on the wall.',
+  'parameter.holderFrontOpeningEnabled': 'Front opening',
+  'parameter.holderFrontOpeningWidth': 'Opening width',
+  'parameter.holderFrontOpeningBottomMargin': 'Wall below the opening',
+  'parameter.holderFrontOpeningHelp':
+    'Cuts one centred notch down from the rim of the front wall. With several rows, only the front row is opened. Each side keeps at least the wall thickness and stays clear of the front corner radius.',
+  'parameter.holderBottomTaperEnabled': 'Bottom taper',
+  'parameter.holderBottomWidth': 'Bottom width (X)',
+  'parameter.holderBottomDepth': 'Bottom depth (Y)',
+  'parameter.holderBottomDiameter': 'Bottom diameter',
+  'parameter.holderBottomTaperHelp':
+    'Each compartment narrows in a straight line from its top size at the rim to the bottom size at the floor. The bottom size starts at 80% of the top size.',
   'parameter.gridUnits': 'Label units',
   'parameter.screwMode': 'Card mode',
   'parameter.screwHead': 'Head type',

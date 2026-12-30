@@ -1,3 +1,4 @@
+export * from './openconnect-wall-body'
 export * from './opengrid-openconnect-tissue-box'
 export {
   OPENGRID_CONFIGURATION,
@@ -81,6 +82,34 @@ export {
   OPENGRID_OPENCONNECT_ORGANIZER_SPACING_MODES,
   validateOpenGridOpenConnectOrganizerParameters,
 } from './opengrid-openconnect-organizer'
+export {
+  boundsForOpenGridOpenConnectHolder,
+  installedBoundsForOpenGridOpenConnectHolder,
+  isOpenGridOpenConnectHolderParameters,
+  openGridOpenConnectHolderBottomEnvelopeFor,
+  openGridOpenConnectHolderBottomTaperFor,
+  openGridOpenConnectHolderCompartmentEnvelopeFor,
+  openGridOpenConnectHolderFileName,
+  openGridOpenConnectHolderFrontOpeningFor,
+  openGridOpenConnectHolderLayoutFor,
+  openGridOpenConnectHolderMaximumFrontCornerRadiusFor,
+  openGridOpenConnectHolderMaximumFrontOpeningWidthFor,
+  openGridOpenConnectHolderOuterWidthFor,
+  openGridOpenConnectHolderSlotOriginsFor,
+  openGridOpenConnectHolderSlotSkinFor,
+  openGridOpenConnectHolderStlFileName,
+  openGridOpenConnectHolderEllipseMajorAlongX,
+  openGridOpenConnectHolderTaperAnglesFor,
+  openGridOpenConnectHolderTaperInsetAt,
+  openGridOpenConnectHolderTiltAxisFor,
+  OPENGRID_OPENCONNECT_HOLDER_BOTTOM_TAPER_MODES,
+  OPENGRID_OPENCONNECT_HOLDER_CONFIGURATION,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
+  OPENGRID_OPENCONNECT_HOLDER_SHAPES,
+  OPENGRID_OPENCONNECT_HOLDER_WIDTH_MODES,
+  validateOpenGridOpenConnectHolderParameters,
+} from './opengrid-openconnect-holder'
 export {
   boundsForOpenGridDivider,
   classifyOpenGridDividerShape,
@@ -342,6 +371,20 @@ export type {
   OpenGridOpenConnectOrganizerValidationIssue,
 } from './opengrid-openconnect-organizer'
 export type {
+  OpenGridOpenConnectHolderBottomTaper,
+  OpenGridOpenConnectHolderBottomTaperMode,
+  OpenGridOpenConnectHolderFrontOpening,
+  OpenGridOpenConnectHolderLayout,
+  OpenGridOpenConnectHolderParameterKey,
+  OpenGridOpenConnectHolderParameters,
+  OpenGridOpenConnectHolderPoint2D,
+  OpenGridOpenConnectHolderPoint3D,
+  OpenGridOpenConnectHolderShape,
+  OpenGridOpenConnectHolderValidation,
+  OpenGridOpenConnectHolderValidationIssue,
+  OpenGridOpenConnectHolderWidthMode,
+} from './opengrid-openconnect-holder'
+export type {
   OpenGridDividerAlignmentInfo,
   OpenGridDividerAlignmentMode,
   OpenGridDividerAxis,
@@ -547,6 +590,7 @@ export {
   isOpenGridDividerModelParameters,
   isOpenGridModelParameters,
   isOpenGridOpenConnectOrganizerModelParameters,
+  isOpenGridOpenConnectHolderModelParameters,
   isOpenGridLabelCardModelParameters,
   isOpenGridLabelSlotTestModelParameters,
   isOpenGridLabelLedgeTestModelParameters,

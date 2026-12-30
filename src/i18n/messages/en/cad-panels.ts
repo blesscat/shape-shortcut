@@ -96,6 +96,24 @@ export const messages = {
     '{columns} columns × {rows} rows of OpenConnect female sockets; {width} × {height} mm interface',
   'panel.openConnectOrganizer.interfaceInvalid':
     'The wall interface cannot be calculated from the current input yet',
+  'panel.openConnectHolder.description':
+    'An item-sized pocket for the wall: OpenConnect female sockets are cut directly into the vertical rear plate, with opening planes parallel to the wall. Size the compartments to the item and adjust the rear-grid alignment in OpenConnect settings.',
+  'panel.openConnectHolder.widthMode': 'Outer width',
+  'panel.openConnectHolder.widthMode.minimum': 'Minimum',
+  'panel.openConnectHolder.widthMode.minimumDescription':
+    'The outer width follows the compartments plus the walls, at least one 28 mm tile.',
+  'panel.openConnectHolder.widthMode.tileMultiple': 'Tile multiple',
+  'panel.openConnectHolder.widthMode.tileMultipleDescription':
+    'The outer width rounds up to whole 28 mm tiles; the extra width is added equally to the left and right walls.',
+  'panel.openConnectHolder.bottomTaperMode': 'Taper',
+  'panel.openConnectHolder.bottomTaperMode.cavity': 'Compartments only',
+  'panel.openConnectHolder.bottomTaperMode.cavityDescription':
+    'Only the compartments narrow toward the floor; the outer body keeps its straight walls.',
+  'panel.openConnectHolder.bottomTaperMode.body': 'Compartments and body',
+  'panel.openConnectHolder.bottomTaperMode.bodyDescription':
+    'The left, right and front outer walls follow the compartments inward at up to 30°, saving material. The rear plate and wall interface stay unchanged.',
+  'panel.openConnectHolder.printOrientation':
+    'Print orientation: the flat body underside lies on the bed (Z=0) with the compartments opening upward; at a positive tilt the rear plate leans back by the tilt angle.',
   'panel.opening.direction.front': 'Front',
   'panel.opening.direction.back': 'Back',
   'panel.opening.direction.left': 'Left',

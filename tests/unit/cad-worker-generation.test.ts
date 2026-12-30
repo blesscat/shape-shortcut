@@ -7,6 +7,7 @@ import type { ModelId } from '../../src/cad-contract/units'
 import type { CandidateRecord } from '../../src/cad-kernel/lifetime'
 import {
   OPENGRID_DIVIDER_CONFIGURATION,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_BOX_DEFAULT_PARAMETERS,
@@ -44,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   serializeMesh: vi.fn(),
   assertOpenGridDividerShapeQuality: vi.fn(),
   assertOpenGridOpenConnectOrganizerShapeQuality: vi.fn(),
+  assertOpenGridOpenConnectHolderShapeQuality: vi.fn(),
   assertOpenGridOrganizerBoxGeometry: vi.fn(),
   assertOpenGridStackableBoxGeometry: vi.fn(),
 }))
@@ -81,6 +83,14 @@ vi.mock(
   }),
 )
 
+vi.mock(
+  '../../src/cad-kernel/components/opengrid-openconnect-holder/quality',
+  () => ({
+    assertOpenGridOpenConnectHolderShapeQuality:
+      mocks.assertOpenGridOpenConnectHolderShapeQuality,
+  }),
+)
+
 const command: Extract<WorkerCommand, { kind: 'model.generate' }> = {
   version: 2,
   kind: 'model.generate',
@@ -96,6 +106,9 @@ describe('CAD Worker generation seam', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     mocks.assertOpenGridOpenConnectOrganizerShapeQuality.mockResolvedValue(
+      undefined,
+    )
+    mocks.assertOpenGridOpenConnectHolderShapeQuality.mockResolvedValue(
       undefined,
     )
     mocks.assertOpenGridDividerShapeQuality.mockReturnValue(undefined)
@@ -274,6 +287,161 @@ describe('CAD Worker generation seam', () => {
     expect(shape.delete).toHaveBeenCalledOnce()
     expect(context.supersede).toHaveBeenCalledWith(
       organizerCommand,
+      'STALE_GENERATION',
+    )
+    expect(context.registerCandidate).not.toHaveBeenCalled()
+  })
+
+  it('runs the OpenConnect holder through its own quality gate before registration', async () => {
+    const parameters = { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS }
+    const holderCommand = {
+      ...command,
+      modelId: 'opengrid-openconnect-holder' as const,
+      parameters,
+    }
+    const shape = { delete: vi.fn() }
+    const lockedSlot = { delete: vi.fn() }
+    const mesh = {
+      positions: new Float32Array([0, 0, 0]),
+      normals: new Float32Array([0, 0, 1]),
+      indices: new Uint32Array([0, 0, 0]),
+      bounds: { min: [0, 0, 0], max: [1, 1, 1] },
+      triangleCount: 1,
+    }
+    mocks.buildModelBRep.mockResolvedValue(shape)
+    mocks.meshBRep.mockReturnValue(mesh)
+    mocks.serializeMesh.mockReturnValue({
+      positions: new ArrayBuffer(4),
+      normals: new ArrayBuffer(4),
+      indices: new ArrayBuffer(4),
+      bounds: mesh.bounds,
+      triangleCount: mesh.triangleCount,
+    })
+    const registerCandidate = vi.fn(() => vi.fn())
+    const getLockedSlot = vi.fn(async () => lockedSlot)
+    const context = {
+      epoch: 'epoch-holder',
+      assets: { getOpenGridOpenConnectShelfLockedSlot: getLockedSlot },
+      buildOptions: {},
+      emit: vi.fn(),
+      emitProgress: vi.fn(),
+      isGenerationCurrent: vi.fn(() => true),
+      registerCandidate,
+      supersede: vi.fn(),
+    } as unknown as CadWorkerGenerationContext
+
+    await generateCadCandidate(holderCommand, context)
+
+    expect(mocks.buildModelBRep).toHaveBeenCalledWith(
+      'opengrid-openconnect-holder',
+      parameters,
+      expect.objectContaining({
+        getOpenGridOpenConnectShelfLockedSlot: expect.any(Function),
+      }),
+    )
+    expect(mocks.buildModelBRepWithParts).not.toHaveBeenCalled()
+    expect(
+      mocks.assertOpenGridOpenConnectHolderShapeQuality,
+    ).toHaveBeenCalledWith(
+      shape,
+      parameters,
+      mesh,
+      lockedSlot,
+      expect.objectContaining({
+        isGenerationCurrent: expect.any(Function),
+        yieldToEventLoop: expect.any(Function),
+      }),
+    )
+    expect(
+      mocks.assertOpenGridOpenConnectOrganizerShapeQuality,
+    ).not.toHaveBeenCalled()
+    expect(registerCandidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelId: 'opengrid-openconnect-holder',
+        parameters,
+        shape,
+      }),
+    )
+  })
+
+  it('does not register a holder candidate that fails its quality gate', async () => {
+    const holderCommand = {
+      ...command,
+      modelId: 'opengrid-openconnect-holder' as const,
+      parameters: { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS },
+    }
+    const shape = { delete: vi.fn() }
+    mocks.buildModelBRep.mockResolvedValue(shape)
+    mocks.meshBRep.mockReturnValue({
+      positions: new Float32Array([0, 0, 0]),
+      normals: new Float32Array([0, 0, 1]),
+      indices: new Uint32Array([0, 0, 0]),
+      bounds: { min: [0, 0, 0], max: [1, 1, 1] },
+      triangleCount: 1,
+    })
+    mocks.assertOpenGridOpenConnectHolderShapeQuality.mockRejectedValue(
+      new Error('OPENGRID_OPENCONNECT_HOLDER_QUALITY_FAILED:compartment-count'),
+    )
+    const context = {
+      epoch: 'epoch-holder-failed',
+      assets: {
+        getOpenGridOpenConnectShelfLockedSlot: vi.fn(async () => ({
+          delete: vi.fn(),
+        })),
+      },
+      buildOptions: {},
+      emit: vi.fn(),
+      emitProgress: vi.fn(),
+      isGenerationCurrent: vi.fn(() => true),
+      registerCandidate: vi.fn(),
+      supersede: vi.fn(),
+    } as unknown as CadWorkerGenerationContext
+
+    await expect(generateCadCandidate(holderCommand, context)).rejects.toThrow(
+      'OPENGRID_OPENCONNECT_HOLDER_QUALITY_FAILED',
+    )
+    expect(shape.delete).toHaveBeenCalledOnce()
+    expect(context.registerCandidate).not.toHaveBeenCalled()
+  })
+
+  it('cleans up and supersedes a generation cancelled during holder quality checks', async () => {
+    const holderCommand = {
+      ...command,
+      modelId: 'opengrid-openconnect-holder' as const,
+      parameters: { ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS },
+    }
+    const shape = { delete: vi.fn() }
+    mocks.buildModelBRep.mockResolvedValue(shape)
+    mocks.meshBRep.mockReturnValue({
+      positions: new Float32Array([0, 0, 0]),
+      normals: new Float32Array([0, 0, 1]),
+      indices: new Uint32Array([0, 0, 0]),
+      bounds: { min: [0, 0, 0], max: [1, 1, 1] },
+      triangleCount: 1,
+    })
+    mocks.assertOpenGridOpenConnectHolderShapeQuality.mockRejectedValue(
+      new Error('STALE_GENERATION'),
+    )
+    const context = {
+      epoch: 'epoch-holder-cancelled',
+      assets: {
+        getOpenGridOpenConnectShelfLockedSlot: vi.fn(async () => ({
+          delete: vi.fn(),
+        })),
+      },
+      buildOptions: {},
+      emit: vi.fn(),
+      emitProgress: vi.fn(),
+      isGenerationCurrent: vi.fn(() => true),
+      registerCandidate: vi.fn(),
+      supersede: vi.fn(),
+    } as unknown as CadWorkerGenerationContext
+
+    await generateCadCandidate(holderCommand, context)
+
+    expect(shape.delete).toHaveBeenCalledOnce()
+    expect(context.supersede).toHaveBeenCalledWith(
+      holderCommand,
       'STALE_GENERATION',
     )
     expect(context.registerCandidate).not.toHaveBeenCalled()

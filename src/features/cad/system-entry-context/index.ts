@@ -59,7 +59,8 @@ export function systemContextForModel(
     modelId === 'opengrid-label-ledge-test' ||
     modelId === 'opengrid-openconnect-shelf' ||
     modelId === 'opengrid-openconnect-tissue-box' ||
-    modelId === 'opengrid-openconnect-organizer'
+    modelId === 'opengrid-openconnect-organizer' ||
+    modelId === 'opengrid-openconnect-holder'
   if (!isOpenGridModel) return undefined
   if (modelId === 'opengrid-label-ledge-test' && context !== 'desk') {
     return undefined
@@ -69,7 +70,8 @@ export function systemContextForModel(
       modelId === 'opengrid-wall-cover' ||
       modelId === 'opengrid-openconnect-shelf' ||
       modelId === 'opengrid-openconnect-tissue-box' ||
-      modelId === 'opengrid-openconnect-organizer') &&
+      modelId === 'opengrid-openconnect-organizer' ||
+      modelId === 'opengrid-openconnect-holder') &&
     context !== 'wall'
   ) {
     return undefined
@@ -83,7 +85,8 @@ export function systemContextForModel(
     modelId !== 'opengrid-label-slot-test' &&
     modelId !== 'opengrid-openconnect-shelf' &&
     modelId !== 'opengrid-openconnect-tissue-box' &&
-    modelId !== 'opengrid-openconnect-organizer'
+    modelId !== 'opengrid-openconnect-organizer' &&
+    modelId !== 'opengrid-openconnect-holder'
   ) {
     return undefined
   }

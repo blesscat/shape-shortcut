@@ -101,6 +101,11 @@ export const messages = {
     '直接掛牆的收納格：孔數、孔距、孔形、前傾角都能調。',
   'docs.wall.organizer.cta': '去玩收納格 →',
   'docs.wall.organizer.alt': 'OpenGrid OpenConnect 壁掛收納格預覽',
+  'docs.wall.holder.title': 'OpenConnect 通用收納架',
+  'docs.wall.holder.body':
+    '依物品尺寸做的壁掛口袋：格子大小、前傾角都能調，外寬可補齊整格，也能加開前方開口、讓格子朝底部收窄。列印時本體平整底面貼床、開口朝上。',
+  'docs.wall.holder.cta': '去玩通用收納架 →',
+  'docs.wall.holder.alt': 'OpenGrid OpenConnect 壁掛通用收納架預覽',
   'docs.modelReference.title': '目前模型與系統',
   'docs.modelReference.body':
     '模型選擇頁是目前所有可用產生器的入口。以下用系統情境整理主要模型；實際參數、範圍與匯出格式請以模型詳情和 CAD 工作區為準。',
@@ -108,7 +113,7 @@ export const messages = {
   'docs.modelReference.desk.body': '桌面 Board、Snap、定位方式與收納盒。',
   'docs.modelReference.wall.title': 'Wall System',
   'docs.modelReference.wall.body':
-    '牆面 Board、Snap、Wall Cover、OpenConnect 層架、收納格與面紙盒。',
+    '牆面 Board、Snap、Wall Cover、OpenConnect 層架、收納格、通用收納架與面紙盒。',
   'docs.modelReference.other.title': '其他元件',
   'docs.modelReference.other.body':
     '不屬於單一系統、但適合獨立使用的 CAD component，例如六角蜂巢。',

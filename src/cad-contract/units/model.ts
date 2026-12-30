@@ -174,6 +174,15 @@ import {
   type OpenGridOpenConnectOrganizerParameterKey,
   type OpenGridOpenConnectOrganizerParameters,
 } from './opengrid-openconnect-organizer'
+import {
+  boundsForOpenGridOpenConnectHolder,
+  isOpenGridOpenConnectHolderParameters,
+  openGridOpenConnectHolderFileName,
+  openGridOpenConnectHolderStlFileName,
+  validateOpenGridOpenConnectHolderParameters,
+  type OpenGridOpenConnectHolderParameterKey,
+  type OpenGridOpenConnectHolderParameters,
+} from './opengrid-openconnect-holder'
 
 export type ModelParameterKey =
   | DimensionKey
@@ -190,6 +199,7 @@ export type ModelParameterKey =
   | OpenGridOpenConnectShelfParameterKey
   | TissueBoxParameterKey
   | OpenGridOpenConnectOrganizerParameterKey
+  | OpenGridOpenConnectHolderParameterKey
   | OpenGridWallCoverParameterKey
   | OpenGridLabelCardParameterKey
   | GameBoxParameterKey
@@ -218,6 +228,7 @@ export type ModelId =
   | 'opengrid-openconnect-shelf'
   | 'opengrid-openconnect-tissue-box'
   | 'opengrid-openconnect-organizer'
+  | 'opengrid-openconnect-holder'
   | 'opengrid-label-card'
   | 'opengrid-label-slot-test'
   | 'opengrid-label-ledge-test'
@@ -276,6 +287,10 @@ export type ModelParameters =
   | {
       modelId: 'opengrid-openconnect-organizer'
       parameters: OpenGridOpenConnectOrganizerParameters
+    }
+  | {
+      modelId: 'opengrid-openconnect-holder'
+      parameters: OpenGridOpenConnectHolderParameters
     }
   | { modelId: 'opengrid-label-card'; parameters: OpenGridLabelCardParameters }
   | {
@@ -533,6 +548,12 @@ export function validateModelParameters(
     return { valid: true, value: { modelId, parameters: validation.value } }
   }
 
+  if (modelId === 'opengrid-openconnect-holder') {
+    const validation = validateOpenGridOpenConnectHolderParameters(value)
+    if (!validation.valid) return validation
+    return { valid: true, value: { modelId, parameters: validation.value } }
+  }
+
   if (modelId === 'game-box') {
     const validation = validateGameBoxParameters(value)
     if (!validation.valid) {
@@ -647,6 +668,12 @@ export function isOpenGridOpenConnectOrganizerModelParameters(
   return isOpenGridOpenConnectOrganizerParameters(value)
 }
 
+export function isOpenGridOpenConnectHolderModelParameters(
+  value: unknown,
+): value is OpenGridOpenConnectHolderParameters {
+  return isOpenGridOpenConnectHolderParameters(value)
+}
+
 export function isOpenGridLabelCardModelParameters(
   value: unknown,
 ): value is OpenGridLabelCardParameters {
@@ -709,6 +736,8 @@ export function boundsForModel(model: ModelParameters): ModelBounds {
       return tissueBoxBounds(model.parameters)
     case 'opengrid-openconnect-organizer':
       return boundsForOpenGridOpenConnectOrganizer(model.parameters)
+    case 'opengrid-openconnect-holder':
+      return boundsForOpenGridOpenConnectHolder(model.parameters)
     case 'opengrid-label-card':
       return boundsForOpenGridLabelCard(model.parameters)
     case 'opengrid-label-slot-test':
@@ -756,6 +785,8 @@ export function modelFileName(model: ModelParameters): string {
       return tissueBoxFileName(model.parameters, 'step')
     case 'opengrid-openconnect-organizer':
       return openGridOpenConnectOrganizerFileName(model.parameters)
+    case 'opengrid-openconnect-holder':
+      return openGridOpenConnectHolderFileName(model.parameters)
     case 'opengrid-label-card':
       return openGridLabelCardFileName(model.parameters)
     case 'opengrid-label-slot-test':
@@ -803,6 +834,8 @@ export function modelStlFileName(model: ModelParameters): string {
       return tissueBoxFileName(model.parameters, 'stl')
     case 'opengrid-openconnect-organizer':
       return openGridOpenConnectOrganizerStlFileName(model.parameters)
+    case 'opengrid-openconnect-holder':
+      return openGridOpenConnectHolderStlFileName(model.parameters)
     case 'opengrid-label-card':
       return openGridLabelCardStlFileName(model.parameters)
     case 'opengrid-label-slot-test':

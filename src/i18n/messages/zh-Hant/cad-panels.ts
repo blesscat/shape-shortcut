@@ -93,6 +93,24 @@ export const messages = {
   'panel.openConnectOrganizer.interfaceValue':
     '{columns} 欄 × {rows} 列 OpenConnect 母座；介面 {width} × {height} mm',
   'panel.openConnectOrganizer.interfaceInvalid': '目前輸入尚無法計算掛牆介面',
+  'panel.openConnectHolder.description':
+    '依物品尺寸做的壁掛口袋：OpenConnect 母座直接切在垂直背板上，母座開口面與牆面平行。依物品調整格子尺寸，並可在 OpenConnect 設定調整整組背掛格的對齊。',
+  'panel.openConnectHolder.widthMode': '外寬',
+  'panel.openConnectHolder.widthMode.minimum': '最小',
+  'panel.openConnectHolder.widthMode.minimumDescription':
+    '外寬為格子加壁厚，至少一格 28 mm。',
+  'panel.openConnectHolder.widthMode.tileMultiple': '整格倍數',
+  'panel.openConnectHolder.widthMode.tileMultipleDescription':
+    '外寬向上補齊為 28 mm 的整數倍，多出的寬度平均加在左右外壁。',
+  'panel.openConnectHolder.bottomTaperMode': '收窄方式',
+  'panel.openConnectHolder.bottomTaperMode.cavity': '只收窄格子',
+  'panel.openConnectHolder.bottomTaperMode.cavityDescription':
+    '只有格子朝底部收窄，外殼維持直壁。',
+  'panel.openConnectHolder.bottomTaperMode.body': '格子與外殼一起收窄',
+  'panel.openConnectHolder.bottomTaperMode.bodyDescription':
+    '左、右與前方外壁跟著格子向內收，角度最多 30°，可省材料。背板與壁掛介面維持不變。',
+  'panel.openConnectHolder.printOrientation':
+    '列印方向：本體平整底面貼平列印床（Z=0），格子開口朝上；前傾角大於 0 時，背板會依前傾角向後傾斜。',
   'panel.opening.direction.front': '前方',
   'panel.opening.direction.back': '後方',
   'panel.opening.direction.left': '左方',

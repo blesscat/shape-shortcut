@@ -4,6 +4,7 @@ import {
   OPENGRID_CONFIGURATION,
   OPENGRID_DIVIDER_CONFIGURATION,
   OPENGRID_LABEL_CARD_CONFIGURATION,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
   OPENGRID_OPENCONNECT_SHELF_DEFAULT_PARAMETERS,
   OPENGRID_OPEN_SHELF_DEFAULT_PARAMETERS,
@@ -64,6 +65,7 @@ export const GEOMETRY_BASELINE_MODEL_IDS: readonly ModelId[] = [
   'opengrid-openconnect-shelf',
   'opengrid-openconnect-tissue-box',
   'opengrid-openconnect-organizer',
+  'opengrid-openconnect-holder',
   'opengrid-label-card',
   'opengrid-label-slot-test',
   'opengrid-label-ledge-test',
@@ -101,6 +103,9 @@ export const DEFAULT_MODEL_PARAMETERS: Record<ModelId, ModelParameterValues> = {
   'opengrid-openconnect-tissue-box': { ...TISSUE_BOX_DEFAULTS },
   'opengrid-openconnect-organizer': {
     ...OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
+  },
+  'opengrid-openconnect-holder': {
+    ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
   },
   'opengrid-label-card': {
     ...OPENGRID_LABEL_CARD_CONFIGURATION.defaultParameters,
@@ -352,6 +357,18 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
       solids: 1,
     },
   },
+  'opengrid-openconnect-holder': {
+    build: {
+      volume: 12333.327539,
+      bounds: [-21.2, -27.4, 0, 21.2, 3.2, 41.2],
+      solids: 1,
+    },
+    buildWithParts: {
+      volume: 12333.327539,
+      bounds: [-21.2, -27.4, 0, 21.2, 3.2, 41.2],
+      solids: 1,
+    },
+  },
   'opengrid-label-card': {
     build: {
       volume: 295.446321,
@@ -389,3 +406,145 @@ export const GEOMETRY_BASELINE: Record<ModelId, GeometryBaselineEntry> = {
     },
   },
 }
+
+/** A recorded non-default build: the parameters and the geometry they give. */
+export type GeometryBaselineVariant = {
+  name: string
+  modelId: ModelId
+  parameters: ModelParameterValues
+  build: GeometrySignature
+}
+
+/**
+ * Non-default builds worth pinning, such as the worst-case compartment count
+ * whose 100 cutters run through 7 boolean batches.
+ */
+export const GEOMETRY_BASELINE_VARIANTS: readonly GeometryBaselineVariant[] = [
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 compartments',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 10,
+      rowCount: 10,
+      compartmentWidth: 10,
+      compartmentDepth: 10,
+      compartmentHeight: 10,
+    },
+    build: {
+      volume: 49589.441681,
+      bounds: [-56.6, -113.2, 0, 56.6, 3.2, 28],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 3 x 2 front opening at a 20 degree tilt',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 3,
+      rowCount: 2,
+      compartmentWidth: 20,
+      compartmentDepth: 16,
+      compartmentHeight: 20,
+      tiltAngle: 20,
+      frontOpeningEnabled: true,
+      frontOpeningWidth: 30,
+      frontOpeningBottomMargin: 5,
+    },
+    build: {
+      volume: 20537.032746,
+      bounds: [-32.4, -35.6, 0, 32.4, 12.981933, 27.405858],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 cavity-tapered rectangles',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 10,
+      rowCount: 10,
+      compartmentWidth: 10,
+      compartmentDepth: 10,
+      compartmentHeight: 10,
+      bottomTaperEnabled: true,
+      bottomWidth: 8,
+      bottomDepth: 8,
+    },
+    build: {
+      volume: 68256.108348,
+      bounds: [-56.6, -113.2, 0, 56.6, 3.2, 28],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 cavity-tapered circles',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      compartmentShape: 'circle',
+      columnCount: 10,
+      rowCount: 10,
+      compartmentDiameter: 10,
+      compartmentHeight: 10,
+      bottomTaperEnabled: true,
+      bottomDiameter: 8,
+    },
+    build: {
+      volume: 85710.391058,
+      bounds: [-56.6, -113.2, 0, 56.6, 3.2, 28],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 10 x 10 cavity-tapered ellipses',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      compartmentShape: 'ellipse',
+      columnCount: 10,
+      rowCount: 10,
+      compartmentWidth: 12,
+      compartmentDepth: 8,
+      compartmentHeight: 10,
+      bottomTaperEnabled: true,
+      bottomWidth: 8,
+      bottomDepth: 4,
+    },
+    build: {
+      volume: 98730.350275,
+      bounds: [
+        -66.600005, -93.200005, -0.000005, 66.600005, 3.200005, 28.000005,
+      ],
+      solids: 1,
+    },
+  },
+  {
+    name: 'opengrid-openconnect-holder 3 x 2 body-tapered front opening at a 20 degree tilt',
+    modelId: 'opengrid-openconnect-holder',
+    parameters: {
+      ...OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+      columnCount: 3,
+      rowCount: 2,
+      compartmentWidth: 20,
+      compartmentDepth: 16,
+      compartmentHeight: 20,
+      tiltAngle: 20,
+      frontOpeningEnabled: true,
+      frontOpeningWidth: 24,
+      frontOpeningBottomMargin: 5,
+      bottomTaperEnabled: true,
+      bottomTaperMode: 'body',
+      bottomWidth: 16,
+      bottomDepth: 12,
+    },
+    build: {
+      volume: 25502.129302,
+      bounds: [
+        -32.414211, -35.614211, -0.101325, 32.414211, 12.981947, 27.405872,
+      ],
+      solids: 1,
+    },
+  },
+]

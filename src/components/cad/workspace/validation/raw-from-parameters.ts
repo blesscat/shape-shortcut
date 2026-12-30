@@ -11,6 +11,8 @@ import {
   OPENGRID_STACKABLE_CYLINDER_DEFAULT_PARAMETERS,
   OPENGRID_STACKABLE_CYLINDER_OPENING_PARAMETER_KEYS,
   OPENGRID_OPENCONNECT_ORGANIZER_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS,
+  OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS,
   OPENGRID_ORGANIZER_BOX_DEFAULT_PARAMETERS,
   OPENGRID_LABEL_CARD_CONFIGURATION,
   OPENGRID_WALL_COVER_CONFIGURATION,
@@ -18,6 +20,7 @@ import {
   normalizeOpenGridLocatingSeatMode,
   type HexagonalColumnParameters,
   type ModelParameterValues,
+  type OpenGridOpenConnectHolderParameters,
   type OpenGridOpenConnectOrganizerParameters,
   type OpenGridLabelCardParameters,
   type OpenGridOpenConnectShelfParameters,
@@ -150,6 +153,19 @@ export function rawFromParameters(
       )
     }
     return raw
+  }
+
+  if ('compartmentShape' in parameters) {
+    // A Phase 1 snapshot has no front-opening keys; they take the defaults.
+    const defaults = OPENGRID_OPENCONNECT_HOLDER_DEFAULT_PARAMETERS
+    const holderParameters =
+      parameters as Partial<OpenGridOpenConnectHolderParameters>
+    return Object.fromEntries(
+      OPENGRID_OPENCONNECT_HOLDER_PARAMETER_KEYS.map((key) => [
+        key,
+        String(holderParameters[key] ?? defaults[key]),
+      ]),
+    )
   }
 
   if ('holeCountX' in parameters && 'tiltAngle' in parameters) {
